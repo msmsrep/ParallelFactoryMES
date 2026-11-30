@@ -57,6 +57,10 @@ ja:
         url: troubleshooting.html
       - title: プライバシーポリシー
         url: privacy.html
+  - section: 開発のサポート
+    items:
+      - title: 開発のサポート
+        url: support.html
 
 en:
   - section: Getting started
@@ -115,3 +119,7 @@ en:
         url: troubleshooting.html
       - title: Privacy policy
         url: privacy.html
+  - section: Supporting development
+    items:
+      - title: Supporting development
+        url: support.html

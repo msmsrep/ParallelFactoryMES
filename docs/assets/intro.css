@@ -175,6 +175,11 @@ dl.req{margin:24px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap
 dl.req dt{color:var(--muted)}
 dl.req dd{margin:0}
 
+/* 開発のサポート（入手する の下・フッターの前） */
+.support{padding-block:clamp(48px,7vw,72px)}
+.support h2{font-size:clamp(22px,2.6vw,28px)}
+.support-links{margin-top:20px;display:flex;flex-wrap:wrap;gap:12px}
+
 footer{border-top:1px solid var(--line);padding-block:32px 48px;font-size:13px;color:var(--muted)}
 footer .wrap{display:grid;gap:10px}
 footer p{max-width:62em}
