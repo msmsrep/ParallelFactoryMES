@@ -6,6 +6,8 @@ description: Parallel Factory MES が扱うデータと、その保存先・送�
 lead: Parallel Factory MES（以下「本アプリ」）が扱うデータについての説明です。Microsoft Store 版（単独PC完結のデスクトップアプリ）を主な対象とし、サーバーに配置して使う場合の扱いも併せて記載します。
 prev_url: troubleshooting.html
 prev_title: 困ったときは
+next_url: support.html
+next_title: 開発のサポート
 ---
 
 最終更新日：2026年9月21日

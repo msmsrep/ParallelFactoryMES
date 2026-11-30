@@ -6,6 +6,8 @@ description: The data Parallel Factory MES handles, where it is stored and wheth
 lead: This page describes the data handled by Parallel Factory MES ("the app"). It mainly covers the Microsoft Store edition (a desktop app that runs entirely on a single PC), and also describes how data is handled when the app is deployed on a server.
 prev_url: troubleshooting.html
 prev_title: Troubleshooting
+next_url: support.html
+next_title: Supporting development
 ---
 
 Last updated: September 21, 2026
