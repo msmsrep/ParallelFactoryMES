@@ -43,7 +43,7 @@
 | カード | 状態 |
 |:--|:--|
 | DEMO-00 ガイドだけを出す Pages ワークフロー（急ぎ） | 作成済み（2026-12-04）。main に入れて初回の配置を確かめるまで未完 |
-| DEMO-01 Service Worker と書き換えスクリプト | 未着手 |
+| DEMO-01 Service Worker と書き換えスクリプト | 完了（2026-12-04。手作りの応答で確認。結果は DEMO-01 の「やってみて分かったこと」） |
 | DEMO-02 応答の録画スクリプト | 未着手 |
 | DEMO-03 GitHub Actions で Pages に配置 | 未着手 |
 | DEMO-04 ガイド・Readme からの導線 | 未着手 |
@@ -85,6 +85,14 @@
 - 動作確認：手で作った小さな `api-snapshot.json`（refresh と2〜3画面分）で、ローカルの静的サーバー（`npx http-server` 等）に `/ParallelFactoryMES/demo/` として置き、開く・遷移・登録ボタンでメッセージ・直開き・英語切替を確かめる
 
 **変更ファイルの想定**：新規3（`demo-sw.js`・`demo-boot.js`・`Build-Demo.ps1`）＋`docs/404.md`＋本書。`src/` は0
+
+**やってみて分かったこと（2026-12-04）**
+- 実際の変更も上の想定どおり5ファイル（`src/` は0）
+- .NET 10 の publish でも `blazor.webassembly.js` に指紋は付かなかった（`dotnet.native.<hash>.js` などは付くが、`index.html` からは読まれない）。圧縮前で約 10 MB
+- 確かめたこと（`/ParallelFactoryMES/demo/` に置いた静的サーバー。`404.html` も同じ動きにした）：初回訪問で `/demo/masters` を直接開く → 404 からデモの入口へ → 元のパスに戻ってログイン済みで表示／タブの切替・一覧の表示／「登録」で「デモ版のため保存できません。」／英語に切り替えると、帯・保存できない旨も英語／クエリ無しの `api/locations` に、クエリ付きで録った応答が返る
+- **Service Worker は録った応答を覚えたまま答え続ける**。応答を差し替えて公開し直しても、前の版の応答が出た。`Build-Demo.ps1` が応答とスクリプトのハッシュを版にして `demo-sw.js?v=<版>` で登録させ、版が変われば Service Worker ごと入れ替わるようにした（差し替え後に新しい応答が出ることを確認）
+- **録っていない GET があると、その画面は「画面の読み込みに失敗しました」（ErrorBoundary）になる**（例：マスタ管理の最初のタブは `api/products?includeInactive=true` と `api/masters/csv/kinds` を呼ぶ）。中身の形（一覧か1件か）が分からないので、Service Worker 側で空の応答を作る代わりはできない。DEMO-02 の巡回で漏れを無くすことが大事
+- 列挙型は文字列で返るが、手で作った数値でも表示できた（録画では実物を使うので気にしなくてよい）
 
 **落とし穴の候補**
 - 初回訪問は Service Worker の制御前にページが読み込まれる → `demo-boot.js` で `controllerchange` を待つ
