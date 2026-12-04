@@ -1,0 +1,55 @@
+# ユーザーガイド（docs/）を GitHub Pages に出す（docs-dev/DemoSiteTasks.md DEMO-00）
+# 公開元は Settings → Pages の「GitHub Actions」（2026-12-04 に「Deploy from a branch（main /docs）」から切り替えた）。
+# ビルドは今までの GitHub 側のビルドと同じ github-pages gem（actions/jekyll-build-pages）なので、出力は変わらない。
+# 手元の確認用の Jekyll 4.4.1（CLAUDE.md の jekyll build）とは版が違う。
+# DEMO-03 で、ガイドのビルドとアップロードの間に画面のデモ（_site/demo/）を足す
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 配置は同時に1つだけ。途中の配置は止めない（公開物が半端な状態にならないように）
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/configure-pages@v5
+
+      - name: ガイドをビルド
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./docs
+          destination: ./_site
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ./_site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Pages に配置
+        id: deployment
+        uses: actions/deploy-pages@v4
