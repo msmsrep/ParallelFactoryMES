@@ -51,8 +51,7 @@ There are three ways to put it on a server. If you only want to try it on one PC
 In the extracted folder, double-click `start.cmd` on Windows, or run `sh start.sh` on Linux.
 The default port is 5000. To change it, set the environment variable `MESAPP_URLS` (for example `http://0.0.0.0:8080`) before starting.
 
-To upgrade, stop the server, replace the extracted folder with the new version and start it.
-The data is in the data folder (see below), so it is not lost when the folder is replaced. The database is updated automatically at startup.
+The data is in the data folder (see below), so it is not lost when the extracted folder is replaced with a new version (see [Updating](#update) for the steps).
 
 ### Starting with Docker  {#docker}
 
@@ -68,7 +67,7 @@ Open `http://<server IP>:8080` in a browser.
 - The default time zone is `TZ=Asia/Tokyo`. The business date boundary is judged in this time zone
 - The container does not handle HTTPS. Terminate it at a reverse proxy in front, and specify the network the proxy is on
   with `ReverseProxy__KnownNetworks__0` (for example `172.16.0.0/12`) ([Running with HTTPS](security.html#https))
-- To upgrade, run `docker compose pull` → `docker compose up -d`
+- To move to a new version, see [Updating](#update)
 
 ### Publishing from source and starting
 
@@ -86,6 +85,58 @@ Without this, other PCs cannot connect.</p>
 The database file (`mesapp.db`) and the JWT signing key (`jwt-signing.key`) are created automatically in
 **the data folder (by default `%LOCALAPPDATA%\ParallelFactoryMES`, `~/.local/share/ParallelFactoryMES` on Linux and `/data` on Docker; it can be changed with the environment variable `MESAPP_DATA_DIR`)**.
 If a setting contains an absolute path, that path is used.
+
+## Updating  {#update}
+
+New versions are published on [GitHub Releases](https://github.com/msmsrep/ParallelFactoryMES/releases). First check what has changed and whether that version needs any action from you.
+For the server editions, updating the server is all you need to do; nothing has to be reinstalled on the devices. The system is unavailable during the update, so do it during a break in work.
+
+### Before updating
+
+1. **Take a backup.** Stop the server and save the whole data folder ([Databases and backups](database.html#backup)).
+   If you use PostgreSQL / SQL Server, back up the database as well (on Docker with PostgreSQL, stop only the app with `docker compose -f compose.postgres.yaml stop mesapp`). Also save any database or keys kept outside the data folder.
+2. **Note the settings you changed.** If you have edited `appsettings.json`, note the items you changed. Settings made with environment variables carry over if you start with the same variables.
+
+<div class="warn">
+<p><strong>Changes to <code>appsettings.json</code> are lost when the folder is replaced.</strong>
+The database connection also returns to the default (SQLite), so your data may appear to be gone.
+Do not overwrite the whole file with the old one; copy only the items you changed into the new file (a new version may have added items).</p>
+</div>
+
+### Applying the update
+
+| Method | Steps |
+|---|---|
+| ZIP | Stop the server → extract the new ZIP into a different folder → copy over the settings you changed → start with `start.cmd` in the new folder (`sh start.sh` on Linux). Keep the old folder until you have checked the result |
+| Docker | `docker compose pull` → `docker compose up -d`. With PostgreSQL, add `-f compose.postgres.yaml` to both. If you have pinned the image version, change it first |
+| Publish from source | Stop the server → get the new version's source and publish it into a new folder → copy over the settings you changed → start |
+| Microsoft Store edition | Close the app and update it from Library in Microsoft Store. Nothing is needed if automatic updates are on. It may be published later than on GitHub Releases |
+
+The database structure is updated automatically at startup. You can skip intermediate versions when updating from an older one.
+
+<div class="warn">
+<p><strong>Do not uninstall the Microsoft Store edition in order to update it.</strong> The data is deleted along with it.
+To back it up, close the app and copy the whole folder <code>%LOCALAPPDATA%\Packages\msmsrep.ParallelFactoryMES_77t1an0ygyrva\LocalState</code>.</p>
+</div>
+
+### After updating
+
+- Check that it starts, that you can sign in, and that the data from before the update is shown
+- On devices that still show the old screens, reload the browser (`Ctrl` + `F5`)
+- If you use folder integration, the integration API or webhooks, check that each is working ([Integrations](integration.html))
+
+### Returning to the previous version
+
+Stop the server, restore the backup taken before the update, and start the previous version (for the ZIP, the old folder you kept; for Docker, pin the image to the previous version).
+Data entered after the update is lost.
+
+When restoring a SQLite backup, first move the current `mesapp.db*` (including `-wal` / `-shm`) elsewhere.
+Mixing in files from the new version can corrupt the data.
+
+<div class="warn">
+<p><strong>Do not return only the app to the previous version.</strong>
+If the update changed the database structure, the previous version will not work correctly.</p>
+</div>
 
 ## Settings  {#settings}
 

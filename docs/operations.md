@@ -51,8 +51,7 @@ Webクライアント（Blazor WebAssembly）は、APIサーバー（ASP.NET Cor
 展開したフォルダで、Windows は `start.cmd` をダブルクリック、Linux は `sh start.sh` を実行します。
 既定のポートは 5000 です。変えるときは環境変数 `MESAPP_URLS`（例 `http://0.0.0.0:8080`）を設定してから起動します。
 
-バージョンアップは、サーバーを停止し、展開したフォルダを新しい版に差し替えて起動します。
-データはデータ保存先（下記）にあるため、フォルダを差し替えても消えません。データベースは起動時に自動で更新されます。
+データはデータ保存先（下記）にあるため、展開したフォルダを新しい版に差し替えても消えません（手順は[アップデート](#update)）。
 
 ### Docker で起動する  {#docker}
 
@@ -68,7 +67,7 @@ docker compose up -d
 - タイムゾーンの既定は `TZ=Asia/Tokyo` です。業務日付の境界時刻はこの時刻で判定されます
 - HTTPS はコンテナでは扱いません。前段のリバースプロキシで終端し、プロキシのいるネットワークを
   `ReverseProxy__KnownNetworks__0`（例 `172.16.0.0/12`）で指定します（[HTTPSで運用する](security.html#https)）
-- バージョンアップは `docker compose pull` → `docker compose up -d` です
+- 新しい版への更新は[アップデート](#update)を参照してください
 
 ### ソースから発行して起動する
 
@@ -86,6 +85,58 @@ ASP.NET Core 10 Runtime が必要です。同じLAN内の他のPCからは `http
 データベースファイル（`mesapp.db`）とJWT署名鍵（`jwt-signing.key`）は、
 **データ保存先（既定 `%LOCALAPPDATA%\ParallelFactoryMES`、Linux は `~/.local/share/ParallelFactoryMES`、Docker は `/data`。環境変数 `MESAPP_DATA_DIR` で変更可）** に自動生成されます。
 設定値に絶対パスを書いた場合はそのパスを使います。
+
+## アップデート  {#update}
+
+新しい版は [GitHub Releases](https://github.com/msmsrep/ParallelFactoryMES/releases) で公開します。変更点と、その版で必要な操作を先に確認してください。
+サーバー版では、サーバーを更新すれば完了です。各端末に入れ直すものはありません。更新中は使えないため、作業の切れ目に行ってください。
+
+### 更新の前に
+
+1. **バックアップを取ります。** サーバーを停止し、データ保存先をフォルダごと退避します（[データベースとバックアップ](database.html#backup)）。
+   PostgreSQL / SQL Server を使っている場合は、データベースのバックアップも取ります（PostgreSQL 付きの Docker では、`docker compose -f compose.postgres.yaml stop mesapp` でアプリだけを止めます）。データ保存先の外に置いたデータベースや鍵も退避してください。
+2. **変えた設定を控えます。** `appsettings.json` を編集している場合は、変えた項目を控えます。環境変数で設定している場合は、同じ環境変数で起動すれば引き継がれます。
+
+<div class="warn">
+<p><strong><code>appsettings.json</code> の変更は、フォルダを差し替えると失われます。</strong>
+データベースの接続先も既定（SQLite）に戻るため、データが消えたように見えることがあります。
+古いファイルで丸ごと上書きせず、変えた項目だけを新しいファイルに書き写してください（新しい版で項目が増えていることがあります）。</p>
+</div>
+
+### 更新する
+
+| 方法 | 手順 |
+|---|---|
+| ZIP | サーバーを停止 → 新しいZIPを別のフォルダに展開 → 変えた設定を書き写す → 新しいフォルダの `start.cmd`（Linux は `sh start.sh`）で起動。古いフォルダは、確認が済むまで残しておきます |
+| Docker | `docker compose pull` → `docker compose up -d`。PostgreSQL 付きの場合は、どちらにも `-f compose.postgres.yaml` を付けます。イメージの版を固定している場合は、先に版を書き換えます |
+| ソースから発行 | サーバーを停止 → 新しい版のソースを取得して、新しいフォルダに発行 → 変えた設定を書き写す → 起動 |
+| Microsoft Store 版 | アプリを終了し、Microsoft Store の「ライブラリ」から更新します。自動更新が有効なら操作は不要です。公開は GitHub Releases より遅れることがあります |
+
+データベースの構造は、起動時に自動で更新されます。古い版から途中の版を飛ばして更新できます。
+
+<div class="warn">
+<p><strong>Microsoft Store 版は、更新のためにアンインストールしないでください。</strong> データも一緒に削除されます。
+バックアップするときは、アプリを終了してから <code>%LOCALAPPDATA%\Packages\msmsrep.ParallelFactoryMES_77t1an0ygyrva\LocalState</code> をフォルダごとコピーします。</p>
+</div>
+
+### 更新の後に
+
+- 起動してログインでき、更新前のデータが表示されることを確認します
+- 表示が古い端末では、ブラウザを再読み込みします（`Ctrl` + `F5`）
+- フォルダ連携・連携API・Webhook を使っている場合は、それぞれ動いていることを確認します（[外部連携](integration.html)）
+
+### 前の版に戻す
+
+サーバーを停止し、更新前のバックアップを戻してから、前の版で起動します（ZIP は残しておいた古いフォルダ、Docker はイメージの版を前の版に固定）。
+更新した後に入力したデータは失われます。
+
+SQLite のバックアップを戻すときは、先に今の `mesapp.db*`（`-wal` / `-shm` を含む）を別の場所へ移してください。
+新しい版のファイルが混ざると、データが壊れることがあります。
+
+<div class="warn">
+<p><strong>アプリだけを前の版に戻さないでください。</strong>
+更新でデータベースの構造が変わっていると、前の版では正しく動きません。</p>
+</div>
 
 ## 設定項目  {#settings}
 
