@@ -23,6 +23,8 @@ so you can use it directly from shop-floor PCs and tablets.
 
 To get a feel for the flow in motion, see [Factory model: from production to shipping](factory-tour.html). It shows, scene by scene across 15 scenes, which MES records change as goods move on the shop floor.
 
+To try the screens without installing anything, open the [demo](../demo/?lang=en). It shows the screens with sample data, right in your browser (it is view only, so nothing you register or change is saved).
+
 ## How to use this guide
 
 <div class="cards">

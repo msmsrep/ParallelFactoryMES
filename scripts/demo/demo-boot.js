@@ -5,8 +5,18 @@
     'use strict';
     const base = new URL(document.baseURI).pathname;   // 例：/ParallelFactoryMES/demo/
 
-    // 404.html から来た深いリンク（?p=<元のパス>）を元の URL に戻す。デモの中のパスだけ受け付ける
+    // ?lang=en|ja：表示言語を決めてから起動する（英語版ガイドからのリンク用。アプリは保存が無ければ日本語で開く）。
+    // 保存先はアプリと同じ localStorage の mesapp.culture（wwwroot/js/app.js）
     const params = new URLSearchParams(location.search);
+    const lang = params.get('lang');
+    if (lang === 'en' || lang === 'ja') {
+        try { localStorage.setItem('mesapp.culture', lang); } catch { }
+        params.delete('lang');
+        const rest = params.toString();
+        history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+    }
+
+    // 404.html から来た深いリンク（?p=<元のパス>）を元の URL に戻す。デモの中のパスだけ受け付ける
     const original = params.get('p');
     if (original && original.startsWith(base)) {
         history.replaceState(null, '', original);
