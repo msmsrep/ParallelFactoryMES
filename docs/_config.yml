@@ -2,8 +2,8 @@
 #
 # 公開手順：
 #   GitHub リポジトリ → Settings → Pages → Build and deployment
-#     Source: Deploy from a branch
-#     Branch: master（または main） / フォルダ: /docs
+#     Source: GitHub Actions
+#   main へ push すると .github/workflows/pages.yml がビルドして配置します（docs/ を変えたとき。手動実行も可）。
 #   数分後に https://<ユーザー名>.github.io/<リポジトリ名>/ で公開されます。
 #
 # ページ間のリンクはすべて相対リンク（例: getting-started.html）のため、

@@ -1,0 +1,112 @@
+# ユーザーガイド（docs/）と、見るだけのデモ（demo/）を GitHub Pages に出す（docs-dev/DemoSiteTasks.md DEMO-00・DEMO-03）
+# 公開元は Settings → Pages の「GitHub Actions」（2026-12-04 に「Deploy from a branch（main /docs）」から切り替えた）。
+# ガイドのビルドは今までの GitHub 側のビルドと同じ github-pages gem（actions/jekyll-build-pages）なので、出力は変わらない。
+# 手元の確認用の Jekyll 4.4.1（CLAUDE.md の jekyll build）とは版が違う。
+#
+# デモ：空のDBで起動したアプリにサンプルを取り込み、全画面を巡回して API の応答を録る（build/Record-DemoApi.js）→
+# publish した画面をデモ用に書き換えて _site/demo/ に置く（scripts/Build-Demo.ps1）。サーバーは置かない。
+# 録画か組み立てに失敗したら配置しない（公開中の版が残る）。録れていない画面が見つかったときは警告だけ出して配置する
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/**
+      - src/**
+      - samples/**
+      - scripts/Build-Demo.ps1
+      - scripts/demo/**
+      - build/Record-DemoApi.js
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 配置は同時に1つだけ。途中の配置は止めない（公開物が半端な状態にならないように）
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # 録画用のアプリのデータ（DB・署名鍵）。ジョブごとに空から作る
+      MESAPP_DATA_DIR: ${{ runner.temp }}/mesdata
+      DEMO_OUT: ${{ runner.temp }}/demo
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/configure-pages@v5
+
+      - name: ガイドをビルド
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./docs
+          destination: ./_site
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: 録画用のアプリを起動
+        run: |
+          mkdir -p "$MESAPP_DATA_DIR"
+          dotnet build src/MesApp.Api -c Release --nologo -v q
+          # 起動プロファイル（Development）のまま動かす。Production では Blazor の画面を配信しない（MesAppHost）
+          # DB は念のためコマンドライン設定でも一時フォルダを指す（既定の場所の DB を開かないように）
+          nohup dotnet run --project src/MesApp.Api -c Release --no-build --urls http://localhost:5213 \
+            -- "--Database:ConnectionString=Data Source=$MESAPP_DATA_DIR/demo.db" > "$RUNNER_TEMP/api.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:5213/api/setup/status > /dev/null; then echo "起動しました"; exit 0; fi
+            sleep 2
+          done
+          echo "アプリが起動しませんでした"; cat "$RUNNER_TEMP/api.log"; exit 1
+
+      - name: API の応答を録る
+        run: node build/Record-DemoApi.js --base http://localhost:5213 --out "$RUNNER_TEMP/api-snapshot.json" --browser google-chrome
+
+      - name: デモを組み立てる
+        shell: pwsh
+        run: ./scripts/Build-Demo.ps1 -Snapshot "$env:RUNNER_TEMP/api-snapshot.json" -Out "$env:DEMO_OUT" -BasePath /ParallelFactoryMES/demo/
+
+      - name: 録れていない画面が無いか確かめる
+        run: |
+          mkdir -p "$RUNNER_TEMP/serve/ParallelFactoryMES"
+          cp -r "$DEMO_OUT" "$RUNNER_TEMP/serve/ParallelFactoryMES/demo"
+          nohup python3 -m http.server 5230 -d "$RUNNER_TEMP/serve" > /dev/null 2>&1 &
+          sleep 2
+          if ! node build/Record-DemoApi.js --check http://localhost:5230/ParallelFactoryMES/demo/ --out "$RUNNER_TEMP/api-snapshot.json" --browser google-chrome; then
+            echo "::warning::デモに録れていない画面があります（上の一覧）。デモではその画面が「読み込みに失敗」になります。"
+          fi
+
+      - name: デモをサイトに入れる
+        # jekyll-build-pages は Docker で動き、_site の持ち主が root になる
+        run: |
+          sudo mkdir -p _site/demo
+          sudo cp -r "$DEMO_OUT/." _site/demo/
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ./_site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Pages に配置
+        id: deployment
+        uses: actions/deploy-pages@v4
