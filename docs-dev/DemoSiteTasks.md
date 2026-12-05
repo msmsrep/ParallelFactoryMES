@@ -42,11 +42,11 @@
 
 | カード | 状態 |
 |:--|:--|
-| DEMO-00 ガイドだけを出す Pages ワークフロー（急ぎ） | 作成済み（2026-12-04）。main に入れて初回の配置を確かめるまで未完 |
+| DEMO-00 ガイドだけを出す Pages ワークフロー（急ぎ） | 完了（2026-12-05。main の初回の実行で配置を確認） |
 | DEMO-01 Service Worker と書き換えスクリプト | 完了（2026-12-04。手作りの応答で確認。結果は DEMO-01 の「やってみて分かったこと」） |
 | DEMO-02 応答の録画スクリプト | 完了（2026-12-04。88画面×日英で応答214件・0.4MB、点検で漏れ0件） |
-| DEMO-03 Pages ワークフローにデモを足す | 作成済み（2026-12-04）。main に入れて初回の実行を確かめるまで未完 |
-| DEMO-04 ガイド・Readme からの導線 | 完了（2026-12-05）。公開は DEMO-00・03 と一緒に main に入れたとき |
+| DEMO-03 Pages ワークフローにデモを足す | 完了（2026-12-05。main の初回の実行で録画・点検・配置を確認。約26分） |
+| DEMO-04 ガイド・Readme からの導線 | 完了（2026-12-05。公開版のガイドのトップからデモへのリンクを確認） |
 
 ---
 
@@ -65,6 +65,10 @@
 - 配置後、ガイドのトップ・英語版・`404.html`・画面写真が今までどおり出ることを確かめる
 
 **変更ファイルの想定**：2（`pages.yml` 新規、`_config.yml` のコメント）＋本書
+
+**やってみて分かったこと（2026-12-05）**
+- 最初の `main` での実行は「ワークフローが無効」で 0 秒で落ちた。ジョブの `env:` に `${{ runner.temp }}` を書いていた（`runner` コンテキストはジョブの `env:` では使えない）。最初のステップで `$RUNNER_TEMP` から `$GITHUB_ENV` に書く形に直して通った（#75）
+- `configure-pages@v5`・`deploy-pages@v4` は Node.js 20 向けで、実行時に非推奨の注記が出る（Node.js 24 で強制実行されて動いている）。新しい版が出たら上げる
 
 ## DEMO-01 Service Worker と書き換えスクリプト
 
@@ -143,7 +147,8 @@
 - 録画用のアプリは `dotnet run`（起動プロファイルの Development）で動かす。`--no-launch-profile` だと Production になり、Blazor の画面を配信しない（`MesAppHost` の `UseStaticWebAssets`）。データは `MESAPP_DATA_DIR` と `--Database:ConnectionString` の両方で一時フォルダを指す
 - 点検（`--check`）は CI でも流す。漏れがあっても**警告だけ出して配置する**（デモの漏れでガイドの更新まで止めない）。録画・組み立ての失敗は配置しない
 - 手元で確かめたこと：YAML として読める／CI と同じ `python -m http.server` で配信したデモ（`.wasm` は `application/wasm` で返る）に `--check` を流して漏れ 0 件
-- **確かめていないこと**（main に入れた最初の実行で見る）：ubuntu の Chrome での録画、`jekyll-build-pages` の出力（root 所有）へ `sudo cp` で入れられること、Linux での `Build-Demo.ps1`（pwsh）と `dotnet publish`、所要時間（手元では録画・点検とも約 10 分）
+- 2026-12-05 の main の初回の実行（Actions の run 47481276875）で次をすべて確認した。build 25分48秒・deploy 11秒、点検は日英 88 画面とも漏れ 0 件。公開版で入口・`?lang=en`・画面の URL の直開き（404 経由）・デモ版の帯を確認
+- （以前の）確かめていなかったこと：ubuntu の Chrome での録画、`jekyll-build-pages` の出力（root 所有）へ `sudo cp` で入れられること、Linux での `Build-Demo.ps1`（pwsh）と `dotnet publish`、所要時間（手元では録画・点検とも約 10 分）
 
 ## DEMO-04 ガイド・Readme からの導線
 
