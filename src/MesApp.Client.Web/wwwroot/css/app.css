@@ -1,23 +1,26 @@
 ﻿/* Parallel Factory MES 共通スタイル（Phase 6：軽量な独自CSS。外部フレームワーク非依存） */
 
 :root {
-    /* 配色はアイコン（build/icon.svg）とユーザーガイドにそろえる：濃紺の線とミントの3段 */
+    /* 配色は緑とミントの3段で組む（アイコン build/icon.svg のパステル面と同じ）。
+       濃紺はロゴの線（--logo-ink。アイコンと同じ図柄を保つ）にだけ残す */
     --primary: #17785f;
     --primary-dark: #125f4b;
     --bg: #f4f8f6;
     --surface: #ffffff;
     --border: #d8e2dd;
-    --text: #18193f;
-    --text-muted: #565a78;
+    --text: #1f2a26;
+    --text-muted: #5f6b66;
     --danger: #c62828;
     --success: #145f4b;
     --warning: #ef6c00;
-    --info: #2e3787;
+    /* 情報の色。グラフで --primary と並べる2本目の系列にも使う（--success は --primary と見分けにくい） */
+    --info: #1f6f8b;
     --mint-1: #cdebdf;
     --mint-2: #8fd2be;
     --mint-3: #5cc8a8;
-    --navy: #18193f;
+    --logo-ink: #18193f;
     --subtle: #eef4f1;
+    --active-bg: #e3f3ec;
 }
 
 * { box-sizing: border-box; }
@@ -43,8 +46,9 @@ html, body {
 
 .sidebar {
     width: 220px;
-    background: var(--navy);
-    color: #e8ebf5;
+    background: var(--surface);
+    color: var(--text);
+    border-right: 1px solid var(--border);
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
@@ -54,7 +58,7 @@ html, body {
     padding: 16px;
     font-weight: bold;
     font-size: 15px;
-    color: #fff;
+    color: var(--primary-dark);
     /* 下端にアイコンの3段の色の帯を引く */
     border-bottom: 3px solid;
     border-image: linear-gradient(90deg, var(--mint-1) 0 33.3%, var(--mint-2) 33.3% 66.6%, var(--mint-3) 66.6%) 1;
@@ -62,26 +66,32 @@ html, body {
 .sidebar .brand-name { display: inline-flex; align-items: center; gap: 8px; }
 .sidebar .brand-mark { width: 24px; height: 24px; flex: none; }
 .brand-mark .l1 { fill: var(--mint-1); } .brand-mark .l2 { fill: var(--mint-2); } .brand-mark .l3 { fill: var(--mint-3); }
-.brand-mark .ln { fill: none; stroke: #e8ebf5; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.brand-mark .ln { fill: none; stroke: var(--logo-ink); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
 
 .sidebar nav { padding: 8px 0; }
 
 .sidebar a {
     display: block;
     padding: 10px 16px;
-    color: #e8ebf5;
+    color: var(--text);
     text-decoration: none;
 }
 
-.sidebar a:hover { background: #262a5a; }
-.sidebar a.active { background: var(--primary); color: #fff; box-shadow: inset 3px 0 0 var(--mint-3); }
+.sidebar a:hover { background: var(--subtle); }
+.sidebar a.active { background: var(--active-bg); color: var(--primary-dark); font-weight: 600; box-shadow: inset 3px 0 0 var(--primary); }
 
 .sidebar .nav-group {
     padding: 12px 16px 4px;
     font-size: 11px;
-    color: #a3a8c6;
+    color: var(--text-muted);
     letter-spacing: 1px;
 }
+
+/* リンク・フォーカス（ブラウザ既定の青を使わない。キーボード操作で位置が分かるよう緑の輪を出す） */
+a { color: var(--primary-dark); }
+a:hover { color: var(--primary); }
+a:focus-visible, button:focus-visible, .btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.sidebar a:focus-visible { outline-offset: -2px; }
 
 .main-area { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 
@@ -165,13 +175,13 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
     padding: 2px 8px;
     border-radius: 10px;
     font-size: 12px;
-    background: #e6e8ee;
+    background: #e8ecea;
     color: var(--text);
 }
 .badge-success { background: var(--mint-1); color: var(--success); }
 .badge-warning { background: #ffe0b2; color: var(--warning); }
 .badge-danger { background: #ffcdd2; color: var(--danger); }
-.badge-info { background: #dce0f5; color: var(--info); }
+.badge-info { background: #d6ecf3; color: var(--info); }
 
 .alert {
     padding: 10px 14px;
@@ -283,7 +293,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 .nav-toggle { display: none; }
 @media (max-width: 768px) {
     .app-layout { flex-direction: column; }
-    .sidebar { width: auto; }
+    .sidebar { width: auto; border-right: none; border-bottom: 1px solid var(--border); }
     .sidebar .brand { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; }
     .nav-toggle { display: inline-block; }
     .sidebar nav { display: none; }

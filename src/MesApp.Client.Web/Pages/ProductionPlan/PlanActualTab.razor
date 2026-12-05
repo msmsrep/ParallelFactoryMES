@@ -64,7 +64,7 @@ else
             var top = planned.Concat(actual).Select(v => v ?? 0).DefaultIfEmpty(0).Max();
             <ComboChart Labels="@([.. days.Select(d => d.ToString("MM-dd"))])" AriaLabel="@L["製造日ごとの計画数量と実績数量"]"
                         Bars="@([new ChartSeries(L["計画数量"], "var(--primary)", planned)])"
-                        Lines="@([new ChartSeries(L["実績数量"], "var(--success)", actual)])"
+                        Lines="@([new ChartSeries(L["実績数量"], "var(--info)", actual)])"
                         BarUnit="@unit" LineUnit="@unit" BarMinTop="@top" LineMinTop="@Math.Max(top, 1m)" />
         }
     </div>
