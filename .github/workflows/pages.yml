@@ -35,11 +35,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    env:
-      # 録画用のアプリのデータ（DB・署名鍵）。ジョブごとに空から作る
-      MESAPP_DATA_DIR: ${{ runner.temp }}/mesdata
-      DEMO_OUT: ${{ runner.temp }}/demo
     steps:
+      # 録画用のアプリのデータ（DB・署名鍵）とデモの出力先。ジョブごとに空から作る。
+      # runner コンテキストはジョブの env: では使えない（ワークフローごと無効になる）ので、ステップで $RUNNER_TEMP から決める
+      - name: 一時フォルダを決める
+        run: |
+          echo "MESAPP_DATA_DIR=$RUNNER_TEMP/mesdata" >> "$GITHUB_ENV"
+          echo "DEMO_OUT=$RUNNER_TEMP/demo" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v7
 
       - uses: actions/configure-pages@v5
