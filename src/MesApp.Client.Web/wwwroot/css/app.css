@@ -31,6 +31,8 @@ html, body {
     background: var(--bg);
     color: var(--text);
     font-size: 14px;
+    /* 進捗バー・チェックボックス・ラジオもブラウザ既定の青ではなく緑にする */
+    accent-color: var(--primary);
 }
 
 .loading-screen {
