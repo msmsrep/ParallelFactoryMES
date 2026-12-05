@@ -64,7 +64,7 @@ else
             <h2>@L["設備稼働率と故障件数"]</h2>
             <ComboChart Labels="labels" AriaLabel="@L["期間ごとの設備稼働率と故障件数"]"
                         Bars="@([new ChartSeries(L["故障件数"], "var(--danger)", [.. _data.Rows.Select(r => (decimal?)r.FailureCount)])])"
-                        Lines="@([new ChartSeries(L["設備稼働率"], "var(--success)", [.. _data.Rows.Select(r => r.UtilizationRate)])])"
+                        Lines="@([new ChartSeries(L["設備稼働率"], "var(--info)", [.. _data.Rows.Select(r => r.UtilizationRate)])])"
                         BarUnit="@L["件"]" BarInteger="true" LineUnit="%" LineMinTop="100" LineMaxTop="100" />
         }
     }

@@ -6,46 +6,46 @@ img{max-width:100%}
 [hidden]{display:none!important}
 
 :root{
-  /* 配色はアイコン（build/icon.svg）に合わせる: 濃紺 #18193F のライン＋緑3段 #CDEBDF / #8FD2BE / #5CC8A8 */
-  --ground:#F4F8F6; --surface:#FFFFFF; --ink:#18193F; --muted:#565A78; --line:#D8E2DD;
-  --band:#18193F; --band-ink:#EEF1F7; --band-muted:#A3A8C6;
+  /* 配色はアプリ（app.css）とアイコン（build/icon.svg）に合わせる: 緑3段 #CDEBDF / #8FD2BE / #5CC8A8。濃紺 #18193F はロゴの線（--logo-ink）だけ */
+  --ground:#F4F8F6; --surface:#FFFFFF; --ink:#1F2A26; --muted:#5F6B66; --line:#D8E2DD;
+  --band:#173D33; --band-ink:#E3EFE9; --band-muted:#9CB8AD;
   --accent:#17785F; --accent-soft:#E3F3EC;
   --g1:#CDEBDF; --g2:#8FD2BE; --g3:#5CC8A8;
   --logo-ink:#18193F;
-  --btn-bg:#18193F; --btn-ink:#FFFFFF;
-  --chip-grey-bg:#E6E8EE; --chip-grey:#4C5070;
-  --chip-blue-bg:#DCE0F5; --chip-blue:#2E3787;
+  --btn-bg:#125F4B; --btn-ink:#FFFFFF;
+  --chip-grey-bg:#E8ECEA; --chip-grey:#4F5B56;
+  --chip-blue-bg:#D6ECF3; --chip-blue:#1F6F8B;
   --chip-orange-bg:#F8DDB4; --chip-orange:#8A4E00;
   --chip-green-bg:#CDEBDF; --chip-green:#145F4B;
-  --shadow:0 1px 2px rgba(24,25,63,.06),0 12px 32px -12px rgba(24,25,63,.24);
+  --shadow:0 1px 2px rgba(20,40,34,.06),0 12px 32px -12px rgba(20,40,34,.24);
   --display:"BIZ UDPGothic","Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
   --body:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,"Consolas",monospace;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --ground:#0F1024; --surface:#171933; --ink:#E8EBF5; --muted:#A0A5C2; --line:#2A2D4F;
-    --band:#0A0B1B; --band-ink:#E8EBF5; --band-muted:#8C91B0;
+    --ground:#0F1513; --surface:#161E1B; --ink:#E6EEEA; --muted:#9FB0A9; --line:#26332E;
+    --band:#0A0F0D; --band-ink:#E6EEEA; --band-muted:#8DA39A;
     --accent:#5CC8A8; --accent-soft:#16302D;
     --g1:#1F4A40; --g2:#2F7A66; --g3:#5CC8A8;
     --logo-ink:#E8EBF5;
-    --btn-bg:#5CC8A8; --btn-ink:#0F1024;
-    --chip-grey-bg:#262947; --chip-grey:#BCC0D8;
-    --chip-blue-bg:#232A55; --chip-blue:#AEB6F0;
+    --btn-bg:#5CC8A8; --btn-ink:#0F1513;
+    --chip-grey-bg:#222C28; --chip-grey:#BAC8C2;
+    --chip-blue-bg:#16303A; --chip-blue:#8CCBE0;
     --chip-orange-bg:#44331B; --chip-orange:#F2C27D;
     --chip-green-bg:#16302D; --chip-green:#8FD2BE;
     --shadow:0 1px 2px rgba(0,0,0,.4),0 14px 36px -14px rgba(0,0,0,.7);
   }
 }
 :root[data-theme="dark"]{
-  --ground:#0F1024; --surface:#171933; --ink:#E8EBF5; --muted:#A0A5C2; --line:#2A2D4F;
-  --band:#0A0B1B; --band-ink:#E8EBF5; --band-muted:#8C91B0;
+  --ground:#0F1513; --surface:#161E1B; --ink:#E6EEEA; --muted:#9FB0A9; --line:#26332E;
+  --band:#0A0F0D; --band-ink:#E6EEEA; --band-muted:#8DA39A;
   --accent:#5CC8A8; --accent-soft:#16302D;
   --g1:#1F4A40; --g2:#2F7A66; --g3:#5CC8A8;
   --logo-ink:#E8EBF5;
-  --btn-bg:#5CC8A8; --btn-ink:#0F1024;
-  --chip-grey-bg:#262947; --chip-grey:#BCC0D8;
-  --chip-blue-bg:#232A55; --chip-blue:#AEB6F0;
+  --btn-bg:#5CC8A8; --btn-ink:#0F1513;
+  --chip-grey-bg:#222C28; --chip-grey:#BAC8C2;
+  --chip-blue-bg:#16303A; --chip-blue:#8CCBE0;
   --chip-orange-bg:#44331B; --chip-orange:#F2C27D;
   --chip-green-bg:#16302D; --chip-green:#8FD2BE;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 14px 36px -14px rgba(0,0,0,.7);

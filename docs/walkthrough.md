@@ -211,7 +211,7 @@ MBOMと工順の登録方法は、[マスタ管理の品目・MBOM・工順](mas
 - 鋳造品は **受入検査**（INS-03 目視）で外観を確かめています。検査の流れは [7章](#inspection) で説明します。
 
 <figure class="shot">
-<img src="assets/walkthrough/inventory.webp" width="1440" height="1154" alt="在庫照会画面。部材ロット、保全部品のロット、半製品ロット SF2000-S001、製品ロット FG1000-S001 の15件が、ロケーションと数量とともに並んでいる" loading="lazy">
+<img src="assets/walkthrough/inventory.webp" width="1440" height="1153" alt="在庫照会画面。部材ロット、保全部品のロット、半製品ロット SF2000-S001、製品ロット FG1000-S001 の15件が、ロケーションと数量とともに並んでいる" loading="lazy">
 <figcaption>在庫照会（物流・在庫 → 在庫照会・操作）。この写真は実績CSVの <code>01</code>〜<code>15</code> だけを取り込み、出荷まで終えた時点の状態で、鋳造品 R3001-260901 は50個から20個使って残り30個になっている。同じ受入で入った保全部品や追加入荷のロットも並び、R3001-260902 は受入検査で不合格になったので「不良」と出る。ロット番号を指定しなかった MP-9002 は取り込んだ日で番号が決まる。サンプルを全部取り込むと、<code>16</code> 以降の在庫操作が加わるので数量が変わる（たとえば鋳造品は払出戻しで31個、ギアポンプは保管サンプルで3台）</figcaption>
 </figure>
 
@@ -272,7 +272,7 @@ MBOMと工順の登録方法は、[マスタ管理の品目・MBOM・工順](mas
 </figure>
 
 <figure class="shot">
-<img src="assets/walkthrough/order-detail.webp" width="1440" height="947" alt="製造指図 SMP-FG-001 の詳細画面。予定材料7品目（予定数量は標準不良率ぶん割り増し、消費工程はすべて10）と、工程展開でできた作業指示3件が表示されている" loading="lazy">
+<img src="assets/walkthrough/order-detail.webp" width="1440" height="956" alt="製造指図 SMP-FG-001 の詳細画面。予定材料7品目（予定数量は標準不良率ぶん割り増し、消費工程はすべて10）と、工程展開でできた作業指示3件が表示されている" loading="lazy">
 <figcaption>製造指図の詳細。予定材料と、工程展開でできた作業指示が並ぶ。予定数量はギアポンプの標準不良率 1.5% ぶん割り増され、部材はどれも組立（工程10）で使う。各行から段取り・実績入力・指示書の印刷へ進める</figcaption>
 </figure>
 

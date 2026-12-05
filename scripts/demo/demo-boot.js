@@ -28,7 +28,7 @@
     badge.textContent = en ? 'Demo (view only — changes are not saved)' : 'デモ版（見るだけ。保存はできません）';
     badge.setAttribute('role', 'note');
     badge.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:10000;padding:6px 12px;border-radius:6px;'
-        + 'background:#18193F;color:#fff;font-size:12px;opacity:.85;pointer-events:none;';
+        + 'background:#125F4B;color:#fff;font-size:12px;opacity:.85;pointer-events:none;';
     document.body.appendChild(badge);
 
     const fail = message => {
