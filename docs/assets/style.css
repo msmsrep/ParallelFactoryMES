@@ -1,14 +1,14 @@
 :root {
-  /* 配色はアイコン（build/icon.svg）と紹介ページ（intro.css）にそろえる：濃紺の線とミントの3段 */
+  /* 配色はアプリ（src/MesApp.Client.Web/wwwroot/css/app.css）にそろえる：緑とミントの3段。濃紺はロゴの線（--logo-ink）だけ */
   --bg: #ffffff;
   --bg-alt: #f4f8f6;
   --bg-side: #f7faf9;
-  --text: #18193f;
-  --text-muted: #565a78;
+  --text: #1f2a26;
+  --text-muted: #5f6b66;
   --border: #d8e2dd;
   --accent: #17785f;
   --accent-soft: #e3f3ec;
-  --info: #2e3787;
+  --info: #1f6f8b;
   --g1: #cdebdf;
   --g2: #8fd2be;
   --g3: #5cc8a8;
