@@ -45,7 +45,7 @@
 | DEMO-00 ガイドだけを出す Pages ワークフロー（急ぎ） | 作成済み（2026-12-04）。main に入れて初回の配置を確かめるまで未完 |
 | DEMO-01 Service Worker と書き換えスクリプト | 完了（2026-12-04。手作りの応答で確認。結果は DEMO-01 の「やってみて分かったこと」） |
 | DEMO-02 応答の録画スクリプト | 完了（2026-12-04。88画面×日英で応答214件・0.4MB、点検で漏れ0件） |
-| DEMO-03 GitHub Actions で Pages に配置 | 未着手 |
+| DEMO-03 Pages ワークフローにデモを足す | 作成済み（2026-12-04）。main に入れて初回の実行を確かめるまで未完 |
 | DEMO-04 ガイド・Readme からの導線 | 未着手 |
 
 ---
@@ -137,6 +137,13 @@
 - 公開元の切り替えは済み（2026-12-04）
 
 **変更ファイルの想定**：1（`pages.yml`）、DEMO-01・02 のスクリプトの引数調整で＋0〜2
+
+**やってみて分かったこと（2026-12-04）**
+- 実際の変更は `pages.yml` と本書だけ（スクリプトは `--browser` を DEMO-02 で持たせてあったので変えずに済んだ）
+- 録画用のアプリは `dotnet run`（起動プロファイルの Development）で動かす。`--no-launch-profile` だと Production になり、Blazor の画面を配信しない（`MesAppHost` の `UseStaticWebAssets`）。データは `MESAPP_DATA_DIR` と `--Database:ConnectionString` の両方で一時フォルダを指す
+- 点検（`--check`）は CI でも流す。漏れがあっても**警告だけ出して配置する**（デモの漏れでガイドの更新まで止めない）。録画・組み立ての失敗は配置しない
+- 手元で確かめたこと：YAML として読める／CI と同じ `python -m http.server` で配信したデモ（`.wasm` は `application/wasm` で返る）に `--check` を流して漏れ 0 件
+- **確かめていないこと**（main に入れた最初の実行で見る）：ubuntu の Chrome での録画、`jekyll-build-pages` の出力（root 所有）へ `sudo cp` で入れられること、Linux での `Build-Demo.ps1`（pwsh）と `dotnet publish`、所要時間（手元では録画・点検とも約 10 分）
 
 ## DEMO-04 ガイド・Readme からの導線
 
