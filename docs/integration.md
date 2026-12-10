@@ -111,6 +111,7 @@ Postman や Visual Studio などに読み込むと、口の一覧・引数・応
 | `GET /api/integration/v1/production-result-corrections` | 生産実績の訂正を前回の続きから読む |
 | `GET /api/integration/v1/manufacturing-orders` | 製造指図を変わった順に前回の続きから読む（[下記](#change-feed)） |
 | `GET /api/integration/v1/work-orders` | 作業指示（差立・状態・良品／不良／廃棄の累計）を変わった順に前回の続きから読む（[下記](#change-feed)） |
+| `POST /api/integration/v1/work-orders/dispatch` | 作業指示に設備と着手順を差立する（[下記](#dispatch)） |
 | `POST /api/integration/v1/equipment-events` | 設備の状態の変化を送る（[設備イベントの受信](#equipment-events)） |
 
 ### CSV を取り込む
@@ -130,7 +131,7 @@ curl -H "X-Api-Key: pfm_..." -H "Idempotency-Key: orders-20261123" -H "Content-T
 - 取り込めたら **200**、1行でもエラーがあれば **422** で、何も反映しません。どちらも応答の本文に、件数と行番号付きのエラーが入ります（PowerShell 7 では `-SkipHttpErrorCheck` を付けると 422 の本文も受け取れます）。
 - 取込の権限は、キーに紐づく利用者のロールで画面と同じように判定します（権限が無ければ 403）。
 
-### 送り直しても二重に登録しない（Idempotency-Key）
+### 送り直しても二重に登録しない（Idempotency-Key）  {#idempotency}
 
 実績CSVは**常に新規登録**なので、通信が切れたあとに同じ CSV を送り直すと、二重に登録されることがあります。
 これを防ぐには、送る内容ごとに決めた値（例：指図の出力日時と連番、UUID）を `Idempotency-Key` ヘッダに付けます。
@@ -187,6 +188,24 @@ Set-Content .\orders-since.txt $since; Set-Content .\orders-after.txt $after
   版 1.1.3 以前に展開・完了・取消した指図では、`releasedAt`・`completedAt`・`canceledAt` は空です。
 - **時々、数分戻して読み直してください**（`updatedSince` を保存した値より数分前にし、`afterId` を 0 にする）。
   多くの行をまとめて取り込んでいる間の変更は、取込が終わった時点で、保存した位置より前の時刻で見えるようになることがあるためです。
+
+### 差立を送る  {#dispatch}
+
+生産スケジューラなどで決めた割付を、作業指示の差立（設備と着手順）として送れます。キーの利用者に**生産管理担当者**（またはシステム管理者）のロールが要ります。
+
+```json
+POST /api/integration/v1/work-orders/dispatch?dryRun=true
+{ "items": [
+  { "workOrderNo": "APS-000001-10", "equipmentAssetNo": "EQ-01", "dispatchOrder": 1 },
+  { "workOrderNo": "APS-000002-10", "equipmentAssetNo": "EQ-05", "dispatchOrder": 1 }
+] }
+```
+
+- 1件ごとに、差立画面と同じ規則（作業指示の状態・設備の状態・工順の候補設備・割当作業者のスキル）で判定し、送った順に採否を返します。拒否した件には `code` と理由が付きます。
+  `code` は `WorkOrderNotFound`・`Duplicate`・`InvalidStatus`・`UserNotFound`・`Skill`・`EquipmentNotFound`・`EquipmentUnavailable`・`NotCandidate` のどれかです。
+- 割当作業者は変えません（画面で割り当てた作業者のままです）。
+- 既定では、通った件だけを反映します。`atomic=true` を付けると、1件でも拒否があれば全件を反映しません。`dryRun=true` は判定だけで何も変えません。応答の `applied` で反映したかが分かります。
+- 送り直しに備えて `Idempotency-Key` を付けられます（[上記](#idempotency)と同じです）。
 
 ### 版を上げても連携が動き続けるための約束
 

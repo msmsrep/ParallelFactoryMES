@@ -111,6 +111,7 @@ Load it into Postman, Visual Studio or similar tools to see the endpoints, param
 | `GET /api/integration/v1/production-result-corrections` | Read corrections to production results from where you left off |
 | `GET /api/integration/v1/manufacturing-orders` | Read manufacturing orders in the order they changed, from where you left off ([below](#change-feed)) |
 | `GET /api/integration/v1/work-orders` | Read work orders (dispatch, status, running totals of good, defective and scrapped quantities) in the order they changed, from where you left off ([below](#change-feed)) |
+| `POST /api/integration/v1/work-orders/dispatch` | Dispatch work orders to equipment with a start order ([below](#dispatch)) |
 | `POST /api/integration/v1/equipment-events` | Send equipment status changes ([Receiving equipment events](#equipment-events)) |
 
 ### Importing CSV
@@ -130,7 +131,7 @@ curl -H "X-Api-Key: pfm_..." -H "Idempotency-Key: orders-20261123" -H "Content-T
 - **200** when imported, and **422** if even one row has an error, in which case nothing is applied. In both cases the response body contains the counts and errors with line numbers (in PowerShell 7, add `-SkipHttpErrorCheck` to also receive the body of a 422).
 - Import permission is checked with the roles of the user linked to the key, the same as on the screens (403 without permission).
 
-### Sending again without registering twice (Idempotency-Key)
+### Sending again without registering twice (Idempotency-Key)  {#idempotency}
 
 Actuals CSV files are **always registered as new**, so sending the same CSV again after a dropped connection can register it twice.
 To prevent this, put a value chosen for each content you send (for example the order export time and a sequence number, or a UUID) in the `Idempotency-Key` header.
@@ -188,6 +189,24 @@ Set-Content .\orders-since.txt $since; Set-Content .\orders-after.txt $after
   For orders released, completed or canceled in version 1.1.3 or earlier, `releasedAt`, `completedAt` and `canceledAt` are empty.
 - **Now and then, go back a few minutes and read again** (set `updatedSince` a few minutes before the saved value and `afterId` to 0).
   Changes made while many rows are being imported together can become visible, when the import finishes, with a time earlier than the position you saved.
+
+### Sending dispatches  {#dispatch}
+
+You can send assignments decided in a production scheduler or similar as work order dispatches (equipment and start order). The key's user needs the **Production Manager** (or System Administrator) role.
+
+```json
+POST /api/integration/v1/work-orders/dispatch?dryRun=true
+{ "items": [
+  { "workOrderNo": "APS-000001-10", "equipmentAssetNo": "EQ-01", "dispatchOrder": 1 },
+  { "workOrderNo": "APS-000002-10", "equipmentAssetNo": "EQ-05", "dispatchOrder": 1 }
+] }
+```
+
+- Each entry is checked with the same rules as the Dispatch screen (work order status, equipment status, candidate equipment of the routing, skills of the assigned worker), and the results are returned in the order sent. Rejected entries carry a `code` and a reason.
+  `code` is one of `WorkOrderNotFound`, `Duplicate`, `InvalidStatus`, `UserNotFound`, `Skill`, `EquipmentNotFound`, `EquipmentUnavailable` and `NotCandidate`.
+- The assigned worker is not changed (it stays as assigned on the screen).
+- By default, only the entries that pass are applied. With `atomic=true`, nothing is applied if any entry is rejected. `dryRun=true` only checks and changes nothing. `applied` in the response tells you whether the dispatch was applied.
+- You can add `Idempotency-Key` in case you send it again (the same as [above](#idempotency)).
 
 ### Promises that keep integrations working after upgrades
 

@@ -2784,4 +2784,19 @@
   <data name="再送できるのは、送信が止まったもの（{0}）だけです。" xml:space="preserve">
     <value>Only stopped deliveries ({0}) can be resent.</value>
   </data>
+  <data name="items に差立する作業指示を1件以上指定してください。" xml:space="preserve">
+    <value>Specify at least one work order to dispatch in items.</value>
+  </data>
+  <data name="items は{0}件以内にしてください。" xml:space="preserve">
+    <value>Specify no more than {0} entries in items.</value>
+  </data>
+  <data name="作業指示 &#x27;{0}&#x27; が同じ要求に2回以上あります。" xml:space="preserve">
+    <value>Work order '{0}' appears more than once in the same request.</value>
+  </data>
+  <data name="作業指示 &#x27;{0}&#x27; は登録されていません。" xml:space="preserve">
+    <value>Work order '{0}' is not registered.</value>
+  </data>
+  <data name="設備 &#x27;{0}&#x27; は登録されていません。" xml:space="preserve">
+    <value>Equipment '{0}' is not registered.</value>
+  </data>
 </root>

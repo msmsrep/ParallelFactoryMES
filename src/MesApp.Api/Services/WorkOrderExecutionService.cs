@@ -21,8 +21,11 @@ public enum OutcomeError
     Conflict,
 }
 
-/// <summary>業務処理の結果（Errorが無ければ Value に結果が入る）</summary>
-public sealed record Outcome<T>(T? Value, OutcomeError Kind = OutcomeError.None, string? Error = null)
+/// <summary>
+/// 業務処理の結果（Errorが無ければ Value に結果が入る）。<paramref name="Code"/> は機械が読む拒否の種別
+/// （連携APIで1件ごとの採否を返す処理だけが入れる。例：差立の <see cref="WorkOrderDispatchService.Codes"/>）
+/// </summary>
+public sealed record Outcome<T>(T? Value, OutcomeError Kind = OutcomeError.None, string? Error = null, string? Code = null)
 {
     public bool Failed => Kind != OutcomeError.None;
 

@@ -123,48 +123,7 @@ public class IntegrationCsvController(
 
     private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-    /// <summary>
-    /// 取込を <c>Idempotency-Key</c> の下で行う。キーが無い・検証のみなら、そのまま取り込む。
-    /// 応答はエラー（422）も含めて残す——取込の失敗は同じ要求を送り直しても同じ結果になるため
-    /// </summary>
-    private async Task<IActionResult> RunAsync(byte[] body, bool dryRun, Func<Task<(int Status, object Body)>> import, CancellationToken ct)
-    {
-        var key = Request.Headers[IdempotencyService.HeaderName].ToString().Trim();
-        if (dryRun || key.Length == 0)
-        {
-            var (status, result) = await import();
-            return StatusCode(status, result);
-        }
-        if (key.Length > IdempotencyService.MaxKeyLength)
-        {
-            return this.BadRequestProblem(ApiText.T("Idempotency-Key は{0}文字以内にしてください。", IdempotencyService.MaxKeyLength));
-        }
-
-        var caller = User.FindFirstValue(MesClaimTypes.ApiKeyId) is { } keyId ? $"key:{keyId}" : $"user:{UserId}";
-        switch (await idempotency.StartAsync(caller, key, IdempotencyService.HashRequest(Request, body), ct))
-        {
-            case IdempotencyStart.Replay replay:
-                Response.Headers["Idempotent-Replayed"] = "true";
-                return new ContentResult { StatusCode = replay.StatusCode, Content = replay.Body, ContentType = "application/json; charset=utf-8" };
-            case IdempotencyStart.Conflict { InProgress: true }:
-                return this.ConflictProblem(ApiText.T("同じ Idempotency-Key の要求を処理しています。終わってから送り直してください。"));
-            case IdempotencyStart.Conflict:
-                return this.ConflictProblem(ApiText.T("この Idempotency-Key は、内容の違う要求で既に使われています。新しい要求には新しいキーを付けてください。"));
-            case IdempotencyStart.Proceed proceed:
-                try
-                {
-                    var (status, result) = await import();
-                    await idempotency.CompleteAsync(proceed.Id, status,
-                        JsonSerializer.Serialize(result, result.GetType(), jsonOptions.Value.JsonSerializerOptions), CancellationToken.None);
-                    return StatusCode(status, result);
-                }
-                catch
-                {
-                    await idempotency.AbandonAsync(proceed.Id);
-                    throw;
-                }
-            default:
-                throw new InvalidOperationException();
-        }
-    }
+    /// <summary>取込を <c>Idempotency-Key</c> の下で行う（<see cref="IdempotentRequest"/>）</summary>
+    private Task<IActionResult> RunAsync(byte[] body, bool dryRun, Func<Task<(int Status, object Body)>> import, CancellationToken ct) =>
+        IdempotentRequest.RunAsync(this, idempotency, jsonOptions.Value.JsonSerializerOptions, body, dryRun, import);
 }

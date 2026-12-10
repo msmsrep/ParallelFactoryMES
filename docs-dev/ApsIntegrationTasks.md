@@ -34,7 +34,7 @@ INT・EQE・WHK では想定が毎回少なすぎた（訳の resx・CodeMap・�
 | APSI-01 製造指図一覧の状態つき CSV 出力（7.3 の 6） | 完了（2026-12-10。Spec.md 改訂165） |
 | APSI-02 製造指図のフィード（7.3 の 1） | 完了（2026-12-10。Spec.md 改訂166） |
 | APSI-03 作業指示のフィード（7.3 の 2） | 完了（2026-12-10。Spec.md 改訂167） |
-| APSI-04 差立の受け口（7.3 の 3） | 未着手 |
+| APSI-04 差立の受け口（7.3 の 3） | 完了（2026-12-10。Spec.md 改訂168） |
 | APSI-05 生産計画の期間置換（7.3 の 4） | 未着手 |
 | APSI-06 Webhook の追加（7.3 の 5） | 未着手 |
 
@@ -117,6 +117,12 @@ INT・EQE・WHK では想定が毎回少なすぎた（訳の resx・CodeMap・�
 **変更ファイルの想定（約10）**：新 Controller（または `ProductionResultsController` と並べて置く）、DTO、`WorkOrderDispatchService.cs`（理由の種別を返す程度）、`ApiText.en.resx`、`ExecutionTests.cs`、CodeMap、Spec.md、ガイド日英
 
 **受入基準**：画面で拒否される組み合わせが API でも同じ理由で拒否される／`dryRun` で何も変わらず通知も積まれない／`atomic` で1件拒否なら全件戻る／同じ `Idempotency-Key` の再送で二重に処理しない／PG・SQL Server でセーブポイントの戻しが通る
+
+**実施メモ（2026-12-10）**：
+- セーブポイントは使わなかった。拒否は変更の前に判定されるので、既定（atomic でない）は1件ずつ保存するだけで済む。`atomic`・`dryRun` だけ1つのトランザクションにし、戻したら追跡を消す
+- 拒否の種別は `Outcome<T>` に任意の `Code` を足して運んだ（既存の呼び出しは変えない）。登録されていない作業指示・設備と同じ要求内の重複は受け口で判定する
+- `Idempotency-Key` の処理を `IntegrationCsvController` から `IdempotentRequest` へ切り出した（APSI-05 でも使う）。本文はハッシュに使うので受け口で自分で読んで JSON にする
+- 変更は14ファイル（想定約10。`IdempotentRequest` の切り出しと CSV 取込側の変更、Spec・ガイド日英・CodeMap・計画書で増えた）
 
 ### APSI-05 生産計画の期間置換（7.3 の 4）
 
