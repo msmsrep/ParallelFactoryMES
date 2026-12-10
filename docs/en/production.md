@@ -164,6 +164,15 @@ When "Rework" is instructed as the action in Nonconformances, a rework order is 
 With the drop-down at the top of the list, you can filter by status: Draft, Approved, Released, Completed or Canceled.
 The "Output Lot" column shows the product lot number assigned at release.
 
+### Exporting the list as CSV  {#order-csv}
+
+Press **Export CSV (with status)** to save the orders as CSV with the current filter.
+The columns are in the same order as the "Manufacturing orders" actual CSV, followed by **Status** (`Draft`, `Approved`, `Released`, `Completed`, `Canceled`).
+It is for handing orders and their status to another system that imports them, such as a production scheduler.
+
+The `Approve`, `Expand` and `OutputLotNumber` columns are left empty. If you import this file back as an actual CSV, it does not go on to approval or release
+(the order numbers already exist, so the import fails).
+
 ---
 
 ## Order details, approval and release to processes

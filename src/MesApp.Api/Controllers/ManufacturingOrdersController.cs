@@ -30,9 +30,34 @@ public class ManufacturingOrdersController(
         [FromQuery] int? productId = null,
         CancellationToken ct = default)
     {
-        var query = db.ManufacturingOrders.AsNoTracking()
-            .Include(o => o.Product).Include(o => o.OutputLot)
-            .AsQueryable();
+        var query = Filter(db.ManufacturingOrders.AsNoTracking()
+            .Include(o => o.Product).Include(o => o.OutputLot), status, productId);
+        var orders = await query.OrderByDescending(o => o.Id).ToPagedResultAsync(paging, ct);
+        return orders.Map(ToResponse);
+    }
+
+    /// <summary>
+    /// 一覧と同じ絞り込みの状態つきCSV（実績CSV <c>manufacturing-orders</c> の列 ＋ <c>Status</c>）。
+    /// 関連アプリ（APS）が指図と状態を取り込むための出力（docs-dev/ApsIntegrationTasks.md APSI-01）。
+    /// 元指図を先に出すため ID の昇順にする
+    /// </summary>
+    [HttpGet("csv")]
+    public async Task<IActionResult> ExportCsv(
+        [FromQuery] ManufacturingOrderStatus? status = null,
+        [FromQuery] int? productId = null,
+        CancellationToken ct = default)
+    {
+        var rows = await Filter(db.ManufacturingOrders.AsNoTracking()
+                .Include(o => o.Product).Include(o => o.SourceOrder), status, productId)
+            .OrderBy(o => o.Id).ToListAsync(ct);
+        var csv = ActualCsvService.FormatManufacturingOrdersWithStatus(rows);
+        return File(CsvFile.ToUtf8Bom(csv), "text/csv; charset=utf-8",
+            $"manufacturing-orders_{businessDate.ToFactoryTime(DateTimeOffset.UtcNow):yyyyMMdd}.csv");
+    }
+
+    private static IQueryable<ManufacturingOrder> Filter(
+        IQueryable<ManufacturingOrder> query, ManufacturingOrderStatus? status, int? productId)
+    {
         if (status is not null)
         {
             query = query.Where(o => o.Status == status);
@@ -41,8 +66,7 @@ public class ManufacturingOrdersController(
         {
             query = query.Where(o => o.ProductId == productId);
         }
-        var orders = await query.OrderByDescending(o => o.Id).ToPagedResultAsync(paging, ct);
-        return orders.Map(ToResponse);
+        return query;
     }
 
     /// <summary>進捗モニタリング（A-30-10-01 指図単位の進捗、A-30-20-01 納期遅延の把握）</summary>

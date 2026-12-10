@@ -4758,4 +4758,7 @@
   <data name="送信先の用途" xml:space="preserve">
     <value>Destination</value>
   </data>
+  <data name="CSVエクスポート（状態つき）" xml:space="preserve">
+    <value>Export CSV (with status)</value>
+  </data>
 </root>

@@ -95,6 +95,38 @@ public class ProductionTests
             operator_, "manufacturing-orders", header + ",FG-01,1,,,,,,,\n")).StatusCode);
     }
 
+    [Fact]
+    public async Task 製造指図一覧を状態つきCSVで出力でき列は実績CSVの列にStatusを足した並び()
+    {
+        // 関連アプリ（APS）が指図と状態を取り込む口（docs-dev/ApsIntegrationTasks.md APSI-01）
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        await Phase3TestData.SetupAsync(admin);
+        const string header = "OrderNo,ProductCode,Quantity,DueDate,OrderType,SourceOrderNo,Note,Approve,Expand,OutputLotNumber";
+        var imported = await Phase3TestData.ImportActualCsvAsync(admin, "manufacturing-orders",
+            header + "\n"
+            + "APS-000001,FG-01,10,2026-10-31,通常,,\"備考, カンマ入り\",true,true,FG-LOT-1\n"
+            + "APS-000002,FG-01,2.5,,Rework,APS-000001,,,,\n");
+        Assert.True(imported.Succeeded);
+
+        // 作業者でも参照できる（一覧と同じ）。元指図が先に来るよう ID の昇順
+        using var operator_ = await TestAuth.CreateUserClientAsync(
+            factory, admin, "operator1", "Passw0rd123", MesRoles.Operator);
+        var csv = await operator_.GetStringAsync("/api/manufacturing-orders/csv");
+        var lines = csv.TrimStart('﻿').Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(
+        [
+            header + ",Status",
+            "APS-000001,FG-01,10,2026-10-31,Normal,,\"備考, カンマ入り\",,,,Released",
+            "APS-000002,FG-01,2.5,,Rework,APS-000001,,,,,Draft",
+        ], lines);
+
+        // 一覧と同じ絞り込み
+        var draftOnly = await admin.GetStringAsync("/api/manufacturing-orders/csv?status=Draft");
+        Assert.Equal(["APS-000002"], draftOnly.TrimStart('\uFEFF')
+            .Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(l => l.Split(',')[0]));
+    }
+
     private static async Task<ManufacturingOrderResponse> CreateOrderAsync(
         HttpClient admin, int productId, decimal quantity = 100m, DateOnly? dueDate = null)
     {
