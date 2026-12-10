@@ -340,7 +340,15 @@ public sealed partial class MasterCsvService
             {
                 equipment.WorkCenterId = workCenter?.Id;
             }
-            equipment.Status = status;
+            if (isNew)
+            {
+                equipment.Status = status;
+            }
+            else
+            {
+                // 登録済みの設備の状態の変化は Webhook equipment.status-changed を積む（画面・保全実績と同じ経路）
+                await equipmentStatus.ChangeAsync(equipment, status, EquipmentStatusChangeSource.MasterCsv, ct);
+            }
             equipment.MaintenanceType = maintenanceType;
             equipment.MaintenanceThreshold = threshold;
             equipment.MaintenanceParts = parts;

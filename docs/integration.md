@@ -332,10 +332,11 @@ MES ──(POST・署名付き)──▶ 受け側（Node-RED・社内のスク�
 | `production-result.created` | 生産実績を記録した（画面・実績CSV・連携API のどれでも） | 指図番号・作業指示番号・工程順序・品目コード・良品／不良数・産出ロット |
 | `production-result.corrected` | 生産実績を訂正した | 訂正した実績の `productionResultId`・訂正前後の数・理由 |
 | `work-order.status-changed` | 作業指示の状態が変わった（差立・着手・完了・承認・取消） | 作業指示番号・変更前／後の状態 |
-| `manufacturing-order.status-changed` | 製造指図が完了・取消になった | 指図番号・指図区分・変更前／後の状態 |
+| `manufacturing-order.status-changed` | 製造指図の状態が変わった（承認・承認の取り消し・展開・完了・取消。版 1.1.3 までは完了・取消だけでした。必要な変化だけを `toStatus` で選んでください） | 指図番号・指図区分・変更前／後の状態 |
 | `lot.status-changed` | ロットの在庫ステータスが変わった（保留・解除・検査待ちなど） | ロット番号・品目コード・変更前／後・契機・理由 |
 | `nonconformance.created` | 不適合を起票した（検査の不合格からの自動起票を含む） | 不適合番号・発生源・ロット番号・品目コード |
 | `equipment.stopped` | 設備が停止・故障の区間に入った（手入力・実績CSV・[設備イベント](#equipment-events) のどれでも） | 資産番号・状態・停止原因・アラーム番号 |
+| `equipment.status-changed` | 設備マスタの状態（稼働可能・停止中・保全中・廃棄）が変わった（設備マスタの画面・マスタCSV・保全実績の登録のどれでも。登録では送りません） | 資産番号・変更前／後の状態・契機（`Manual`・`MasterCsv`・`Maintenance`） |
 
 区分・状態は英語の名前（`OnHold` など）で送ります（表示言語で変わらないように）。内部のIDは送らず、番号・コードで指します。
 要約（`summary`）は日本語です。

@@ -1253,6 +1253,50 @@ public class MaintenanceTests
     }
 
     [Fact]
+    public async Task 設備マスタの状態が変わると画面CSV保全実績のどの経路でもWebhookを1件積む()
+    {
+        // equipment.status-changed（docs-dev/ApsIntegrationTasks.md APSI-06）。関連アプリ APS が再計画のきっかけにする
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        await TestAuth.SubscribeWebhooksAsync(admin);
+        var equipment = await CreateEquipmentAsync(admin);
+        // 登録は変化ではないので積まない
+        Assert.Empty(await TestAuth.QueuedWebhooksAsync(factory));
+
+        // 画面：保全中へ。状態を変えない更新は積まない
+        var underMaintenance = new EquipmentRequest("EQ-01", "プレス機", "第1工場", EquipmentStatus.UnderMaintenance,
+            MaintenanceType.Calendar, 90m, "金型・ベルト");
+        (await admin.PutAsJsonAsync($"/api/equipments/{equipment.Id}", underMaintenance)).EnsureSuccessStatusCode();
+        (await admin.PutAsJsonAsync($"/api/equipments/{equipment.Id}", underMaintenance with { Name = "プレス機1" })).EnsureSuccessStatusCode();
+
+        // 保全実績：保全中を稼働可能に戻す
+        var order = await (await admin.PostAsJsonAsync("/api/maintenance-orders",
+                new MaintenanceOrderCreateRequest(equipment.Id, null, null, null,
+                    DateOnly.FromDateTime(DateTime.Today), MaintenanceRequestType.Planned, null)))
+            .Content.ReadFromJsonAsync<MaintenanceOrderResponse>();
+        (await admin.PostAsJsonAsync($"/api/maintenance-orders/{order!.Id}/record",
+            new MaintenanceRecordRequest(DateTimeOffset.Now.AddHours(-1), DateTimeOffset.Now,
+                null, "ベルト交換", null))).EnsureSuccessStatusCode();
+
+        // マスタCSV：停止中へ（検証のみは積まない）
+        const string csv = "AssetNo,Name,Status\nEQ-01,プレス機1,Stopped\n";
+        Assert.True((await Phase3TestData.ImportCsvAsync(admin, "masters/csv/equipments", csv, dryRun: true)).Succeeded);
+        Assert.True((await Phase3TestData.ImportCsvAsync(admin, "masters/csv/equipments", csv)).Succeeded);
+
+        var queued = (await TestAuth.QueuedWebhooksAsync(factory))
+            .Where(q => q.Type == WebhookEventTypes.EquipmentStatusChanged).ToList();
+        Assert.Equal(
+        [
+            ("Available", "UnderMaintenance", "Manual"),
+            ("UnderMaintenance", "Available", "Maintenance"),
+            ("Available", "Stopped", "MasterCsv"),
+        ], queued.Select(q => (q.Data.GetProperty("fromStatus").GetString(), q.Data.GetProperty("toStatus").GetString(),
+            q.Data.GetProperty("source").GetString())));
+        Assert.All(queued, q => Assert.Equal("EQ-01", q.Data.GetProperty("equipmentAssetNo").GetString()));
+        Assert.Contains("EQ-01", queued[0].Summary);
+    }
+
+    [Fact]
     public async Task 指示発行済みの保全計画は指示を取り消すまで取消できない()
     {
         using var factory = new ApiFactory();

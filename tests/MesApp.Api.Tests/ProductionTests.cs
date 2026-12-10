@@ -1461,6 +1461,37 @@ public class ProductionTests
     // ---- 連携API の生産実績の取得（Spec.md 3.8 連携API。INT-03） ----
 
     [Fact]
+    public async Task 製造指図の承認と承認の取り消しと展開でもWebhookの状態の変化を積む()
+    {
+        // manufacturing-order.status-changed を完了・取消に加えて途中の変化でも送る（docs-dev/ApsIntegrationTasks.md APSI-06）
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        await TestAuth.SubscribeWebhooksAsync(admin, WebhookEventTypes.ManufacturingOrderStatusChanged);
+        var order = await CreateOrderAsync(admin, ctx.ProductId, 10m);
+
+        (await admin.PostAsync($"/api/manufacturing-orders/{order.Id}/approve", null)).EnsureSuccessStatusCode();
+        // 承認済みを変更すると未承認へ戻る（承認の取り消し）。未承認のままの変更は積まない
+        (await admin.PutAsJsonAsync($"/api/manufacturing-orders/{order.Id}",
+            new UpdateManufacturingOrderRequest(12m, null, null))).EnsureSuccessStatusCode();
+        (await admin.PutAsJsonAsync($"/api/manufacturing-orders/{order.Id}",
+            new UpdateManufacturingOrderRequest(13m, null, null))).EnsureSuccessStatusCode();
+        (await admin.PostAsync($"/api/manufacturing-orders/{order.Id}/approve", null)).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync($"/api/manufacturing-orders/{order.Id}/expand", new ExpandRequest(null))).EnsureSuccessStatusCode();
+        // 展開に失敗した操作（展開済みの再展開）は積まない
+        Assert.NotEqual(HttpStatusCode.OK, (await admin.PostAsJsonAsync(
+            $"/api/manufacturing-orders/{order.Id}/expand", new ExpandRequest(null))).StatusCode);
+
+        var queued = await TestAuth.QueuedWebhooksAsync(factory);
+        Assert.Equal(
+        [
+            ("Draft", "Approved"), ("Approved", "Draft"), ("Draft", "Approved"), ("Approved", "Released"),
+        ], queued.Select(q => (q.Data.GetProperty("fromStatus").GetString(), q.Data.GetProperty("toStatus").GetString())));
+        Assert.All(queued, q => Assert.Equal(order.OrderNo, q.Data.GetProperty("orderNo").GetString()));
+        Assert.Equal(13m, queued[3].Data.GetProperty("quantity").GetDecimal());
+    }
+
+    [Fact]
     public async Task 連携APIで製造指図を変わった順に前回の続きから読める()
     {
         // 関連アプリ APS が指図と状態を取り込む口（docs-dev/ApsIntegrationTasks.md APSI-02）

@@ -34,6 +34,48 @@
   ],
   "events": [
     {
+      "type": "equipment.status-changed",
+      "data": [
+        {
+          "name": "equipmentAssetNo",
+          "kind": "string",
+          "nullable": false
+        },
+        {
+          "name": "fromStatus",
+          "kind": "enum",
+          "nullable": false,
+          "values": [
+            "Available",
+            "Stopped",
+            "UnderMaintenance",
+            "Retired"
+          ]
+        },
+        {
+          "name": "toStatus",
+          "kind": "enum",
+          "nullable": false,
+          "values": [
+            "Available",
+            "Stopped",
+            "UnderMaintenance",
+            "Retired"
+          ]
+        },
+        {
+          "name": "source",
+          "kind": "enum",
+          "nullable": false,
+          "values": [
+            "Manual",
+            "MasterCsv",
+            "Maintenance"
+          ]
+        }
+      ]
+    },
+    {
       "type": "equipment.stopped",
       "data": [
         {

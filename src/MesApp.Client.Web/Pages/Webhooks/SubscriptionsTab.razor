@@ -309,10 +309,11 @@
         WebhookEventTypes.ProductionResultCreated => L["生産実績の記録"],
         WebhookEventTypes.ProductionResultCorrected => L["生産実績の訂正"],
         WebhookEventTypes.WorkOrderStatusChanged => L["作業指示の状態の変化"],
-        WebhookEventTypes.ManufacturingOrderStatusChanged => L["製造指図の完了・取消"],
+        WebhookEventTypes.ManufacturingOrderStatusChanged => L["製造指図の状態の変化"],
         WebhookEventTypes.LotStatusChanged => L["ロットの状態の変化"],
         WebhookEventTypes.NonconformanceCreated => L["不適合の起票"],
         WebhookEventTypes.EquipmentStopped => L["設備の停止・故障"],
+        WebhookEventTypes.EquipmentStatusChanged => L["設備の状態の変化"],
         _ => type, // 訳さない（版を戻したときに残った、今の版が知らない種類）
     };
 

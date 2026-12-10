@@ -441,4 +441,10 @@
   <data name="送信失敗" xml:space="preserve">
     <value>Failed</value>
   </data>
+  <data name="マスタCSV取込" xml:space="preserve">
+    <value>Master CSV import</value>
+  </data>
+  <data name="保全実績" xml:space="preserve">
+    <value>Maintenance record</value>
+  </data>
 </root>

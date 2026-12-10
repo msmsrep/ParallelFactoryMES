@@ -333,10 +333,11 @@ MES ──(POST, signed)──▶ Receiver (Node-RED, in-house script, etc.) ─
 | `production-result.created` | A production result was recorded (from the screens, actual CSV or the integration API) | Order number, work order number, sequence, item code, good/defect quantities, output lot |
 | `production-result.corrected` | A production result was corrected | `productionResultId` of the corrected result, quantities before and after, reason |
 | `work-order.status-changed` | A work order's status changed (dispatch, start, completion, approval, cancellation) | Work order number, status before and after |
-| `manufacturing-order.status-changed` | A manufacturing order was completed or canceled | Order number, order type, status before and after |
+| `manufacturing-order.status-changed` | The status of a manufacturing order changed (approval, withdrawal of approval, release, completion, cancellation; up to version 1.1.3 only completion and cancellation were sent. Use `toStatus` to pick the changes you need) | Order number, order type, status before and after |
 | `lot.status-changed` | A lot's stock status changed (hold, release, awaiting inspection, etc.) | Lot number, item code, before and after, trigger, reason |
 | `nonconformance.created` | A nonconformance was raised (including those raised automatically when an inspection fails) | Nonconformance number, source, lot number, item code |
 | `equipment.stopped` | Equipment entered a stopped or failure interval (from manual entry, actual CSV or [equipment events](#equipment-events)) | Asset number, status, stop cause, alarm code |
+| `equipment.status-changed` | The status in the equipment master (available, stopped, under maintenance, retired) changed (from the equipment master screen, master CSV or registering a maintenance record; not sent on registration) | Asset number, status before and after, trigger (`Manual`, `MasterCsv`, `Maintenance`) |
 
 Types and statuses are sent as English names (such as `OnHold`) so that they do not change with the display language. Internal IDs are not sent; records are identified by numbers and codes.
 The summary (`summary`) is in Japanese.

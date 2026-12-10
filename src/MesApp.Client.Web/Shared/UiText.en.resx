@@ -4665,9 +4665,6 @@
   <data name="作業指示の状態の変化" xml:space="preserve">
     <value>Work order status changed</value>
   </data>
-  <data name="製造指図の完了・取消" xml:space="preserve">
-    <value>Manufacturing order completed or canceled</value>
-  </data>
   <data name="ロットの状態の変化" xml:space="preserve">
     <value>Lot status changed</value>
   </data>
@@ -4760,5 +4757,11 @@
   </data>
   <data name="CSVエクスポート（状態つき）" xml:space="preserve">
     <value>Export CSV (with status)</value>
+  </data>
+  <data name="製造指図の状態の変化" xml:space="preserve">
+    <value>Manufacturing order status changes</value>
+  </data>
+  <data name="設備の状態の変化" xml:space="preserve">
+    <value>Equipment status changes</value>
   </data>
 </root>

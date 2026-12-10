@@ -36,7 +36,7 @@ INT・EQE・WHK では想定が毎回少なすぎた（訳の resx・CodeMap・�
 | APSI-03 作業指示のフィード（7.3 の 2） | 完了（2026-12-10。Spec.md 改訂167） |
 | APSI-04 差立の受け口（7.3 の 3） | 完了（2026-12-10。Spec.md 改訂168） |
 | APSI-05 生産計画の期間置換（7.3 の 4） | 完了（2026-12-10。Spec.md 改訂169） |
-| APSI-06 Webhook の追加（7.3 の 5） | 未着手 |
+| APSI-06 Webhook の追加（7.3 の 5） | 完了（2026-12-10。Spec.md 改訂170） |
 
 ## 決定事項（2026-12-10 確定。推奨案のまま）
 
@@ -152,6 +152,12 @@ INT・EQE・WHK では想定が毎回少なすぎた（訳の resx・CodeMap・�
 **変更ファイルの想定（約16）**：`WebhookPayloads.cs`、購読の種類の定義、`ManufacturingOrderService.cs`、新 `EquipmentStatusService.cs`、DI 登録、`EquipmentsController.cs`、`MasterCsvService.Import.cs`、`MaintenanceOrderService.cs`、`WebhookContract.v1.json`、`UiText.en.resx`・`ApiText.en.resx`、`AuthTests.cs`・`MaintenanceTests.cs`、Spec.md、ガイド日英、WebhookTasks.md
 
 **受入基準**：画面・CSV・保全完了のどの経路でも状態が変わったら1件積まれ、変わらない更新では積まれない／承認・展開で1件ずつ積まれる／約束のテストが通る（既存の種類の形が変わらない）／PG・SQL Server で通る
+
+**実施メモ（2026-12-10）**：
+- 指図は承認・展開に加えて**承認の取り消し（承認済みの指図を変更して未承認へ戻る）**でも送ることにした（カードの案は承認・展開だけ）。承認済みとして計画している受け側が、取り消しを知る手段が無くなるため。未承認のままの変更は状態が変わらないので送らない
+- 設備マスタの CSV 取込では、登録済みの設備だけ `EquipmentStatusService` を通し、新しく登録する設備は直接代入する（変化ではない）。取込の失敗・検証のみでは、送信待ちの行も取込と一緒に戻る
+- 約束の基準ファイルは `equipment.status-changed` と列挙 `EquipmentStatusChangeSource` の追加だけ（既存の種類の形は変わらない）
+- 変更は24ファイル（想定約16。テストの3クラス・`CoreText.en.resx`・`EnumLabels`・`Enums.cs`・WebhookTasks.md・DI 登録の分が多かった）
 
 ## 順序と依存
 

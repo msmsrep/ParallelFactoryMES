@@ -17,7 +17,8 @@ public sealed partial class MasterCsvService(
     UserManager<AppUser> userManager,
     RefreshTokenService refreshTokenService,
     IAuditLogger auditLogger,
-    IBusinessDateService businessDate)
+    IBusinessDateService businessDate,
+    EquipmentStatusService equipmentStatus)
 {
     /// <summary>ヘッダーのみのテンプレートCSV</summary>
     public static string Template(CsvKindInfo kind) =>
