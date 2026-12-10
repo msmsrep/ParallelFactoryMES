@@ -113,6 +113,7 @@ A maintenance order card in the "Instructed" status shows the fields for enterin
 </ol>
 
 On registration the maintenance order becomes "Completed" and remains as history (when, who and what was replaced).
+If the equipment is "Under maintenance", it returns to "Available" and can be assigned in dispatching again (equipment that is "Stopped" or "Retired" is left as it is).
 If needed, you can cancel the order with **Cancel**.
 
 ---

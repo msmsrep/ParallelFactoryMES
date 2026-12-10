@@ -95,6 +95,7 @@ This is intended for re-importing plans made in an external scheduler or Excel e
 - **A row with the same production date + product code + process code + work center code overwrites the existing plan**; otherwise a new plan is registered.
   When a plan is revised, correct the same CSV and import it again to apply the change (rows whose values have not changed are not updated).
 - Plans that are not in the CSV are not removed. Delete plans you no longer need on the screen.
+  When an outside system such as a production scheduler rebuilds plans, the integration API [range replace](integration.html#plan-replace) replaces all plans in a range of business dates.
 - Two rows with the same key in one file, or rows whose work center ranges overlap (including with existing plans), cause an error.
 - "If even one row has an error, all rows are rolled back", "Validate only" and "either UTF-8 or Shift_JIS" work the same as for master data CSVs.
 - **Export CSV does not export everything; it exports what matches the list's filter fields (production date range, product, process and work center).**

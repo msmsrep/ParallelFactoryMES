@@ -39,6 +39,7 @@ Assign a worker, equipment and start sequence to the work orders created by rele
 </ol>
 
 After assignment, the status becomes "Dispatched". All three fields are optional, so you can also assign only the equipment and start sequence.
+An outside system such as a production scheduler can send equipment and start sequences through the integration API [dispatch](integration.html#dispatch) (checked by the same rules as this screen).
 
 ### Checking skills and qualifications
 
