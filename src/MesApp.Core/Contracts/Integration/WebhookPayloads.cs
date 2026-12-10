@@ -25,6 +25,7 @@ public static class WebhookPayloads
         [WebhookEventTypes.LotStatusChanged] = typeof(LotStatusChangedData),
         [WebhookEventTypes.NonconformanceCreated] = typeof(NonconformanceCreatedData),
         [WebhookEventTypes.EquipmentStopped] = typeof(EquipmentStoppedData),
+        [WebhookEventTypes.EquipmentStatusChanged] = typeof(EquipmentStatusChangedData),
     };
 }
 
@@ -77,7 +78,10 @@ public record WorkOrderStatusChangedData(
     WorkOrderStatus FromStatus,
     WorkOrderStatus ToStatus);
 
-/// <summary>製造指図が完了・取消になった（<c>manufacturing-order.status-changed</c>）。承認・発行などの途中の変化は v1 では送らない</summary>
+/// <summary>
+/// 製造指図の状態が変わった（<c>manufacturing-order.status-changed</c>）。完了・取消に加え、承認・承認の取り消し（変更で未承認へ戻る）・
+/// 展開でも送る（改訂170から。docs-dev/ApsIntegrationTasks.md APSI-06）。受け側は <see cref="ToStatus"/> で絞る
+/// </summary>
 public record ManufacturingOrderStatusChangedData(
     string OrderNo,
     ManufacturingOrderType OrderType,
@@ -121,3 +125,15 @@ public record EquipmentStoppedData(
     string? AlarmCode,
     EquipmentLogSource Source,
     string? WorkOrderNo);
+
+/// <summary>
+/// 設備マスタの状態が変わった（<c>equipment.status-changed</c>。E-10-10。docs-dev/ApsIntegrationTasks.md APSI-06）。
+/// 設備マスタの画面・マスタCSV・保全実績（保全中を稼働可能に戻す）のどれで変えても出る。登録では出さない（変化ではないため）。
+/// 稼働履歴の停止・故障の区間（<c>equipment.stopped</c>）とは別の知らせ：こちらは差立・計画で使えるかどうかの変化
+/// </summary>
+/// <param name="Source">変えた契機（手入力／マスタCSV／保全実績）</param>
+public record EquipmentStatusChangedData(
+    string EquipmentAssetNo,
+    EquipmentStatus FromStatus,
+    EquipmentStatus ToStatus,
+    EquipmentStatusChangeSource Source);

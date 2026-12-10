@@ -1,3 +1,4 @@
+using System.Globalization;
 using MesApp.Api.Localization;
 using MesApp.Core.Contracts.Masters;
 using MesApp.Core.Contracts.Production;
@@ -83,5 +84,35 @@ public sealed partial class ActualCsvService
             created++;
         }
         return created;
+    }
+
+    /// <summary>状態つきの製造指図CSVで、実績CSVの列の後ろに足す列（APS 連携。docs-dev/ApsIntegrationTasks.md APSI-01）</summary>
+    public const string StatusColumn = "Status";
+
+    /// <summary>
+    /// 製造指図一覧の状態つきCSV（実績CSV <c>manufacturing-orders</c> の列 ＋ <c>Status</c>）。
+    /// 関連アプリ（APS）が指図と状態を取り込むための出力。区分・状態は列挙の名前で出す（表示言語で変わらないように）。
+    /// <c>Approve</c>・<c>Expand</c>・<c>OutputLotNumber</c> は空にする：そのまま実績CSVとして取り込み直しても、
+    /// 承認・展開まで進めて二重に動かさないため（状態は <c>Status</c> で表す）。
+    /// <paramref name="orders"/> は品目・元指図を読み込んだ状態で、ID の昇順（元指図が先に来る）で渡す
+    /// </summary>
+    public static string FormatManufacturingOrdersWithStatus(IEnumerable<ManufacturingOrder> orders)
+    {
+        var columns = ActualCsvKinds.Find(ActualCsvKinds.ManufacturingOrders)!.Info.Columns
+            .Select(c => c.Name).Append(StatusColumn).ToArray();
+        var rows = orders.Select(o => columns.Select(column => column switch
+        {
+            "OrderNo" => o.OrderNo,
+            "ProductCode" => o.Product!.Code,
+            // DB によって 10.0 のように桁が付くので、余分な0を落とす（プロバイダーで出力が変わらないように）
+            "Quantity" => o.Quantity.ToString("0.##########", CultureInfo.InvariantCulture),
+            "DueDate" => o.DueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            "OrderType" => o.OrderType.ToString(),
+            "SourceOrderNo" => o.SourceOrder?.OrderNo,
+            "Note" => o.Note,
+            StatusColumn => o.Status.ToString(),
+            _ => null,
+        }).ToArray());
+        return CsvFile.Format(columns, rows);
     }
 }

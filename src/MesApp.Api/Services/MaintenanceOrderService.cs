@@ -24,7 +24,8 @@ public sealed class MaintenanceOrderService(
     NumberingService numbering,
     InventoryService inventory,
     IBusinessDateService businessDate,
-    IAuditLogger auditLogger)
+    IAuditLogger auditLogger,
+    EquipmentStatusService equipmentStatus)
 {
     /// <summary>
     /// 計画保全の指示を作れるロール（突発依頼は全ユーザーが起票できる。E-30-30-01）。
@@ -211,7 +212,8 @@ public sealed class MaintenanceOrderService(
         var restoreEquipment = order.Equipment is { Status: EquipmentStatus.UnderMaintenance };
         if (restoreEquipment)
         {
-            order.Equipment!.Status = EquipmentStatus.Available;
+            await equipmentStatus.ChangeAsync(order.Equipment!, EquipmentStatus.Available,
+                EquipmentStatusChangeSource.Maintenance, ct);
         }
         await db.SaveChangesAsync(ct);
         await auditLogger.LogAsync("Maintenance", "RecordAdd", nameof(MaintenanceOrder), orderId.ToString(),

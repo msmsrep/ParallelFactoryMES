@@ -95,6 +95,38 @@ public class ProductionTests
             operator_, "manufacturing-orders", header + ",FG-01,1,,,,,,,\n")).StatusCode);
     }
 
+    [Fact]
+    public async Task 製造指図一覧を状態つきCSVで出力でき列は実績CSVの列にStatusを足した並び()
+    {
+        // 関連アプリ（APS）が指図と状態を取り込む口（docs-dev/ApsIntegrationTasks.md APSI-01）
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        await Phase3TestData.SetupAsync(admin);
+        const string header = "OrderNo,ProductCode,Quantity,DueDate,OrderType,SourceOrderNo,Note,Approve,Expand,OutputLotNumber";
+        var imported = await Phase3TestData.ImportActualCsvAsync(admin, "manufacturing-orders",
+            header + "\n"
+            + "APS-000001,FG-01,10,2026-10-31,通常,,\"備考, カンマ入り\",true,true,FG-LOT-1\n"
+            + "APS-000002,FG-01,2.5,,Rework,APS-000001,,,,\n");
+        Assert.True(imported.Succeeded);
+
+        // 作業者でも参照できる（一覧と同じ）。元指図が先に来るよう ID の昇順
+        using var operator_ = await TestAuth.CreateUserClientAsync(
+            factory, admin, "operator1", "Passw0rd123", MesRoles.Operator);
+        var csv = await operator_.GetStringAsync("/api/manufacturing-orders/csv");
+        var lines = csv.TrimStart('﻿').Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(
+        [
+            header + ",Status",
+            "APS-000001,FG-01,10,2026-10-31,Normal,,\"備考, カンマ入り\",,,,Released",
+            "APS-000002,FG-01,2.5,,Rework,APS-000001,,,,,Draft",
+        ], lines);
+
+        // 一覧と同じ絞り込み
+        var draftOnly = await admin.GetStringAsync("/api/manufacturing-orders/csv?status=Draft");
+        Assert.Equal(["APS-000002"], draftOnly.TrimStart('\uFEFF')
+            .Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(l => l.Split(',')[0]));
+    }
+
     private static async Task<ManufacturingOrderResponse> CreateOrderAsync(
         HttpClient admin, int productId, decimal quantity = 100m, DateOnly? dueDate = null)
     {
@@ -1358,6 +1390,67 @@ public class ProductionTests
             (await admin.GetAsync("/api/production-plans/plan-actual?workCenterId=9999")).StatusCode);
     }
 
+    [Fact]
+    public async Task 連携APIで生産計画を範囲ごと置き換え範囲の外には触れない()
+    {
+        // 関連アプリ APS が組み直した計画を出す口（docs-dev/ApsIntegrationTasks.md APSI-05）
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var (productId, processId) = await SetupMastersAsync(admin);
+        var other = await MasterTests.CreateProcessAsync(admin, "PR-02", "検査");
+        var (d1, d2, d3) = (new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 2), new DateOnly(2026, 10, 3));
+        await CreatePlanAsync(admin, new(d1, productId, processId, null, 5m, null));
+        await CreatePlanAsync(admin, new(d2, productId, processId, null, 10m, null));
+        await CreatePlanAsync(admin, new(d3, productId, processId, null, 7m, null));
+        await CreatePlanAsync(admin, new(d2, productId, other.Id, null, 3m, null));
+
+        var (_, created) = await TestAuth.IssueApiKeyAsync(factory, admin, "aps-link", MesRoles.ProductionManager);
+        using var client = TestAuth.CreateApiKeyClient(factory, created.PlainKey);
+        const string header = "BusinessDate,ProductCode,ProcessCode,WorkCenterCode,PlannedQuantity,Note\n";
+        async Task<(HttpStatusCode Status, ProductionPlanReplaceResult Result)> ReplaceAsync(string query, string csv)
+        {
+            var response = await client.PostAsync($"/api/integration/v1/production-plans/replace?{query}",
+                new StringContent(csv, System.Text.Encoding.UTF8, "text/csv"));
+            return (response.StatusCode, (await response.Content.ReadFromJsonAsync<ProductionPlanReplaceResult>())!);
+        }
+        async Task<List<(DateOnly, string, decimal)>> PlansAsync() =>
+            [.. (await admin.GetFromJsonAsync<List<ProductionPlanResponse>>("/api/production-plans?from=2026-10-01&to=2026-10-03"))!
+                .Select(p => (p.BusinessDate, p.ProcessCode, p.PlannedQuantity))];
+        var before = await PlansAsync();
+        const string body = header + "2026-10-02,FG-01,PR-01,,12,APS\n";
+
+        // dryRun は件数だけ返して何も変えない
+        var dry = await ReplaceAsync("from=2026-10-01&to=2026-10-02&processCode=PR-01&dryRun=true", body);
+        Assert.Equal(HttpStatusCode.OK, dry.Status);
+        Assert.Equal((2, 1), (dry.Result.Deleted, dry.Result.Import.Created));
+        Assert.Equal(before, await PlansAsync());
+
+        // 範囲の外の行があれば何も変えずに 422。取込の失敗（数量の誤り）でも削除が戻る
+        var outside = await ReplaceAsync("from=2026-10-01&to=2026-10-02&processCode=PR-01", body + "2026-10-03,FG-01,PR-01,,1,\n2026-10-02,FG-01,PR-02,,1,\n");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, outside.Status);
+        Assert.Equal([3, 4], outside.Result.Import.Errors.Select(e => e.Line));
+        var invalid = await ReplaceAsync("from=2026-10-01&to=2026-10-02&processCode=PR-01", header + "2026-10-02,FG-01,PR-01,,-1,\n");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, invalid.Status);
+        Assert.Equal(0, invalid.Result.Deleted);
+        Assert.Equal(before, await PlansAsync());
+
+        // 置き換え：範囲・絞り込みの中は本文だけになり、外（10/3・PR-02）はそのまま
+        var replaced = await ReplaceAsync("from=2026-10-01&to=2026-10-02&processCode=PR-01", body);
+        Assert.Equal(HttpStatusCode.OK, replaced.Status);
+        Assert.Equal((2, 1), (replaced.Result.Deleted, replaced.Result.Import.Created));
+        Assert.Equal([(d2, "PR-01", 12m), (d2, "PR-02", 3m), (d3, "PR-01", 7m)], (await PlansAsync()).Order().ToList());
+
+        // 範囲の指定は必須、書き込みは生産計画の取込と同じロールが要る
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync(
+            "/api/integration/v1/production-plans/replace?from=2026-10-01", new StringContent(body))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync(
+            "/api/integration/v1/production-plans/replace?from=2026-10-02&to=2026-10-01", new StringContent(body))).StatusCode);
+        var (_, operatorKey) = await TestAuth.IssueApiKeyAsync(factory, admin, "operator-link", MesRoles.Operator);
+        using var operatorClient = TestAuth.CreateApiKeyClient(factory, operatorKey.PlainKey);
+        Assert.Equal(HttpStatusCode.Forbidden, (await operatorClient.PostAsync(
+            "/api/integration/v1/production-plans/replace?from=2026-10-01&to=2026-10-02", new StringContent(body))).StatusCode);
+    }
+
     private static async Task<ProductionPlanResponse> CreatePlanAsync(HttpClient client, ProductionPlanRequest request)
     {
         var response = await client.PostAsJsonAsync("/api/production-plans", request);
@@ -1366,6 +1459,104 @@ public class ProductionTests
     }
 
     // ---- 連携API の生産実績の取得（Spec.md 3.8 連携API。INT-03） ----
+
+    [Fact]
+    public async Task 製造指図の承認と承認の取り消しと展開でもWebhookの状態の変化を積む()
+    {
+        // manufacturing-order.status-changed を完了・取消に加えて途中の変化でも送る（docs-dev/ApsIntegrationTasks.md APSI-06）
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        await TestAuth.SubscribeWebhooksAsync(admin, WebhookEventTypes.ManufacturingOrderStatusChanged);
+        var order = await CreateOrderAsync(admin, ctx.ProductId, 10m);
+
+        (await admin.PostAsync($"/api/manufacturing-orders/{order.Id}/approve", null)).EnsureSuccessStatusCode();
+        // 承認済みを変更すると未承認へ戻る（承認の取り消し）。未承認のままの変更は積まない
+        (await admin.PutAsJsonAsync($"/api/manufacturing-orders/{order.Id}",
+            new UpdateManufacturingOrderRequest(12m, null, null))).EnsureSuccessStatusCode();
+        (await admin.PutAsJsonAsync($"/api/manufacturing-orders/{order.Id}",
+            new UpdateManufacturingOrderRequest(13m, null, null))).EnsureSuccessStatusCode();
+        (await admin.PostAsync($"/api/manufacturing-orders/{order.Id}/approve", null)).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync($"/api/manufacturing-orders/{order.Id}/expand", new ExpandRequest(null))).EnsureSuccessStatusCode();
+        // 展開に失敗した操作（展開済みの再展開）は積まない
+        Assert.NotEqual(HttpStatusCode.OK, (await admin.PostAsJsonAsync(
+            $"/api/manufacturing-orders/{order.Id}/expand", new ExpandRequest(null))).StatusCode);
+
+        var queued = await TestAuth.QueuedWebhooksAsync(factory);
+        Assert.Equal(
+        [
+            ("Draft", "Approved"), ("Approved", "Draft"), ("Draft", "Approved"), ("Approved", "Released"),
+        ], queued.Select(q => (q.Data.GetProperty("fromStatus").GetString(), q.Data.GetProperty("toStatus").GetString())));
+        Assert.All(queued, q => Assert.Equal(order.OrderNo, q.Data.GetProperty("orderNo").GetString()));
+        Assert.Equal(13m, queued[3].Data.GetProperty("quantity").GetDecimal());
+    }
+
+    [Fact]
+    public async Task 連携APIで製造指図を変わった順に前回の続きから読める()
+    {
+        // 関連アプリ APS が指図と状態を取り込む口（docs-dev/ApsIntegrationTasks.md APSI-02）
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        var a = await CreateOrderAsync(admin, ctx.ProductId, 10m, new DateOnly(2026, 12, 20));
+        var b = await CreateOrderAsync(admin, ctx.ProductId, 20m);
+        var c = await CreateOrderAsync(admin, ctx.ProductId, 30m);
+
+        // 参照の口なので、作業者のキーでも読める
+        var (_, created) = await TestAuth.IssueApiKeyAsync(factory, admin, "aps-link", MesRoles.Operator);
+        using var client = TestAuth.CreateApiKeyClient(factory, created.PlainKey);
+        async Task<IntegrationChangeFeed<ManufacturingOrderFeedItem>> ReadAsync(string query) =>
+            (await client.GetFromJsonAsync<IntegrationChangeFeed<ManufacturingOrderFeedItem>>(
+                $"/api/integration/v1/manufacturing-orders?{query}"))!;
+        static string After(IntegrationChangeFeed<ManufacturingOrderFeedItem> feed) =>
+            $"updatedSince={Uri.EscapeDataString(feed.NextUpdatedSince.ToString("O"))}&afterId={feed.NextAfterId}";
+
+        var first = await ReadAsync("limit=2");
+        Assert.Equal([a.OrderNo, b.OrderNo], first.Items.Select(i => i.OrderNo));
+        Assert.True(first.HasMore);
+        var item = first.Items[0];
+        Assert.Equal("FG-01", item.ProductCode);
+        Assert.Equal(10m, item.Quantity);
+        Assert.Equal(new DateOnly(2026, 12, 20), item.DueDate);
+        Assert.Equal("Normal", item.OrderType);
+        Assert.Equal("Draft", item.Status);
+        Assert.Null(item.ApprovedAt);
+
+        var rest = await ReadAsync(After(first));
+        Assert.Equal([c.OrderNo], rest.Items.Select(i => i.OrderNo));
+        Assert.False(rest.HasMore);
+        // 変わっていなければ何も出ず、位置もそのまま
+        var none = await ReadAsync(After(rest));
+        Assert.Empty(none.Items);
+        Assert.Equal((rest.NextUpdatedSince, rest.NextAfterId), (none.NextUpdatedSince, none.NextAfterId));
+
+        // 承認・展開・取消で変わった指図が、変わった順に出直す
+        (await admin.PostAsync($"/api/manufacturing-orders/{a.Id}/approve", null)).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync($"/api/manufacturing-orders/{a.Id}/expand", new ExpandRequest(null))).EnsureSuccessStatusCode();
+        (await admin.PostAsync($"/api/manufacturing-orders/{b.Id}/cancel", null)).EnsureSuccessStatusCode();
+        var changed = await ReadAsync(After(none));
+        Assert.Equal([a.OrderNo, b.OrderNo], changed.Items.Select(i => i.OrderNo));
+        var released = changed.Items[0];
+        Assert.Equal("Released", released.Status);
+        Assert.NotNull(released.ApprovedAt);
+        Assert.NotNull(released.ReleasedAt);
+        Assert.NotNull(released.OutputLotNumber);
+        Assert.True(released.UpdatedAt >= released.ReleasedAt);
+        var canceled = changed.Items[1];
+        Assert.Equal("Canceled", canceled.Status);
+        Assert.NotNull(canceled.CanceledAt);
+        Assert.Null(canceled.ReleasedAt);
+        Assert.Equal(canceled.UpdatedAt, changed.NextUpdatedSince);
+
+        // 状態（複数可）・品目で絞れる
+        Assert.Equal([b.OrderNo], (await ReadAsync("status=Canceled")).Items.Select(i => i.OrderNo));
+        Assert.Equal([a.OrderNo, b.OrderNo],
+            (await ReadAsync("status=Released&status=Canceled")).Items.Select(i => i.OrderNo));
+        Assert.Empty((await ReadAsync("productCode=NO-SUCH")).Items);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/integration/v1/manufacturing-orders?limit=0")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/integration/v1/manufacturing-orders?afterId=-1")).StatusCode);
+    }
 
     [Fact]
     public async Task 連携APIで生産実績と訂正を前回の続きから読める()

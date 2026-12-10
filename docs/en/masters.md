@@ -146,7 +146,7 @@ Places where inventory is kept. Register at least one "Material warehouse" and o
 |---|---|
 | Asset no. | A unique number |
 | Equipment name / Location | Display information |
-| Status | Available / Stopped / Under maintenance / Retired |
+| Status | Available / Stopped / Under maintenance / Retired. A change is notified by the [webhook](integration.html#webhooks) `equipment.status-changed` (also when it changes by CSV import or by registering a maintenance record) |
 | Maintenance type | None / Calendar / Run time / Usage count |
 | Maintenance threshold | The interval, hours or count, depending on the maintenance type |
 | Maintenance parts | Notes on replacement parts |

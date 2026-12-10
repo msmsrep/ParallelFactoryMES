@@ -12,6 +12,8 @@ internal sealed class ManufacturingOrderConfiguration : IEntityTypeConfiguration
     {
         e.HasIndex(x => x.OrderNo).IsUnique();
         e.HasIndex(x => x.Status);
+        // 連携APIの製造指図のフィード（ChangeStamp, Id の順に続きから読む）
+        e.HasIndex(x => new { x.ChangeStamp, x.Id });
         e.Property(x => x.OrderNo).HasMaxLength(50);
         e.Property(x => x.Note).HasMaxLength(1000);
         e.HasOne(x => x.Product)
@@ -88,6 +90,8 @@ internal sealed class WorkOrderConfiguration : IEntityTypeConfiguration<WorkOrde
             .OnDelete(DeleteBehavior.Restrict);
         e.HasIndex(x => x.WorkOrderNo).IsUnique();
         e.HasIndex(x => x.Status);
+        // 連携APIの作業指示のフィード（ChangeStamp, Id の順に続きから読む）
+        e.HasIndex(x => new { x.ChangeStamp, x.Id });
         e.Property(x => x.WorkOrderNo).HasMaxLength(50);
         e.HasOne(x => x.ManufacturingOrder)
             .WithMany(x => x.WorkOrders)

@@ -1,6 +1,7 @@
 @page "/manufacturing-orders"
 @attribute [Authorize]
 @inject HttpClient Http
+@inject IJSRuntime JS
 
 <PageTitle>@L["製造指図 - Parallel Factory MES"]</PageTitle>
 
@@ -56,7 +57,10 @@
             <option value="Completed">@L["完了"]</option>
             <option value="Canceled">@EnumLabels.Of(ManufacturingOrderStatus.Canceled)</option>
         </select>
+        @* 状態つきCSV（実績CSVの列＋Status。関連アプリ APS の取込用。docs-dev/ApsIntegrationTasks.md APSI-01） *@
+        <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="ExportCsvAsync">@L["CSVエクスポート（状態つき）"]</button>
     </div>
+    <Notice Error="@_listError" />
 
     @if (_orders is null)
     {
@@ -111,6 +115,7 @@
     private readonly OrderForm _form = new();
     private string _statusFilter = string.Empty;
     private string? _error;
+    private string? _listError;
     private bool _busy;
 
     protected override async Task OnInitializedAsync()
@@ -128,6 +133,35 @@
             url += $"&status={_statusFilter}";
         }
         _orders = await Http.GetFromJsonAsync<PagedResult<ManufacturingOrderResponse>>(url);
+    }
+
+    private async Task ExportCsvAsync()
+    {
+        _busy = true;
+        _listError = null;
+        try
+        {
+            var url = "api/manufacturing-orders/csv";
+            if (!string.IsNullOrEmpty(_statusFilter))
+            {
+                url += $"?status={_statusFilter}";
+            }
+            var response = await Http.GetAsync(url);
+            if (await response.ReadErrorAsync(L["CSVの出力に失敗しました。"]) is { } error)
+            {
+                _listError = error;
+                return;
+            }
+            var bytes = await response.Content.ReadAsByteArrayAsync();
+            var fileName = response.Content.Headers.ContentDisposition?.FileName?.Trim('"');
+            await JS.InvokeVoidAsync("mesApp.downloadFile",
+                string.IsNullOrEmpty(fileName) ? "manufacturing-orders.csv" : fileName,
+                Convert.ToBase64String(bytes), "text/csv");
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 
     private async Task CreateAsync()

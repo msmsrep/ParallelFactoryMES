@@ -537,6 +537,20 @@ public enum EquipmentLogSource
     Event,
 }
 
+/// <summary>
+/// 設備の状態（<see cref="EquipmentStatus"/>）を変えた契機（Webhook <c>equipment.status-changed</c>。docs-dev/ApsIntegrationTasks.md APSI-06）。
+/// Webhook の本文で名前を送る外部との約束なので、値は消さない。追加は末尾のみ
+/// </summary>
+public enum EquipmentStatusChangeSource
+{
+    /// <summary>設備マスタの画面・API での変更</summary>
+    Manual,
+    /// <summary>マスタCSVの取込</summary>
+    MasterCsv,
+    /// <summary>保全実績の登録（保全中の設備を稼働可能に戻す）</summary>
+    Maintenance,
+}
+
 /// <summary>受信した設備イベントの扱い（Spec.md 5.5 EquipmentEvent）</summary>
 public enum EquipmentEventResult
 {

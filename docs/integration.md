@@ -109,6 +109,10 @@ Postman や Visual Studio などに読み込むと、口の一覧・引数・応
 | `GET /api/integration/v1/masters/{種別}` | マスタのCSV出力 |
 | `GET /api/integration/v1/production-results` | 生産実績を前回の続きから読む |
 | `GET /api/integration/v1/production-result-corrections` | 生産実績の訂正を前回の続きから読む |
+| `GET /api/integration/v1/manufacturing-orders` | 製造指図を変わった順に前回の続きから読む（[下記](#change-feed)） |
+| `GET /api/integration/v1/work-orders` | 作業指示（差立・状態・良品／不良／廃棄の累計）を変わった順に前回の続きから読む（[下記](#change-feed)） |
+| `POST /api/integration/v1/production-plans/replace` | 生産計画を製造日の範囲ごと置き換える（[下記](#plan-replace)） |
+| `POST /api/integration/v1/work-orders/dispatch` | 作業指示に設備と着手順を差立する（[下記](#dispatch)） |
 | `POST /api/integration/v1/equipment-events` | 設備の状態の変化を送る（[設備イベントの受信](#equipment-events)） |
 
 ### CSV を取り込む
@@ -128,7 +132,7 @@ curl -H "X-Api-Key: pfm_..." -H "Idempotency-Key: orders-20261123" -H "Content-T
 - 取り込めたら **200**、1行でもエラーがあれば **422** で、何も反映しません。どちらも応答の本文に、件数と行番号付きのエラーが入ります（PowerShell 7 では `-SkipHttpErrorCheck` を付けると 422 の本文も受け取れます）。
 - 取込の権限は、キーに紐づく利用者のロールで画面と同じように判定します（権限が無ければ 403）。
 
-### 送り直しても二重に登録しない（Idempotency-Key）
+### 送り直しても二重に登録しない（Idempotency-Key）  {#idempotency}
 
 実績CSVは**常に新規登録**なので、通信が切れたあとに同じ CSV を送り直すと、二重に登録されることがあります。
 これを防ぐには、送る内容ごとに決めた値（例：指図の出力日時と連番、UUID）を `Idempotency-Key` ヘッダに付けます。
@@ -155,6 +159,70 @@ Set-Content .\last-id.txt $after
 
 - 実績の数量は、訂正された後の今の値です。既に読んだ実績が後から訂正されたことは、`production-result-corrections` を同じように続きから読むと分かります。
 - 承認前の実績も返します（`approvedAt` が空）。取り消した指図の実績も、現物のロットが残るので返します（`workOrderStatus` で分かります）。
+
+### 製造指図・作業指示を変わった順に読む  {#change-feed}
+
+製造指図は承認・展開・完了・取消・変更で後から書き換わります。そこで `manufacturing-orders` は、
+**最後に変わった時刻と ID の順**に返します。応答の `nextUpdatedSince` と `nextAfterId` を**組で**保存し、
+次は `updatedSince` と `afterId` に渡します。同じ指図は変わるたびにもう一度返るので、指図番号で上書きしてください。
+
+```powershell
+$headers = @{ "X-Api-Key" = "pfm_..." }
+$since = if (Test-Path .\orders-since.txt) { Get-Content .\orders-since.txt } else { "" }
+$after = if (Test-Path .\orders-after.txt) { Get-Content .\orders-after.txt } else { 0 }
+do {
+  $uri = "http://localhost:5000/api/integration/v1/manufacturing-orders?afterId=$after"
+  if ($since) { $uri += "&updatedSince=" + [Uri]::EscapeDataString($since) }
+  $page = Invoke-RestMethod -Headers $headers -Uri $uri
+  $page.items | Export-Csv .\manufacturing-orders.csv -Append -Encoding utf8
+  $since = ([DateTimeOffset]$page.nextUpdatedSince).ToString("o"); $after = $page.nextAfterId
+} while ($page.hasMore)
+Set-Content .\orders-since.txt $since; Set-Content .\orders-after.txt $after
+```
+
+- 状態（`status`。複数指定できます：`status=Draft&status=Approved`）・品目（`productCode`）で絞れます。
+- 作業指示（`work-orders`）も同じ読み方です。差立（設備・着手順）・状態・実績の記録と訂正のたびにもう一度返ります。
+  `goodQuantity`・`defectQuantity`・`scrapQuantity`・`reworkQuantity` は、その作業指示の実績の累計（訂正後の今の値）です。
+  `startedAt` は最初に着手した時刻、`completedAt` は最後に完了した時刻です。指図番号（`orderNo`）・状態（`status`）で絞れます。
+- 状態・区分は列挙の名前（`Draft`・`Approved`・`Released`・`Completed`・`Canceled`）で返ります。
+  `approvedAt`・`releasedAt`・`completedAt`・`canceledAt` は、その状態になった時刻です。
+  版 1.1.3 以前に展開・完了・取消した指図では、`releasedAt`・`completedAt`・`canceledAt` は空です。
+- **時々、数分戻して読み直してください**（`updatedSince` を保存した値より数分前にし、`afterId` を 0 にする）。
+  多くの行をまとめて取り込んでいる間の変更は、取込が終わった時点で、保存した位置より前の時刻で見えるようになることがあるためです。
+
+### 生産計画を範囲ごと置き換える  {#plan-replace}
+
+CSV の取込は同じキー（製造日・品目・工程・作業区）の計画を上書きするだけで、計画を消せません。計画を組み直す側は、
+`production-plans/replace` を使うと、指定した製造日の範囲の計画を丸ごと本文の CSV に置き換えられます（範囲から消えたキーは MES からも消えます）。
+
+```powershell
+$headers = @{ "X-Api-Key" = "pfm_..." }
+Invoke-RestMethod -Method Post -Headers $headers -ContentType "text/csv" -InFile .\production-plans.csv `
+  -Uri "http://localhost:5000/api/integration/v1/production-plans/replace?from=2026-10-05&to=2026-10-31&dryRun=true"
+```
+
+- `from`・`to` は製造日で、両端を含みます（必須）。`productCode`・`processCode` を付けると、その品目・工程の計画だけを置き換えます。
+- 本文の列は生産計画の CSV と同じです。範囲や絞り込みの外の行があると、何も変えずに 422 を返します。取込に失敗したときも、計画は消えません。
+- 応答の `deleted` が範囲から消した件数、`import.created` が足した件数です。`dryRun=true` は件数を返すだけで何も変えません。
+- 権限は生産計画の CSV 取込と同じです。送り直しに備えて `Idempotency-Key` を付けられます。
+
+### 差立を送る  {#dispatch}
+
+生産スケジューラなどで決めた割付を、作業指示の差立（設備と着手順）として送れます。キーの利用者に**生産管理担当者**（またはシステム管理者）のロールが要ります。
+
+```json
+POST /api/integration/v1/work-orders/dispatch?dryRun=true
+{ "items": [
+  { "workOrderNo": "APS-000001-10", "equipmentAssetNo": "EQ-01", "dispatchOrder": 1 },
+  { "workOrderNo": "APS-000002-10", "equipmentAssetNo": "EQ-05", "dispatchOrder": 1 }
+] }
+```
+
+- 1件ごとに、差立画面と同じ規則（作業指示の状態・設備の状態・工順の候補設備・割当作業者のスキル）で判定し、送った順に採否を返します。拒否した件には `code` と理由が付きます。
+  `code` は `WorkOrderNotFound`・`Duplicate`・`InvalidStatus`・`UserNotFound`・`Skill`・`EquipmentNotFound`・`EquipmentUnavailable`・`NotCandidate` のどれかです。
+- 割当作業者は変えません（画面で割り当てた作業者のままです）。
+- 既定では、通った件だけを反映します。`atomic=true` を付けると、1件でも拒否があれば全件を反映しません。`dryRun=true` は判定だけで何も変えません。応答の `applied` で反映したかが分かります。
+- 送り直しに備えて `Idempotency-Key` を付けられます（[上記](#idempotency)と同じです）。
 
 ### 版を上げても連携が動き続けるための約束
 
@@ -264,10 +332,11 @@ MES ──(POST・署名付き)──▶ 受け側（Node-RED・社内のスク�
 | `production-result.created` | 生産実績を記録した（画面・実績CSV・連携API のどれでも） | 指図番号・作業指示番号・工程順序・品目コード・良品／不良数・産出ロット |
 | `production-result.corrected` | 生産実績を訂正した | 訂正した実績の `productionResultId`・訂正前後の数・理由 |
 | `work-order.status-changed` | 作業指示の状態が変わった（差立・着手・完了・承認・取消） | 作業指示番号・変更前／後の状態 |
-| `manufacturing-order.status-changed` | 製造指図が完了・取消になった | 指図番号・指図区分・変更前／後の状態 |
+| `manufacturing-order.status-changed` | 製造指図の状態が変わった（承認・承認の取り消し・展開・完了・取消。版 1.1.3 までは完了・取消だけでした。必要な変化だけを `toStatus` で選んでください） | 指図番号・指図区分・変更前／後の状態 |
 | `lot.status-changed` | ロットの在庫ステータスが変わった（保留・解除・検査待ちなど） | ロット番号・品目コード・変更前／後・契機・理由 |
 | `nonconformance.created` | 不適合を起票した（検査の不合格からの自動起票を含む） | 不適合番号・発生源・ロット番号・品目コード |
 | `equipment.stopped` | 設備が停止・故障の区間に入った（手入力・実績CSV・[設備イベント](#equipment-events) のどれでも） | 資産番号・状態・停止原因・アラーム番号 |
+| `equipment.status-changed` | 設備マスタの状態（稼働可能・停止中・保全中・廃棄）が変わった（設備マスタの画面・マスタCSV・保全実績の登録のどれでも。登録では送りません） | 資産番号・変更前／後の状態・契機（`Manual`・`MasterCsv`・`Maintenance`） |
 
 区分・状態は英語の名前（`OnHold` など）で送ります（表示言語で変わらないように）。内部のIDは送らず、番号・コードで指します。
 要約（`summary`）は日本語です。

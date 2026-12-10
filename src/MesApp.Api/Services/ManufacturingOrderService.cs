@@ -105,10 +105,13 @@ public sealed class ManufacturingOrderService(
             return OrderOutcome.Conflict(ApiText.T("状態 '{0}' の指図は承認できません。", EnumLabels.Of(order.Status)));
         }
 
+        var from = order.Status;
         order.Status = ManufacturingOrderStatus.Approved;
         order.ApprovedByUserId = userId;
-        order.ApprovedAt = DateTimeOffset.UtcNow;
-        order.UpdatedAt = DateTimeOffset.UtcNow;
+        var now = DateTimeOffset.UtcNow;
+        order.ApprovedAt = now;
+        order.Touch(now);
+        await EnqueueStatusChangedAsync(order, from, ct);
         await db.SaveChangesAsync(ct);
         await auditLogger.LogAsync("Production", "Approve", nameof(ManufacturingOrder), order.Id.ToString(),
             detail: $"orderNo={order.OrderNo}", ct: ct);
@@ -137,8 +140,10 @@ public sealed class ManufacturingOrderService(
             order.Status = ManufacturingOrderStatus.Draft;
             order.ApprovedByUserId = null;
             order.ApprovedAt = null;
+            // 承認の取り消しも状態の変化として知らせる（承認済みと思って計画している受け側があるため）
+            await EnqueueStatusChangedAsync(order, ManufacturingOrderStatus.Approved, ct);
         }
-        order.UpdatedAt = DateTimeOffset.UtcNow;
+        order.Touch(DateTimeOffset.UtcNow);
         await db.SaveChangesAsync(ct);
         await auditLogger.LogAsync("Production", "Update", nameof(ManufacturingOrder), order.Id.ToString(),
             detail: $"orderNo={order.OrderNo}, reapprovalRequired={reapproval}", ct: ct);
@@ -158,8 +163,10 @@ public sealed class ManufacturingOrderService(
 
         var from = order.Status;
         order.Status = ManufacturingOrderStatus.Canceled;
-        order.UpdatedAt = DateTimeOffset.UtcNow;
-        await EnqueueFinishedAsync(order, from, ct);
+        var now = DateTimeOffset.UtcNow;
+        order.CanceledAt = now;
+        order.Touch(now);
+        await EnqueueStatusChangedAsync(order, from, ct);
         foreach (var workOrder in order.WorkOrders.Where(w =>
                      w.Status is not (WorkOrderStatus.Completed or WorkOrderStatus.Approved)))
         {
@@ -189,17 +196,19 @@ public sealed class ManufacturingOrderService(
         {
             var from = order.Status;
             order.Status = ManufacturingOrderStatus.Completed;
-            order.UpdatedAt = now;
-            await EnqueueFinishedAsync(order, from, ct);
+            order.CompletedAt = now;
+            order.Touch(now);
+            await EnqueueStatusChangedAsync(order, from, ct);
         }
         return allDone;
     }
 
     /// <summary>
-    /// 指図の完了・取消を Webhook <c>manufacturing-order.status-changed</c> で知らせる（Spec.md 3.8 Webhook）。
-    /// 承認・発行などの途中の変化は v1 では送らない（購読する側が欲しいのは「終わった」ことのため）
+    /// 指図の状態の変化を Webhook <c>manufacturing-order.status-changed</c> で知らせる（Spec.md 3.8 Webhook）。
+    /// 完了・取消に加え、承認・承認の取り消し・展開でも送る（改訂170。関連アプリ APS が再計画のきっかけにする。
+    /// docs-dev/ApsIntegrationTasks.md APSI-06）。受け側は toStatus で絞る
     /// </summary>
-    private Task EnqueueFinishedAsync(ManufacturingOrder order, ManufacturingOrderStatus from, CancellationToken ct) =>
+    private Task EnqueueStatusChangedAsync(ManufacturingOrder order, ManufacturingOrderStatus from, CancellationToken ct) =>
         webhooks.EnqueueAsync(WebhookEventTypes.ManufacturingOrderStatusChanged, async c =>
         {
             var productCode = order.Product?.Code
@@ -332,8 +341,12 @@ public sealed class ManufacturingOrderService(
         }
 
         order.OutputLot = lot;
+        var fromStatus = order.Status;
         order.Status = ManufacturingOrderStatus.Released;
-        order.UpdatedAt = DateTimeOffset.UtcNow;
+        var releasedAt = DateTimeOffset.UtcNow;
+        order.ReleasedAt = releasedAt;
+        order.Touch(releasedAt);
+        await EnqueueStatusChangedAsync(order, fromStatus, ct);
         await db.SaveChangesAsync(ct);
         await auditLogger.LogAsync("Production", "Expand", nameof(ManufacturingOrder), order.Id.ToString(),
             detail: new

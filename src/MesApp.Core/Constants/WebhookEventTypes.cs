@@ -18,7 +18,7 @@ public static class WebhookEventTypes
     /// <summary>作業指示の状態が変わった</summary>
     public const string WorkOrderStatusChanged = "work-order.status-changed";
 
-    /// <summary>製造指図が完了・取消になった</summary>
+    /// <summary>製造指図の状態が変わった（承認・承認の取り消し・展開・完了・取消）</summary>
     public const string ManufacturingOrderStatusChanged = "manufacturing-order.status-changed";
 
     /// <summary>ロットの状態が変わった（保留・解除・廃棄など）</summary>
@@ -30,6 +30,9 @@ public static class WebhookEventTypes
     /// <summary>設備が停止・故障の区間に入った</summary>
     public const string EquipmentStopped = "equipment.stopped";
 
+    /// <summary>設備マスタの状態（稼働可能・停止中・保全中・廃棄）が変わった</summary>
+    public const string EquipmentStatusChanged = "equipment.status-changed";
+
     /// <summary>購読できる種類の一覧（画面に出す順）</summary>
     public static IReadOnlyList<string> All { get; } =
     [
@@ -40,6 +43,7 @@ public static class WebhookEventTypes
         LotStatusChanged,
         NonconformanceCreated,
         EquipmentStopped,
+        EquipmentStatusChanged,
     ];
 
     /// <summary>購読の保存形式（カンマ区切り）を一覧に戻す。知らない名前は捨てない（版を戻したときに購読を失わないため）</summary>

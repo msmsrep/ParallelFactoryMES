@@ -109,6 +109,10 @@ Load it into Postman, Visual Studio or similar tools to see the endpoints, param
 | `GET /api/integration/v1/masters/{type}` | Export master data as CSV |
 | `GET /api/integration/v1/production-results` | Read production results from where you left off |
 | `GET /api/integration/v1/production-result-corrections` | Read corrections to production results from where you left off |
+| `GET /api/integration/v1/manufacturing-orders` | Read manufacturing orders in the order they changed, from where you left off ([below](#change-feed)) |
+| `GET /api/integration/v1/work-orders` | Read work orders (dispatch, status, running totals of good, defective and scrapped quantities) in the order they changed, from where you left off ([below](#change-feed)) |
+| `POST /api/integration/v1/production-plans/replace` | Replace production plans for a range of business dates ([below](#plan-replace)) |
+| `POST /api/integration/v1/work-orders/dispatch` | Dispatch work orders to equipment with a start order ([below](#dispatch)) |
 | `POST /api/integration/v1/equipment-events` | Send equipment status changes ([Receiving equipment events](#equipment-events)) |
 
 ### Importing CSV
@@ -128,7 +132,7 @@ curl -H "X-Api-Key: pfm_..." -H "Idempotency-Key: orders-20261123" -H "Content-T
 - **200** when imported, and **422** if even one row has an error, in which case nothing is applied. In both cases the response body contains the counts and errors with line numbers (in PowerShell 7, add `-SkipHttpErrorCheck` to also receive the body of a 422).
 - Import permission is checked with the roles of the user linked to the key, the same as on the screens (403 without permission).
 
-### Sending again without registering twice (Idempotency-Key)
+### Sending again without registering twice (Idempotency-Key)  {#idempotency}
 
 Actuals CSV files are **always registered as new**, so sending the same CSV again after a dropped connection can register it twice.
 To prevent this, put a value chosen for each content you send (for example the order export time and a sequence number, or a UUID) in the `Idempotency-Key` header.
@@ -155,6 +159,71 @@ Set-Content .\last-id.txt $after
 
 - Quantities are the current values after any correction. To learn that a result you already read was corrected later, read `production-result-corrections` from where you left off in the same way.
 - Results not yet approved are also returned (`approvedAt` is empty). Results of canceled orders are also returned because the physical lots remain (see `workOrderStatus`).
+
+### Reading manufacturing orders and work orders in the order they changed  {#change-feed}
+
+Manufacturing orders change after they are created, through approval, release, completion, cancellation and edits.
+`manufacturing-orders` therefore returns them **in the order of the time they last changed, then by ID**.
+Save `nextUpdatedSince` and `nextAfterId` from the response **as a pair**, and pass them as `updatedSince` and `afterId` next time.
+The same order is returned again each time it changes, so overwrite by order number.
+
+```powershell
+$headers = @{ "X-Api-Key" = "pfm_..." }
+$since = if (Test-Path .\orders-since.txt) { Get-Content .\orders-since.txt } else { "" }
+$after = if (Test-Path .\orders-after.txt) { Get-Content .\orders-after.txt } else { 0 }
+do {
+  $uri = "http://localhost:5000/api/integration/v1/manufacturing-orders?afterId=$after"
+  if ($since) { $uri += "&updatedSince=" + [Uri]::EscapeDataString($since) }
+  $page = Invoke-RestMethod -Headers $headers -Uri $uri
+  $page.items | Export-Csv .\manufacturing-orders.csv -Append -Encoding utf8
+  $since = ([DateTimeOffset]$page.nextUpdatedSince).ToString("o"); $after = $page.nextAfterId
+} while ($page.hasMore)
+Set-Content .\orders-since.txt $since; Set-Content .\orders-after.txt $after
+```
+
+- You can filter by status (`status`; you can give several: `status=Draft&status=Approved`) and by item (`productCode`).
+- Work orders (`work-orders`) are read the same way. A work order is returned again each time it is dispatched (equipment, start order), changes status, or has results recorded or corrected.
+  `goodQuantity`, `defectQuantity`, `scrapQuantity` and `reworkQuantity` are the running totals of that work order's results (current values after any correction).
+  `startedAt` is when it was first started and `completedAt` when it was last completed. You can filter by order number (`orderNo`) and status (`status`).
+- Statuses and types are returned as enum names (`Draft`, `Approved`, `Released`, `Completed`, `Canceled`).
+  `approvedAt`, `releasedAt`, `completedAt` and `canceledAt` are the times the order reached that status.
+  For orders released, completed or canceled in version 1.1.3 or earlier, `releasedAt`, `completedAt` and `canceledAt` are empty.
+- **Now and then, go back a few minutes and read again** (set `updatedSince` a few minutes before the saved value and `afterId` to 0).
+  Changes made while many rows are being imported together can become visible, when the import finishes, with a time earlier than the position you saved.
+
+### Replacing production plans for a range  {#plan-replace}
+
+Importing CSV only overwrites plans with the same key (business date, item, process, work center); it cannot delete plans. A system that rebuilds plans can use
+`production-plans/replace` to replace all plans in a range of business dates with the CSV in the request body (keys that are no longer in the range are deleted from MES as well).
+
+```powershell
+$headers = @{ "X-Api-Key" = "pfm_..." }
+Invoke-RestMethod -Method Post -Headers $headers -ContentType "text/csv" -InFile .\production-plans.csv `
+  -Uri "http://localhost:5000/api/integration/v1/production-plans/replace?from=2026-10-05&to=2026-10-31&dryRun=true"
+```
+
+- `from` and `to` are business dates and include both ends (required). With `productCode` and `processCode`, only the plans for that item and process are replaced.
+- The columns of the body are the same as the production plan CSV. If any row is outside the range or the filters, nothing is changed and 422 is returned. If the import fails, no plans are deleted either.
+- `deleted` in the response is the number of plans removed from the range, and `import.created` the number added. `dryRun=true` only returns the counts and changes nothing.
+- The permission is the same as importing production plan CSV. You can add `Idempotency-Key` in case you send it again.
+
+### Sending dispatches  {#dispatch}
+
+You can send assignments decided in a production scheduler or similar as work order dispatches (equipment and start order). The key's user needs the **Production Manager** (or System Administrator) role.
+
+```json
+POST /api/integration/v1/work-orders/dispatch?dryRun=true
+{ "items": [
+  { "workOrderNo": "APS-000001-10", "equipmentAssetNo": "EQ-01", "dispatchOrder": 1 },
+  { "workOrderNo": "APS-000002-10", "equipmentAssetNo": "EQ-05", "dispatchOrder": 1 }
+] }
+```
+
+- Each entry is checked with the same rules as the Dispatch screen (work order status, equipment status, candidate equipment of the routing, skills of the assigned worker), and the results are returned in the order sent. Rejected entries carry a `code` and a reason.
+  `code` is one of `WorkOrderNotFound`, `Duplicate`, `InvalidStatus`, `UserNotFound`, `Skill`, `EquipmentNotFound`, `EquipmentUnavailable` and `NotCandidate`.
+- The assigned worker is not changed (it stays as assigned on the screen).
+- By default, only the entries that pass are applied. With `atomic=true`, nothing is applied if any entry is rejected. `dryRun=true` only checks and changes nothing. `applied` in the response tells you whether the dispatch was applied.
+- You can add `Idempotency-Key` in case you send it again (the same as [above](#idempotency)).
 
 ### Promises that keep integrations working after upgrades
 
@@ -264,10 +333,11 @@ MES ──(POST, signed)──▶ Receiver (Node-RED, in-house script, etc.) ─
 | `production-result.created` | A production result was recorded (from the screens, actual CSV or the integration API) | Order number, work order number, sequence, item code, good/defect quantities, output lot |
 | `production-result.corrected` | A production result was corrected | `productionResultId` of the corrected result, quantities before and after, reason |
 | `work-order.status-changed` | A work order's status changed (dispatch, start, completion, approval, cancellation) | Work order number, status before and after |
-| `manufacturing-order.status-changed` | A manufacturing order was completed or canceled | Order number, order type, status before and after |
+| `manufacturing-order.status-changed` | The status of a manufacturing order changed (approval, withdrawal of approval, release, completion, cancellation; up to version 1.1.3 only completion and cancellation were sent. Use `toStatus` to pick the changes you need) | Order number, order type, status before and after |
 | `lot.status-changed` | A lot's stock status changed (hold, release, awaiting inspection, etc.) | Lot number, item code, before and after, trigger, reason |
 | `nonconformance.created` | A nonconformance was raised (including those raised automatically when an inspection fails) | Nonconformance number, source, lot number, item code |
 | `equipment.stopped` | Equipment entered a stopped or failure interval (from manual entry, actual CSV or [equipment events](#equipment-events)) | Asset number, status, stop cause, alarm code |
+| `equipment.status-changed` | The status in the equipment master (available, stopped, under maintenance, retired) changed (from the equipment master screen, master CSV or registering a maintenance record; not sent on registration) | Asset number, status before and after, trigger (`Manual`, `MasterCsv`, `Maintenance`) |
 
 Types and statuses are sent as English names (such as `OnHold`) so that they do not change with the display language. Internal IDs are not sent; records are identified by numbers and codes.
 The summary (`summary`) is in Japanese.

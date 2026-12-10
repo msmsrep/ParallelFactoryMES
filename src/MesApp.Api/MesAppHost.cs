@@ -103,6 +103,7 @@ public static class MesAppHost
         builder.Services.AddScoped<ToolIssueService>();
         builder.Services.AddScoped<ProductStructureService>();
         builder.Services.AddScoped<WorkOrderStatusService>();
+        builder.Services.AddScoped<EquipmentStatusService>();
         builder.Services.AddScoped<WorkOrderDispatchService>();
         builder.Services.AddScoped<MasterCsvService>();
         builder.Services.AddScoped<ReceivingService>();

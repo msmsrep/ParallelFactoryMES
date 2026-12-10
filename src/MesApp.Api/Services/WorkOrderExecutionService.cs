@@ -21,8 +21,11 @@ public enum OutcomeError
     Conflict,
 }
 
-/// <summary>業務処理の結果（Errorが無ければ Value に結果が入る）</summary>
-public sealed record Outcome<T>(T? Value, OutcomeError Kind = OutcomeError.None, string? Error = null)
+/// <summary>
+/// 業務処理の結果（Errorが無ければ Value に結果が入る）。<paramref name="Code"/> は機械が読む拒否の種別
+/// （連携APIで1件ごとの採否を返す処理だけが入れる。例：差立の <see cref="WorkOrderDispatchService.Codes"/>）
+/// </summary>
+public sealed record Outcome<T>(T? Value, OutcomeError Kind = OutcomeError.None, string? Error = null, string? Code = null)
 {
     public bool Failed => Kind != OutcomeError.None;
 
@@ -451,6 +454,8 @@ public sealed class WorkOrderExecutionService(
             OutputLocationId = outputLot is not null ? request.OutputLocationId : null,
         };
         db.ProductionRecords.Add(record);
+        // 良品・不良・廃棄の累計が変わる（完了済みへの追加記録では状態が変わらない）ので、連携APIのフィードの位置を進める
+        workOrder.Touch(DateTimeOffset.UtcNow);
         await workOrderStatus.ChangeStatusAsync(workOrder, WorkOrderStatus.Completed,
             WorkOrderStatusChangeSource.ProductionRecord, userId, ct: ct);
         // 画面・実績CSV・連携API のどれもここを通る（Spec.md 3.8 Webhook）。実績の ID は保存するまで決まらないので送らない

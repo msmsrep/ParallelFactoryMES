@@ -1,5 +1,6 @@
 ﻿using MesApp.Api.Localization;
 using MesApp.Api.Policies;
+using MesApp.Api.Services;
 using MesApp.Core.Abstractions;
 using MesApp.Core.Contracts.Masters;
 using MesApp.Core.Entities;
@@ -14,7 +15,8 @@ namespace MesApp.Api.Controllers;
 [ApiController]
 [Route("api/equipments")]
 [Authorize]
-public class EquipmentsController(MesAppDbContext db, IAuditLogger auditLogger) : ControllerBase
+public class EquipmentsController(
+    MesAppDbContext db, IAuditLogger auditLogger, EquipmentStatusService equipmentStatus) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<List<EquipmentResponse>>> List(
@@ -99,7 +101,8 @@ public class EquipmentsController(MesAppDbContext db, IAuditLogger auditLogger) 
         e.Name = request.Name;
         e.WorkCenterId = request.WorkCenterId;
         e.Site = request.Site;
-        e.Status = request.Status;
+        // 状態の変化は Webhook equipment.status-changed を積む（マスタCSV・保全実績と同じ経路）
+        await equipmentStatus.ChangeAsync(e, request.Status, EquipmentStatusChangeSource.Manual, ct);
         e.MaintenanceType = request.MaintenanceType;
         e.MaintenanceThreshold = request.MaintenanceThreshold;
         e.MaintenanceParts = request.MaintenanceParts;
