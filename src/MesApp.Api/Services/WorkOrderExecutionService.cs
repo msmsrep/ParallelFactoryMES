@@ -451,6 +451,8 @@ public sealed class WorkOrderExecutionService(
             OutputLocationId = outputLot is not null ? request.OutputLocationId : null,
         };
         db.ProductionRecords.Add(record);
+        // 良品・不良・廃棄の累計が変わる（完了済みへの追加記録では状態が変わらない）ので、連携APIのフィードの位置を進める
+        workOrder.Touch(DateTimeOffset.UtcNow);
         await workOrderStatus.ChangeStatusAsync(workOrder, WorkOrderStatus.Completed,
             WorkOrderStatusChangeSource.ProductionRecord, userId, ct: ct);
         // 画面・実績CSV・連携API のどれもここを通る（Spec.md 3.8 Webhook）。実績の ID は保存するまで決まらないので送らない

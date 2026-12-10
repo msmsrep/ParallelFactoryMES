@@ -110,6 +110,7 @@ Postman や Visual Studio などに読み込むと、口の一覧・引数・応
 | `GET /api/integration/v1/production-results` | 生産実績を前回の続きから読む |
 | `GET /api/integration/v1/production-result-corrections` | 生産実績の訂正を前回の続きから読む |
 | `GET /api/integration/v1/manufacturing-orders` | 製造指図を変わった順に前回の続きから読む（[下記](#change-feed)） |
+| `GET /api/integration/v1/work-orders` | 作業指示（差立・状態・良品／不良／廃棄の累計）を変わった順に前回の続きから読む（[下記](#change-feed)） |
 | `POST /api/integration/v1/equipment-events` | 設備の状態の変化を送る（[設備イベントの受信](#equipment-events)） |
 
 ### CSV を取り込む
@@ -157,7 +158,7 @@ Set-Content .\last-id.txt $after
 - 実績の数量は、訂正された後の今の値です。既に読んだ実績が後から訂正されたことは、`production-result-corrections` を同じように続きから読むと分かります。
 - 承認前の実績も返します（`approvedAt` が空）。取り消した指図の実績も、現物のロットが残るので返します（`workOrderStatus` で分かります）。
 
-### 製造指図を変わった順に読む  {#change-feed}
+### 製造指図・作業指示を変わった順に読む  {#change-feed}
 
 製造指図は承認・展開・完了・取消・変更で後から書き換わります。そこで `manufacturing-orders` は、
 **最後に変わった時刻と ID の順**に返します。応答の `nextUpdatedSince` と `nextAfterId` を**組で**保存し、
@@ -178,6 +179,9 @@ Set-Content .\orders-since.txt $since; Set-Content .\orders-after.txt $after
 ```
 
 - 状態（`status`。複数指定できます：`status=Draft&status=Approved`）・品目（`productCode`）で絞れます。
+- 作業指示（`work-orders`）も同じ読み方です。差立（設備・着手順）・状態・実績の記録と訂正のたびにもう一度返ります。
+  `goodQuantity`・`defectQuantity`・`scrapQuantity`・`reworkQuantity` は、その作業指示の実績の累計（訂正後の今の値）です。
+  `startedAt` は最初に着手した時刻、`completedAt` は最後に完了した時刻です。指図番号（`orderNo`）・状態（`status`）で絞れます。
 - 状態・区分は列挙の名前（`Draft`・`Approved`・`Released`・`Completed`・`Canceled`）で返ります。
   `approvedAt`・`releasedAt`・`completedAt`・`canceledAt` は、その状態になった時刻です。
   版 1.1.3 以前に展開・完了・取消した指図では、`releasedAt`・`completedAt`・`canceledAt` は空です。

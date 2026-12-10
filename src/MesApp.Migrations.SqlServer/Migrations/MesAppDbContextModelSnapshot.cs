@@ -3520,6 +3520,9 @@ namespace MesApp.Migrations.SqlServer.Migrations
                     b.Property<string>("AssignedUserId")
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<long>("ChangeStamp")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("ControlItems")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -3603,6 +3606,8 @@ namespace MesApp.Migrations.SqlServer.Migrations
                         .IsUnique();
 
                     b.HasIndex("WorkProcedureId");
+
+                    b.HasIndex("ChangeStamp", "Id");
 
                     b.ToTable("WorkOrders");
                 });

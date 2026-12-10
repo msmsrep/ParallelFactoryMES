@@ -118,6 +118,8 @@ public class ProductionRecordsController(
         record.DefectQuantity = request.DefectQuantity;
         record.ScrapQuantity = request.ScrapQuantity;
         record.ReworkQuantity = request.ReworkQuantity;
+        // 作業指示の累計が変わるので、連携APIの作業指示のフィードの位置を進める
+        record.WorkOrder!.Touch(DateTimeOffset.UtcNow);
         await db.SaveChangesAsync(ct);
         // 訂正の証跡は後から追跡・検索できるよう構造化して残す（Spec.md 7.6）
         await auditLogger.LogAsync("Execution", "Correct", nameof(ProductionRecord), id.ToString(),

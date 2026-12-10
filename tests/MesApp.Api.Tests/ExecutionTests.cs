@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using MesApp.Core.Constants;
 using MesApp.Core.Contracts.Execution;
+using MesApp.Core.Contracts.Integration;
 using MesApp.Core.Contracts.Masters;
 using MesApp.Core.Contracts.Production;
 using MesApp.Core.Entities;
@@ -825,6 +826,79 @@ public class ExecutionTests
             .EnsureSuccessStatusCode();
         var order = await Phase3TestData.CreateReleasedOrderAsync(admin, product.Id, 10m);
         Assert.Equal(longest, order.WorkOrders.Single().ControlItems);
+    }
+
+    [Fact]
+    public async Task 連携APIで作業指示を差立と実績の累計の変化ごとに前回の続きから読める()
+    {
+        // 関連アプリ APS が着手済み・差立済みの作業と残数量を取り込む口（docs-dev/ApsIntegrationTasks.md APSI-03）
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        await Phase3TestData.ReceiveAsync(admin, ctx.MaterialId, 100m, ctx.MaterialLocationId);
+        var order = await Phase3TestData.CreateReleasedOrderAsync(admin, ctx.ProductId, 10m);
+        var other = await Phase3TestData.CreateReleasedOrderAsync(admin, ctx.ProductId, 5m);
+        var equipment = await CreateEquipmentAsync(admin, "EQ-APS", "割付先");
+        var (first, second) = (order.WorkOrders[0], order.WorkOrders[1]);
+
+        var (_, created) = await TestAuth.IssueApiKeyAsync(factory, admin, "aps-link", MesRoles.Operator);
+        using var client = TestAuth.CreateApiKeyClient(factory, created.PlainKey);
+        async Task<IntegrationChangeFeed<WorkOrderFeedItem>> ReadAsync(string query) =>
+            (await client.GetFromJsonAsync<IntegrationChangeFeed<WorkOrderFeedItem>>(
+                $"/api/integration/v1/work-orders?{query}"))!;
+        static string After(IntegrationChangeFeed<WorkOrderFeedItem> feed) =>
+            $"updatedSince={Uri.EscapeDataString(feed.NextUpdatedSince.ToString("O"))}&afterId={feed.NextAfterId}";
+
+        var all = await ReadAsync("limit=5000");
+        Assert.Equal(4, all.Items.Count);
+        var initial = all.Items.Single(i => i.WorkOrderNo == first.WorkOrderNo);
+        Assert.Equal(order.Order.OrderNo, initial.OrderNo);
+        Assert.Equal("Normal", initial.OrderType);
+        Assert.Equal(1, initial.Sequence);
+        Assert.Equal("Created", initial.Status);
+        Assert.Equal(10m, initial.PlannedQuantity);
+        Assert.Null(initial.EquipmentAssetNo);
+        Assert.Equal(0m, initial.GoodQuantity);
+        Assert.Empty((await ReadAsync(After(all))).Items);
+
+        // 差立：状態・設備・着手順
+        (await admin.PutAsJsonAsync($"/api/work-orders/{first.Id}/dispatch",
+            new DispatchRequest(null, equipment.Id, 3))).EnsureSuccessStatusCode();
+        var dispatched = await ReadAsync(After(all));
+        var item = Assert.Single(dispatched.Items);
+        Assert.Equal(("Dispatched", "EQ-APS", (int?)3), (item.Status, item.EquipmentAssetNo, item.DispatchOrder));
+        // 差立し直し（状態は変わらない）でも出直す
+        (await admin.PutAsJsonAsync($"/api/work-orders/{first.Id}/dispatch",
+            new DispatchRequest(null, equipment.Id, 1))).EnsureSuccessStatusCode();
+        var redispatched = await ReadAsync(After(dispatched));
+        Assert.Equal((int?)1, Assert.Single(redispatched.Items).DispatchOrder);
+
+        // 着手・実績の記録：状態・着手／完了日時・累計
+        var started = new DateTimeOffset(2026, 9, 1, 8, 0, 0, TimeSpan.FromHours(9));
+        (await admin.PostAsync($"/api/work-orders/{first.Id}/start", null)).EnsureSuccessStatusCode();
+        var posted = await admin.PostAsJsonAsync($"/api/work-orders/{first.Id}/production-records",
+            new ProductionRecordRequest(9m, 1m, started, started.AddHours(1), null, false));
+        posted.EnsureSuccessStatusCode();
+        var record = (await posted.Content.ReadFromJsonAsync<ProductionRecordResponse>())!;
+        var recorded = await ReadAsync(After(redispatched));
+        item = Assert.Single(recorded.Items);
+        Assert.Equal("Completed", item.Status);
+        Assert.NotNull(item.StartedAt);
+        Assert.NotNull(item.CompletedAt);
+        Assert.Equal((9m, 1m), (item.GoodQuantity, item.DefectQuantity));
+
+        // 実績の訂正（状態は変わらない）でも出直し、累計は訂正後の値
+        (await admin.PutAsJsonAsync($"/api/production-records/{record.Id}",
+            new ProductionRecordCorrectionRequest(7m, 2m, "数え直し", ScrapQuantity: 1m))).EnsureSuccessStatusCode();
+        item = Assert.Single((await ReadAsync(After(recorded))).Items);
+        Assert.Equal((7m, 2m, 1m), (item.GoodQuantity, item.DefectQuantity, item.ScrapQuantity));
+        Assert.True(item.UpdatedAt > recorded.NextUpdatedSince);
+
+        // 指図番号・状態（複数可）で絞れる
+        Assert.Equal([second.WorkOrderNo], (await ReadAsync($"orderNo={order.Order.OrderNo}&status=Created")).Items.Select(i => i.WorkOrderNo));
+        Assert.Equal(2, (await ReadAsync($"orderNo={other.Order.OrderNo}")).Items.Count);
+        Assert.Single((await ReadAsync("status=Completed&status=Approved")).Items);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/integration/v1/work-orders?limit=5001")).StatusCode);
     }
 
     private static async Task<MesApp.Core.Contracts.Masters.EquipmentResponse> CreateEquipmentAsync(

@@ -43,3 +43,42 @@ public record ManufacturingOrderFeedItem(
     DateTimeOffset? CanceledAt,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);
+
+/// <summary>
+/// 作業指示（B-10-20 差立・B-40-10 実績。関連アプリ APS が着手済み・差立済みの作業を固定し、残数量を出すための形）。
+/// 品目・工程・作業区・設備はコード・番号で返し、状態は列挙の名前（英語）。内部ID は続きを読む位置（<paramref name="Id"/>）にしか使わない
+/// </summary>
+/// <param name="Id">続きを読む位置（<c>afterId</c>）</param>
+/// <param name="Sequence">工程順序（工順）</param>
+/// <param name="WorkCenterCode">作業区（展開時に工順から固定した値）</param>
+/// <param name="EquipmentAssetNo">差立で割り当てた設備の資産番号</param>
+/// <param name="DispatchOrder">差立の着手順</param>
+/// <param name="Status">状態（Created / Dispatched / Started / Completed / Approved / Canceled）</param>
+/// <param name="StartedAt">最初に着手した日時（状態履歴から）</param>
+/// <param name="CompletedAt">最後に完了した日時（状態履歴から）</param>
+/// <param name="GoodQuantity">良品数の累計（訂正後の今の値）</param>
+/// <param name="DefectQuantity">不良数の累計</param>
+/// <param name="ScrapQuantity">廃棄数の累計</param>
+/// <param name="ReworkQuantity">手直し数の累計</param>
+/// <param name="UpdatedAt">最後に変わった時刻（続きを読む位置。<c>updatedSince</c>）</param>
+public record WorkOrderFeedItem(
+    long Id,
+    string WorkOrderNo,
+    string OrderNo,
+    string OrderType,
+    int Sequence,
+    string ProductCode,
+    string ProcessCode,
+    string? WorkCenterCode,
+    string? EquipmentAssetNo,
+    int? DispatchOrder,
+    string Status,
+    decimal PlannedQuantity,
+    DateTimeOffset? StartedAt,
+    DateTimeOffset? CompletedAt,
+    decimal GoodQuantity,
+    decimal DefectQuantity,
+    decimal ScrapQuantity,
+    decimal ReworkQuantity,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt);

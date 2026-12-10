@@ -3517,6 +3517,9 @@ namespace MesApp.Migrations.PostgreSql.Migrations
                     b.Property<string>("AssignedUserId")
                         .HasColumnType("text");
 
+                    b.Property<long>("ChangeStamp")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("ControlItems")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
@@ -3600,6 +3603,8 @@ namespace MesApp.Migrations.PostgreSql.Migrations
                         .IsUnique();
 
                     b.HasIndex("WorkProcedureId");
+
+                    b.HasIndex("ChangeStamp", "Id");
 
                     b.ToTable("WorkOrders");
                 });

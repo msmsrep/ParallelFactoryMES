@@ -90,6 +90,8 @@ public sealed class WorkOrderDispatchService(
         workOrder.AssignedUserId = request.AssignedUserId;
         workOrder.AssignedEquipmentId = request.AssignedEquipmentId;
         workOrder.DispatchOrder = request.DispatchOrder;
+        // 差立済みの指示を差立し直すと状態は変わらないので、ここで連携APIのフィードの位置を進める
+        workOrder.Touch(DateTimeOffset.UtcNow);
         await workOrderStatus.ChangeStatusAsync(workOrder, WorkOrderStatus.Dispatched,
             WorkOrderStatusChangeSource.Dispatch, userId, ct: ct);
         await db.SaveChangesAsync(ct);

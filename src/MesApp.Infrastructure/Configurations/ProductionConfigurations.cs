@@ -90,6 +90,8 @@ internal sealed class WorkOrderConfiguration : IEntityTypeConfiguration<WorkOrde
             .OnDelete(DeleteBehavior.Restrict);
         e.HasIndex(x => x.WorkOrderNo).IsUnique();
         e.HasIndex(x => x.Status);
+        // 連携APIの作業指示のフィード（ChangeStamp, Id の順に続きから読む）
+        e.HasIndex(x => new { x.ChangeStamp, x.Id });
         e.Property(x => x.WorkOrderNo).HasMaxLength(50);
         e.HasOne(x => x.ManufacturingOrder)
             .WithMany(x => x.WorkOrders)

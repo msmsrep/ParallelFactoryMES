@@ -41,6 +41,7 @@ public class WorkOrderStatusService(MesAppDbContext db, WebhookPublisher webhook
             ChangedByUserId = userId,
         });
         workOrder.Status = to;
+        workOrder.Touch(DateTimeOffset.UtcNow);
 
         await webhooks.EnqueueAsync(WebhookEventTypes.WorkOrderStatusChanged, async c =>
         {

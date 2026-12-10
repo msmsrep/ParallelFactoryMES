@@ -3322,6 +3322,9 @@ namespace MesApp.Infrastructure.Migrations
                     b.Property<string>("AssignedUserId")
                         .HasColumnType("TEXT");
 
+                    b.Property<long>("ChangeStamp")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("ControlItems")
                         .HasMaxLength(1000)
                         .HasColumnType("TEXT");
@@ -3402,6 +3405,8 @@ namespace MesApp.Infrastructure.Migrations
                         .IsUnique();
 
                     b.HasIndex("WorkProcedureId");
+
+                    b.HasIndex("ChangeStamp", "Id");
 
                     b.ToTable("WorkOrders");
                 });

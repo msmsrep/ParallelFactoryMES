@@ -192,6 +192,16 @@ public class WorkOrder
     public WorkOrderStatus Status { get; set; } = WorkOrderStatus.Created;
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>
+    /// 最後に変わった時刻の UTC のティック（連携APIの作業指示のフィードで続きから読む位置。docs-dev/ApsIntegrationTasks.md APSI-03）。
+    /// 状態・差立（設備・着手順・作業者）・実績の記録と訂正（良品・不良・廃棄の累計）で進める。
+    /// 改訂167より前から変わっていない行は 0（最初の読み込みで先頭に出る）
+    /// </summary>
+    public long ChangeStamp { get; set; } = DateTimeOffset.UtcNow.UtcTicks;
+
+    /// <summary>変わったことを記録する（フィードの位置を進める）</summary>
+    public void Touch(DateTimeOffset now) => ChangeStamp = now.UtcTicks;
 }
 
 /// <summary>
