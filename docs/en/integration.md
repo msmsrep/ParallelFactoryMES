@@ -109,6 +109,7 @@ Load it into Postman, Visual Studio or similar tools to see the endpoints, param
 | `GET /api/integration/v1/masters/{type}` | Export master data as CSV |
 | `GET /api/integration/v1/production-results` | Read production results from where you left off |
 | `GET /api/integration/v1/production-result-corrections` | Read corrections to production results from where you left off |
+| `GET /api/integration/v1/manufacturing-orders` | Read manufacturing orders in the order they changed, from where you left off ([below](#change-feed)) |
 | `POST /api/integration/v1/equipment-events` | Send equipment status changes ([Receiving equipment events](#equipment-events)) |
 
 ### Importing CSV
@@ -155,6 +156,34 @@ Set-Content .\last-id.txt $after
 
 - Quantities are the current values after any correction. To learn that a result you already read was corrected later, read `production-result-corrections` from where you left off in the same way.
 - Results not yet approved are also returned (`approvedAt` is empty). Results of canceled orders are also returned because the physical lots remain (see `workOrderStatus`).
+
+### Reading manufacturing orders in the order they changed  {#change-feed}
+
+Manufacturing orders change after they are created, through approval, release, completion, cancellation and edits.
+`manufacturing-orders` therefore returns them **in the order of the time they last changed, then by ID**.
+Save `nextUpdatedSince` and `nextAfterId` from the response **as a pair**, and pass them as `updatedSince` and `afterId` next time.
+The same order is returned again each time it changes, so overwrite by order number.
+
+```powershell
+$headers = @{ "X-Api-Key" = "pfm_..." }
+$since = if (Test-Path .\orders-since.txt) { Get-Content .\orders-since.txt } else { "" }
+$after = if (Test-Path .\orders-after.txt) { Get-Content .\orders-after.txt } else { 0 }
+do {
+  $uri = "http://localhost:5000/api/integration/v1/manufacturing-orders?afterId=$after"
+  if ($since) { $uri += "&updatedSince=" + [Uri]::EscapeDataString($since) }
+  $page = Invoke-RestMethod -Headers $headers -Uri $uri
+  $page.items | Export-Csv .\manufacturing-orders.csv -Append -Encoding utf8
+  $since = ([DateTimeOffset]$page.nextUpdatedSince).ToString("o"); $after = $page.nextAfterId
+} while ($page.hasMore)
+Set-Content .\orders-since.txt $since; Set-Content .\orders-after.txt $after
+```
+
+- You can filter by status (`status`; you can give several: `status=Draft&status=Approved`) and by item (`productCode`).
+- Statuses and types are returned as enum names (`Draft`, `Approved`, `Released`, `Completed`, `Canceled`).
+  `approvedAt`, `releasedAt`, `completedAt` and `canceledAt` are the times the order reached that status.
+  For orders released, completed or canceled in version 1.1.3 or earlier, `releasedAt`, `completedAt` and `canceledAt` are empty.
+- **Now and then, go back a few minutes and read again** (set `updatedSince` a few minutes before the saved value and `afterId` to 0).
+  Changes made while many rows are being imported together can become visible, when the import finishes, with a time earlier than the position you saved.
 
 ### Promises that keep integrations working after upgrades
 

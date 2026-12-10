@@ -107,8 +107,9 @@ public sealed class ManufacturingOrderService(
 
         order.Status = ManufacturingOrderStatus.Approved;
         order.ApprovedByUserId = userId;
-        order.ApprovedAt = DateTimeOffset.UtcNow;
-        order.UpdatedAt = DateTimeOffset.UtcNow;
+        var now = DateTimeOffset.UtcNow;
+        order.ApprovedAt = now;
+        order.Touch(now);
         await db.SaveChangesAsync(ct);
         await auditLogger.LogAsync("Production", "Approve", nameof(ManufacturingOrder), order.Id.ToString(),
             detail: $"orderNo={order.OrderNo}", ct: ct);
@@ -138,7 +139,7 @@ public sealed class ManufacturingOrderService(
             order.ApprovedByUserId = null;
             order.ApprovedAt = null;
         }
-        order.UpdatedAt = DateTimeOffset.UtcNow;
+        order.Touch(DateTimeOffset.UtcNow);
         await db.SaveChangesAsync(ct);
         await auditLogger.LogAsync("Production", "Update", nameof(ManufacturingOrder), order.Id.ToString(),
             detail: $"orderNo={order.OrderNo}, reapprovalRequired={reapproval}", ct: ct);
@@ -158,7 +159,9 @@ public sealed class ManufacturingOrderService(
 
         var from = order.Status;
         order.Status = ManufacturingOrderStatus.Canceled;
-        order.UpdatedAt = DateTimeOffset.UtcNow;
+        var now = DateTimeOffset.UtcNow;
+        order.CanceledAt = now;
+        order.Touch(now);
         await EnqueueFinishedAsync(order, from, ct);
         foreach (var workOrder in order.WorkOrders.Where(w =>
                      w.Status is not (WorkOrderStatus.Completed or WorkOrderStatus.Approved)))
@@ -189,7 +192,8 @@ public sealed class ManufacturingOrderService(
         {
             var from = order.Status;
             order.Status = ManufacturingOrderStatus.Completed;
-            order.UpdatedAt = now;
+            order.CompletedAt = now;
+            order.Touch(now);
             await EnqueueFinishedAsync(order, from, ct);
         }
         return allDone;
@@ -333,7 +337,9 @@ public sealed class ManufacturingOrderService(
 
         order.OutputLot = lot;
         order.Status = ManufacturingOrderStatus.Released;
-        order.UpdatedAt = DateTimeOffset.UtcNow;
+        var releasedAt = DateTimeOffset.UtcNow;
+        order.ReleasedAt = releasedAt;
+        order.Touch(releasedAt);
         await db.SaveChangesAsync(ct);
         await auditLogger.LogAsync("Production", "Expand", nameof(ManufacturingOrder), order.Id.ToString(),
             detail: new

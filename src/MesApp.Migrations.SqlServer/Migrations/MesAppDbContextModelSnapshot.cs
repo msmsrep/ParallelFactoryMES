@@ -17,7 +17,7 @@ namespace MesApp.Migrations.SqlServer.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -1749,6 +1749,15 @@ namespace MesApp.Migrations.SqlServer.Migrations
                     b.Property<string>("ApprovedByUserId")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTimeOffset?>("CanceledAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<long>("ChangeStamp")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
@@ -1782,6 +1791,9 @@ namespace MesApp.Migrations.SqlServer.Migrations
                         .HasPrecision(18, 6)
                         .HasColumnType("decimal(18,6)");
 
+                    b.Property<DateTimeOffset?>("ReleasedAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<int?>("SourceOrderId")
                         .HasColumnType("int");
 
@@ -1805,6 +1817,8 @@ namespace MesApp.Migrations.SqlServer.Migrations
                     b.HasIndex("SourceOrderId");
 
                     b.HasIndex("Status");
+
+                    b.HasIndex("ChangeStamp", "Id");
 
                     b.ToTable("ManufacturingOrders");
                 });

@@ -17,7 +17,7 @@ namespace MesApp.Migrations.PostgreSql.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1747,6 +1747,15 @@ namespace MesApp.Migrations.PostgreSql.Migrations
                     b.Property<string>("ApprovedByUserId")
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset?>("CanceledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("ChangeStamp")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1780,6 +1789,9 @@ namespace MesApp.Migrations.PostgreSql.Migrations
                         .HasPrecision(18, 6)
                         .HasColumnType("numeric(18,6)");
 
+                    b.Property<DateTimeOffset?>("ReleasedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int?>("SourceOrderId")
                         .HasColumnType("integer");
 
@@ -1803,6 +1815,8 @@ namespace MesApp.Migrations.PostgreSql.Migrations
                     b.HasIndex("SourceOrderId");
 
                     b.HasIndex("Status");
+
+                    b.HasIndex("ChangeStamp", "Id");
 
                     b.ToTable("ManufacturingOrders");
                 });

@@ -1400,6 +1400,73 @@ public class ProductionTests
     // ---- 連携API の生産実績の取得（Spec.md 3.8 連携API。INT-03） ----
 
     [Fact]
+    public async Task 連携APIで製造指図を変わった順に前回の続きから読める()
+    {
+        // 関連アプリ APS が指図と状態を取り込む口（docs-dev/ApsIntegrationTasks.md APSI-02）
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        var a = await CreateOrderAsync(admin, ctx.ProductId, 10m, new DateOnly(2026, 12, 20));
+        var b = await CreateOrderAsync(admin, ctx.ProductId, 20m);
+        var c = await CreateOrderAsync(admin, ctx.ProductId, 30m);
+
+        // 参照の口なので、作業者のキーでも読める
+        var (_, created) = await TestAuth.IssueApiKeyAsync(factory, admin, "aps-link", MesRoles.Operator);
+        using var client = TestAuth.CreateApiKeyClient(factory, created.PlainKey);
+        async Task<IntegrationChangeFeed<ManufacturingOrderFeedItem>> ReadAsync(string query) =>
+            (await client.GetFromJsonAsync<IntegrationChangeFeed<ManufacturingOrderFeedItem>>(
+                $"/api/integration/v1/manufacturing-orders?{query}"))!;
+        static string After(IntegrationChangeFeed<ManufacturingOrderFeedItem> feed) =>
+            $"updatedSince={Uri.EscapeDataString(feed.NextUpdatedSince.ToString("O"))}&afterId={feed.NextAfterId}";
+
+        var first = await ReadAsync("limit=2");
+        Assert.Equal([a.OrderNo, b.OrderNo], first.Items.Select(i => i.OrderNo));
+        Assert.True(first.HasMore);
+        var item = first.Items[0];
+        Assert.Equal("FG-01", item.ProductCode);
+        Assert.Equal(10m, item.Quantity);
+        Assert.Equal(new DateOnly(2026, 12, 20), item.DueDate);
+        Assert.Equal("Normal", item.OrderType);
+        Assert.Equal("Draft", item.Status);
+        Assert.Null(item.ApprovedAt);
+
+        var rest = await ReadAsync(After(first));
+        Assert.Equal([c.OrderNo], rest.Items.Select(i => i.OrderNo));
+        Assert.False(rest.HasMore);
+        // 変わっていなければ何も出ず、位置もそのまま
+        var none = await ReadAsync(After(rest));
+        Assert.Empty(none.Items);
+        Assert.Equal((rest.NextUpdatedSince, rest.NextAfterId), (none.NextUpdatedSince, none.NextAfterId));
+
+        // 承認・展開・取消で変わった指図が、変わった順に出直す
+        (await admin.PostAsync($"/api/manufacturing-orders/{a.Id}/approve", null)).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync($"/api/manufacturing-orders/{a.Id}/expand", new ExpandRequest(null))).EnsureSuccessStatusCode();
+        (await admin.PostAsync($"/api/manufacturing-orders/{b.Id}/cancel", null)).EnsureSuccessStatusCode();
+        var changed = await ReadAsync(After(none));
+        Assert.Equal([a.OrderNo, b.OrderNo], changed.Items.Select(i => i.OrderNo));
+        var released = changed.Items[0];
+        Assert.Equal("Released", released.Status);
+        Assert.NotNull(released.ApprovedAt);
+        Assert.NotNull(released.ReleasedAt);
+        Assert.NotNull(released.OutputLotNumber);
+        Assert.True(released.UpdatedAt >= released.ReleasedAt);
+        var canceled = changed.Items[1];
+        Assert.Equal("Canceled", canceled.Status);
+        Assert.NotNull(canceled.CanceledAt);
+        Assert.Null(canceled.ReleasedAt);
+        Assert.Equal(canceled.UpdatedAt, changed.NextUpdatedSince);
+
+        // 状態（複数可）・品目で絞れる
+        Assert.Equal([b.OrderNo], (await ReadAsync("status=Canceled")).Items.Select(i => i.OrderNo));
+        Assert.Equal([a.OrderNo, b.OrderNo],
+            (await ReadAsync("status=Released&status=Canceled")).Items.Select(i => i.OrderNo));
+        Assert.Empty((await ReadAsync("productCode=NO-SUCH")).Items);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/integration/v1/manufacturing-orders?limit=0")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/integration/v1/manufacturing-orders?afterId=-1")).StatusCode);
+    }
+
+    [Fact]
     public async Task 連携APIで生産実績と訂正を前回の続きから読める()
     {
         using var factory = new ApiFactory();

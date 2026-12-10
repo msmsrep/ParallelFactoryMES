@@ -32,7 +32,7 @@ INT・EQE・WHK では想定が毎回少なすぎた（訳の resx・CodeMap・�
 | カード | 状態 |
 |:--|:--|
 | APSI-01 製造指図一覧の状態つき CSV 出力（7.3 の 6） | 完了（2026-12-10。Spec.md 改訂165） |
-| APSI-02 製造指図のフィード（7.3 の 1） | 未着手 |
+| APSI-02 製造指図のフィード（7.3 の 1） | 完了（2026-12-10。Spec.md 改訂166） |
 | APSI-03 作業指示のフィード（7.3 の 2） | 未着手 |
 | APSI-04 差立の受け口（7.3 の 3） | 未着手 |
 | APSI-05 生産計画の期間置換（7.3 の 4） | 未着手 |
@@ -76,12 +76,19 @@ INT・EQE・WHK では想定が毎回少なすぎた（訳の resx・CodeMap・�
 - 問い合わせ：`updatedSince`・`afterId`・`status`（複数可）・`productCode`・`limit`（既定500・上限5,000）
 - 項目：指図番号・品目コード・数量・納期・区分・元指図番号・状態・承認／展開／完了／取消日時・作成／更新日時
 - `ManufacturingOrder` に `ReleasedAt`・`CompletedAt`・`CanceledAt` を足す（`./scripts/Migrations.ps1 -Add`）。`ManufacturingOrderService` で入れる。`UpdatedAt` が状態の変わるすべての経路で更新されていることを確かめる（展開・自動完了を含む）
-- 共通部品：`(UpdatedAt, Id)` の続きを読む処理と応答の型を、APSI-03 でも使える形にする（`IntegrationFeed` に `nextUpdatedSince` を足す。既存の生産実績のフィードでは null）
+- 共通部品：`(UpdatedAt, Id)` の続きを読む処理と応答の型を、APSI-03 でも使える形にする（実施では `ChangeFeed`・`IntegrationChangeFeed<T>`。実施メモ参照）
 - `[ApiExplorerSettings(GroupName = IntegrationOpenApi.DocumentName)]` と APIキーのスキームを付ける
 
 **変更ファイルの想定（約14）**：エンティティ、`ProductionConfigurations.cs`、マイグレーション3つ（スクリプトで作る）、`ManufacturingOrderService.cs`、新 Controller、DTO（`Contracts/Integration/`）、`IntegrationFeed`、`ProductionTests.cs`、CodeMap、Spec.md、運用ガイドの「連携API」日英
 
 **受入基準**：承認・展開・完了・取消・数量変更のたびに次の読み込みで出る／同じ `UpdatedAt` の行が `limit` の境目で欠けない／生産実績のフィードの応答が変わらない（`nextUpdatedSince` が増えるだけ）／`DatabaseProviderTests` が通る／SQL Server・PostgreSQL でフィードのテストが通る（日時の比較）
+
+**実施メモ（2026-12-10）**：
+- **位置を `UpdatedAt` ではなく整数列 `ChangeStamp`（UTC のティック）で比べる**ことにした。SQLite は `DateTimeOffset` の大小を SQL にできず（メモリで絞ると全件を読む）、フィードは DB 側で並べて `limit` で切る必要があるため。API の形（`updatedSince`・`afterId`）は決定事項どおり。指図を変える箇所は `order.Touch(now)` で `UpdatedAt` と `ChangeStamp` をそろえる
+- 応答の `updatedAt` は `ChangeStamp` から作る。PostgreSQL の時刻はマイクロ秒までなので、`UpdatedAt` 列を返すと `nextUpdatedSince` とずれた（PG のテストで見つかった）
+- **`IntegrationFeed` に `nextUpdatedSince` を足さず、別の型 `IntegrationChangeFeed<T>` にした**（カードの案から変更）。生産実績のフィードの応答に意味の無い項目を足さないため
+- 既存の行の `ChangeStamp` は 0（マイグレーションの既定値。生SQLで埋めない）。最初の読み込みの先頭に出るので取りこぼさない
+- 変更は17ファイル（想定約14。マイグレーションが3プロバイダー×2＋スナップショット3で9ファイルになる分を少なく見ていた。それを除くと8）
 
 ### APSI-03 作業指示のフィード（7.3 の 2）
 

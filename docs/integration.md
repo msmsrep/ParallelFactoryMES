@@ -109,6 +109,7 @@ Postman や Visual Studio などに読み込むと、口の一覧・引数・応
 | `GET /api/integration/v1/masters/{種別}` | マスタのCSV出力 |
 | `GET /api/integration/v1/production-results` | 生産実績を前回の続きから読む |
 | `GET /api/integration/v1/production-result-corrections` | 生産実績の訂正を前回の続きから読む |
+| `GET /api/integration/v1/manufacturing-orders` | 製造指図を変わった順に前回の続きから読む（[下記](#change-feed)） |
 | `POST /api/integration/v1/equipment-events` | 設備の状態の変化を送る（[設備イベントの受信](#equipment-events)） |
 
 ### CSV を取り込む
@@ -155,6 +156,33 @@ Set-Content .\last-id.txt $after
 
 - 実績の数量は、訂正された後の今の値です。既に読んだ実績が後から訂正されたことは、`production-result-corrections` を同じように続きから読むと分かります。
 - 承認前の実績も返します（`approvedAt` が空）。取り消した指図の実績も、現物のロットが残るので返します（`workOrderStatus` で分かります）。
+
+### 製造指図を変わった順に読む  {#change-feed}
+
+製造指図は承認・展開・完了・取消・変更で後から書き換わります。そこで `manufacturing-orders` は、
+**最後に変わった時刻と ID の順**に返します。応答の `nextUpdatedSince` と `nextAfterId` を**組で**保存し、
+次は `updatedSince` と `afterId` に渡します。同じ指図は変わるたびにもう一度返るので、指図番号で上書きしてください。
+
+```powershell
+$headers = @{ "X-Api-Key" = "pfm_..." }
+$since = if (Test-Path .\orders-since.txt) { Get-Content .\orders-since.txt } else { "" }
+$after = if (Test-Path .\orders-after.txt) { Get-Content .\orders-after.txt } else { 0 }
+do {
+  $uri = "http://localhost:5000/api/integration/v1/manufacturing-orders?afterId=$after"
+  if ($since) { $uri += "&updatedSince=" + [Uri]::EscapeDataString($since) }
+  $page = Invoke-RestMethod -Headers $headers -Uri $uri
+  $page.items | Export-Csv .\manufacturing-orders.csv -Append -Encoding utf8
+  $since = ([DateTimeOffset]$page.nextUpdatedSince).ToString("o"); $after = $page.nextAfterId
+} while ($page.hasMore)
+Set-Content .\orders-since.txt $since; Set-Content .\orders-after.txt $after
+```
+
+- 状態（`status`。複数指定できます：`status=Draft&status=Approved`）・品目（`productCode`）で絞れます。
+- 状態・区分は列挙の名前（`Draft`・`Approved`・`Released`・`Completed`・`Canceled`）で返ります。
+  `approvedAt`・`releasedAt`・`completedAt`・`canceledAt` は、その状態になった時刻です。
+  版 1.1.3 以前に展開・完了・取消した指図では、`releasedAt`・`completedAt`・`canceledAt` は空です。
+- **時々、数分戻して読み直してください**（`updatedSince` を保存した値より数分前にし、`afterId` を 0 にする）。
+  多くの行をまとめて取り込んでいる間の変更は、取込が終わった時点で、保存した位置より前の時刻で見えるようになることがあるためです。
 
 ### 版を上げても連携が動き続けるための約束
 

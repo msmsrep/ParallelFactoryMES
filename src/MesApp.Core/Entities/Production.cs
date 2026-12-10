@@ -24,6 +24,15 @@ public class ManufacturingOrder
     public string? ApprovedByUserId { get; set; }
     public DateTimeOffset? ApprovedAt { get; set; }
 
+    /// <summary>工程展開した日時（B-10-10-01）。改訂166より前に展開した指図は null</summary>
+    public DateTimeOffset? ReleasedAt { get; set; }
+
+    /// <summary>完了した日時。改訂166より前に完了した指図は null</summary>
+    public DateTimeOffset? CompletedAt { get; set; }
+
+    /// <summary>取り消した日時。改訂166より前に取り消した指図は null</summary>
+    public DateTimeOffset? CanceledAt { get; set; }
+
     /// <summary>元指図（リワーク指図のみ。B-70-10）</summary>
     public int? SourceOrderId { get; set; }
     public ManufacturingOrder? SourceOrder { get; set; }
@@ -38,6 +47,20 @@ public class ManufacturingOrder
     public string? CreatedByUserId { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>
+    /// 最後に変わった時刻の UTC のティック（連携APIのフィードで続きから読む位置。<see cref="UpdatedAt"/> と同じ時点）。
+    /// SQLite は <see cref="DateTimeOffset"/> の大小を SQL で比べられないので、整数で持って DB 側で並べる。
+    /// 改訂166より前から変わっていない行は 0（最初の読み込みで先頭に出る）
+    /// </summary>
+    public long ChangeStamp { get; set; } = DateTimeOffset.UtcNow.UtcTicks;
+
+    /// <summary>変わったことを記録する（<see cref="UpdatedAt"/> と <see cref="ChangeStamp"/> をそろえて進める）</summary>
+    public void Touch(DateTimeOffset now)
+    {
+        UpdatedAt = now;
+        ChangeStamp = now.UtcTicks;
+    }
 
     public List<WorkOrder> WorkOrders { get; set; } = [];
 

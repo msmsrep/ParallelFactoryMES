@@ -15,7 +15,7 @@ namespace MesApp.Infrastructure.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("MesApp.Core.Entities.ApiKey", b =>
                 {
@@ -1656,6 +1656,15 @@ namespace MesApp.Infrastructure.Migrations
                     b.Property<string>("ApprovedByUserId")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTimeOffset?>("CanceledAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ChangeStamp")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -1688,6 +1697,9 @@ namespace MesApp.Infrastructure.Migrations
                     b.Property<decimal>("Quantity")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTimeOffset?>("ReleasedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("SourceOrderId")
                         .HasColumnType("INTEGER");
 
@@ -1711,6 +1723,8 @@ namespace MesApp.Infrastructure.Migrations
                     b.HasIndex("SourceOrderId");
 
                     b.HasIndex("Status");
+
+                    b.HasIndex("ChangeStamp", "Id");
 
                     b.ToTable("ManufacturingOrders");
                 });
