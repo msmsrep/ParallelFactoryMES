@@ -175,6 +175,9 @@ MES の実装で口・項目の名前が APS spec 7.3 の書き方から変わ�
 - 7.3 の 1・2 の位置：`afterId` **または** `updatedSince` ではなく、**両方を組で**使う（`nextUpdatedSince`・`nextAfterId`）
 - 7.3 の 1：完了日時に加えて取消日時も返す。既存の指図の展開・完了・取消日時は null になり得る
 - 7.3 の 6：`Approve`・`Expand` 列は空で出す（APS の状態は `Status` から決める）
+- 7.3 の 3：拒否の理由は `code`（`WorkOrderNotFound`・`Duplicate`・`InvalidStatus`・`UserNotFound`・`Skill`・`EquipmentNotFound`・`EquipmentUnavailable`・`NotCandidate`）と `message` で返す。担当者は差立で変えない
+- 7.3 の 4：本文に範囲・絞り込みの外の行があると何も変えずに 422。応答は `deleted` と `import`（CSV 取込の結果）
+- 7.3 の 5：`manufacturing-order.status-changed` は承認・展開に加えて**承認の取り消し**（`Approved` → `Draft`）でも届く。`equipment.status-changed` の項目は `equipmentAssetNo`・`fromStatus`・`toStatus`・`source`（`Manual`・`MasterCsv`・`Maintenance`）
 
 ## 対象外（このバックログでは作らない）
 
