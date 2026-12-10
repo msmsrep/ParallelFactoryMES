@@ -111,6 +111,7 @@ Load it into Postman, Visual Studio or similar tools to see the endpoints, param
 | `GET /api/integration/v1/production-result-corrections` | Read corrections to production results from where you left off |
 | `GET /api/integration/v1/manufacturing-orders` | Read manufacturing orders in the order they changed, from where you left off ([below](#change-feed)) |
 | `GET /api/integration/v1/work-orders` | Read work orders (dispatch, status, running totals of good, defective and scrapped quantities) in the order they changed, from where you left off ([below](#change-feed)) |
+| `POST /api/integration/v1/production-plans/replace` | Replace production plans for a range of business dates ([below](#plan-replace)) |
 | `POST /api/integration/v1/work-orders/dispatch` | Dispatch work orders to equipment with a start order ([below](#dispatch)) |
 | `POST /api/integration/v1/equipment-events` | Send equipment status changes ([Receiving equipment events](#equipment-events)) |
 
@@ -189,6 +190,22 @@ Set-Content .\orders-since.txt $since; Set-Content .\orders-after.txt $after
   For orders released, completed or canceled in version 1.1.3 or earlier, `releasedAt`, `completedAt` and `canceledAt` are empty.
 - **Now and then, go back a few minutes and read again** (set `updatedSince` a few minutes before the saved value and `afterId` to 0).
   Changes made while many rows are being imported together can become visible, when the import finishes, with a time earlier than the position you saved.
+
+### Replacing production plans for a range  {#plan-replace}
+
+Importing CSV only overwrites plans with the same key (business date, item, process, work center); it cannot delete plans. A system that rebuilds plans can use
+`production-plans/replace` to replace all plans in a range of business dates with the CSV in the request body (keys that are no longer in the range are deleted from MES as well).
+
+```powershell
+$headers = @{ "X-Api-Key" = "pfm_..." }
+Invoke-RestMethod -Method Post -Headers $headers -ContentType "text/csv" -InFile .\production-plans.csv `
+  -Uri "http://localhost:5000/api/integration/v1/production-plans/replace?from=2026-10-05&to=2026-10-31&dryRun=true"
+```
+
+- `from` and `to` are business dates and include both ends (required). With `productCode` and `processCode`, only the plans for that item and process are replaced.
+- The columns of the body are the same as the production plan CSV. If any row is outside the range or the filters, nothing is changed and 422 is returned. If the import fails, no plans are deleted either.
+- `deleted` in the response is the number of plans removed from the range, and `import.created` the number added. `dryRun=true` only returns the counts and changes nothing.
+- The permission is the same as importing production plan CSV. You can add `Idempotency-Key` in case you send it again.
 
 ### Sending dispatches  {#dispatch}
 

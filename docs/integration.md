@@ -111,6 +111,7 @@ Postman や Visual Studio などに読み込むと、口の一覧・引数・応
 | `GET /api/integration/v1/production-result-corrections` | 生産実績の訂正を前回の続きから読む |
 | `GET /api/integration/v1/manufacturing-orders` | 製造指図を変わった順に前回の続きから読む（[下記](#change-feed)） |
 | `GET /api/integration/v1/work-orders` | 作業指示（差立・状態・良品／不良／廃棄の累計）を変わった順に前回の続きから読む（[下記](#change-feed)） |
+| `POST /api/integration/v1/production-plans/replace` | 生産計画を製造日の範囲ごと置き換える（[下記](#plan-replace)） |
 | `POST /api/integration/v1/work-orders/dispatch` | 作業指示に設備と着手順を差立する（[下記](#dispatch)） |
 | `POST /api/integration/v1/equipment-events` | 設備の状態の変化を送る（[設備イベントの受信](#equipment-events)） |
 
@@ -188,6 +189,22 @@ Set-Content .\orders-since.txt $since; Set-Content .\orders-after.txt $after
   版 1.1.3 以前に展開・完了・取消した指図では、`releasedAt`・`completedAt`・`canceledAt` は空です。
 - **時々、数分戻して読み直してください**（`updatedSince` を保存した値より数分前にし、`afterId` を 0 にする）。
   多くの行をまとめて取り込んでいる間の変更は、取込が終わった時点で、保存した位置より前の時刻で見えるようになることがあるためです。
+
+### 生産計画を範囲ごと置き換える  {#plan-replace}
+
+CSV の取込は同じキー（製造日・品目・工程・作業区）の計画を上書きするだけで、計画を消せません。計画を組み直す側は、
+`production-plans/replace` を使うと、指定した製造日の範囲の計画を丸ごと本文の CSV に置き換えられます（範囲から消えたキーは MES からも消えます）。
+
+```powershell
+$headers = @{ "X-Api-Key" = "pfm_..." }
+Invoke-RestMethod -Method Post -Headers $headers -ContentType "text/csv" -InFile .\production-plans.csv `
+  -Uri "http://localhost:5000/api/integration/v1/production-plans/replace?from=2026-10-05&to=2026-10-31&dryRun=true"
+```
+
+- `from`・`to` は製造日で、両端を含みます（必須）。`productCode`・`processCode` を付けると、その品目・工程の計画だけを置き換えます。
+- 本文の列は生産計画の CSV と同じです。範囲や絞り込みの外の行があると、何も変えずに 422 を返します。取込に失敗したときも、計画は消えません。
+- 応答の `deleted` が範囲から消した件数、`import.created` が足した件数です。`dryRun=true` は件数を返すだけで何も変えません。
+- 権限は生産計画の CSV 取込と同じです。送り直しに備えて `Idempotency-Key` を付けられます。
 
 ### 差立を送る  {#dispatch}
 

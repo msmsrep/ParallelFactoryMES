@@ -43,6 +43,64 @@ public sealed partial class MasterCsvService
         IReadOnlyList<CsvBundleFile<CsvKindInfo>> files, bool dryRun, CancellationToken ct) =>
         CsvBundle.ImportAsync(db, files, kind => kind, dryRun, ImportOneAsync, ct);
 
+    /// <summary>
+    /// 生産計画の期間置換（連携API <c>production-plans/replace</c>。docs-dev/ApsIntegrationTasks.md APSI-05）。
+    /// 範囲（製造日の両端を含む。品目・工程で絞れる）の計画を消して、本文の CSV を取り込む。
+    /// 削除と取込は1つのトランザクションで、取込に失敗すれば削除も戻る。本文に範囲・絞り込みの外の行があれば
+    /// 何も消さずに全体をエラーにする（範囲の外の計画に触れないため）。列の解釈は CSV 取込と同じ
+    /// </summary>
+    public async Task<(CsvImportResult Result, int Deleted)> ReplaceProductionPlansAsync(
+        string csvText, DateOnly from, DateOnly to, string? productCode, string? processCode, bool dryRun, CancellationToken ct)
+    {
+        var kind = MasterCsvKinds.Find(MasterCsvKinds.ProductionPlans)!;
+        var deleted = 0;
+        var bundle = await CsvBundle.ImportAsync(db, [new CsvBundleFile<CsvKindInfo>(kind.Kind, kind, csvText)],
+            k => k, dryRun, async (k, table, errors, c) =>
+            {
+                foreach (var row in table.Rows)
+                {
+                    // 日付の形式の誤りは取込の検証に任せる（ここで二重にエラーを出さない）
+                    var date = new CsvRowReader(table, row, []).DateOrNull("BusinessDate", null);
+                    var outside = date is { } d && (d < from || d > to)
+                        || productCode is not null && table.Value(row, "ProductCode") != productCode
+                        || processCode is not null && table.Value(row, "ProcessCode") != processCode;
+                    if (outside)
+                    {
+                        errors.Add(new CsvImportError(row.Line,
+                            ApiText.T("置き換える範囲（製造日 {0:yyyy-MM-dd}〜{1:yyyy-MM-dd}・品目・工程の絞り込み）の外の行です。", from, to)));
+                    }
+                }
+                if (errors.Count > 0)
+                {
+                    return new CsvFileImportCount(0, 0);
+                }
+
+                var query = db.ProductionPlans.Where(p => p.BusinessDate >= from && p.BusinessDate <= to);
+                if (productCode is not null)
+                {
+                    query = query.Where(p => p.Product!.Code == productCode);
+                }
+                if (processCode is not null)
+                {
+                    query = query.Where(p => p.Process!.Code == processCode);
+                }
+                var existing = await query.ToListAsync(c);
+                db.ProductionPlans.RemoveRange(existing);
+                await db.SaveChangesAsync(c);
+                deleted = existing.Count;
+
+                var count = await ImportOneAsync(k, table, errors, c);
+                if (errors.Count == 0)
+                {
+                    await auditLogger.LogAsync("Master", "Replace", kind.Kind, null,
+                        detail: new { from, to, productCode, processCode, deleted, created = count.Created }, ct: c);
+                }
+                return count;
+            }, ct);
+        var result = bundle.Files[0].Result;
+        return (result, result.Succeeded ? deleted : 0);
+    }
+
     /// <summary>1ファイル分を取り込み、エラーが無ければ保存して監査ログを残す（トランザクションは呼び出し側）</summary>
     private async Task<CsvFileImportCount> ImportOneAsync(
         CsvKindInfo kind, CsvTable table, List<CsvImportError> errors, CancellationToken ct)

@@ -1390,6 +1390,67 @@ public class ProductionTests
             (await admin.GetAsync("/api/production-plans/plan-actual?workCenterId=9999")).StatusCode);
     }
 
+    [Fact]
+    public async Task 連携APIで生産計画を範囲ごと置き換え範囲の外には触れない()
+    {
+        // 関連アプリ APS が組み直した計画を出す口（docs-dev/ApsIntegrationTasks.md APSI-05）
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var (productId, processId) = await SetupMastersAsync(admin);
+        var other = await MasterTests.CreateProcessAsync(admin, "PR-02", "検査");
+        var (d1, d2, d3) = (new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 2), new DateOnly(2026, 10, 3));
+        await CreatePlanAsync(admin, new(d1, productId, processId, null, 5m, null));
+        await CreatePlanAsync(admin, new(d2, productId, processId, null, 10m, null));
+        await CreatePlanAsync(admin, new(d3, productId, processId, null, 7m, null));
+        await CreatePlanAsync(admin, new(d2, productId, other.Id, null, 3m, null));
+
+        var (_, created) = await TestAuth.IssueApiKeyAsync(factory, admin, "aps-link", MesRoles.ProductionManager);
+        using var client = TestAuth.CreateApiKeyClient(factory, created.PlainKey);
+        const string header = "BusinessDate,ProductCode,ProcessCode,WorkCenterCode,PlannedQuantity,Note\n";
+        async Task<(HttpStatusCode Status, ProductionPlanReplaceResult Result)> ReplaceAsync(string query, string csv)
+        {
+            var response = await client.PostAsync($"/api/integration/v1/production-plans/replace?{query}",
+                new StringContent(csv, System.Text.Encoding.UTF8, "text/csv"));
+            return (response.StatusCode, (await response.Content.ReadFromJsonAsync<ProductionPlanReplaceResult>())!);
+        }
+        async Task<List<(DateOnly, string, decimal)>> PlansAsync() =>
+            [.. (await admin.GetFromJsonAsync<List<ProductionPlanResponse>>("/api/production-plans?from=2026-10-01&to=2026-10-03"))!
+                .Select(p => (p.BusinessDate, p.ProcessCode, p.PlannedQuantity))];
+        var before = await PlansAsync();
+        const string body = header + "2026-10-02,FG-01,PR-01,,12,APS\n";
+
+        // dryRun は件数だけ返して何も変えない
+        var dry = await ReplaceAsync("from=2026-10-01&to=2026-10-02&processCode=PR-01&dryRun=true", body);
+        Assert.Equal(HttpStatusCode.OK, dry.Status);
+        Assert.Equal((2, 1), (dry.Result.Deleted, dry.Result.Import.Created));
+        Assert.Equal(before, await PlansAsync());
+
+        // 範囲の外の行があれば何も変えずに 422。取込の失敗（数量の誤り）でも削除が戻る
+        var outside = await ReplaceAsync("from=2026-10-01&to=2026-10-02&processCode=PR-01", body + "2026-10-03,FG-01,PR-01,,1,\n2026-10-02,FG-01,PR-02,,1,\n");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, outside.Status);
+        Assert.Equal([3, 4], outside.Result.Import.Errors.Select(e => e.Line));
+        var invalid = await ReplaceAsync("from=2026-10-01&to=2026-10-02&processCode=PR-01", header + "2026-10-02,FG-01,PR-01,,-1,\n");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, invalid.Status);
+        Assert.Equal(0, invalid.Result.Deleted);
+        Assert.Equal(before, await PlansAsync());
+
+        // 置き換え：範囲・絞り込みの中は本文だけになり、外（10/3・PR-02）はそのまま
+        var replaced = await ReplaceAsync("from=2026-10-01&to=2026-10-02&processCode=PR-01", body);
+        Assert.Equal(HttpStatusCode.OK, replaced.Status);
+        Assert.Equal((2, 1), (replaced.Result.Deleted, replaced.Result.Import.Created));
+        Assert.Equal([(d2, "PR-01", 12m), (d2, "PR-02", 3m), (d3, "PR-01", 7m)], (await PlansAsync()).Order().ToList());
+
+        // 範囲の指定は必須、書き込みは生産計画の取込と同じロールが要る
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync(
+            "/api/integration/v1/production-plans/replace?from=2026-10-01", new StringContent(body))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync(
+            "/api/integration/v1/production-plans/replace?from=2026-10-02&to=2026-10-01", new StringContent(body))).StatusCode);
+        var (_, operatorKey) = await TestAuth.IssueApiKeyAsync(factory, admin, "operator-link", MesRoles.Operator);
+        using var operatorClient = TestAuth.CreateApiKeyClient(factory, operatorKey.PlainKey);
+        Assert.Equal(HttpStatusCode.Forbidden, (await operatorClient.PostAsync(
+            "/api/integration/v1/production-plans/replace?from=2026-10-01&to=2026-10-02", new StringContent(body))).StatusCode);
+    }
+
     private static async Task<ProductionPlanResponse> CreatePlanAsync(HttpClient client, ProductionPlanRequest request)
     {
         var response = await client.PostAsJsonAsync("/api/production-plans", request);

@@ -35,7 +35,7 @@ INT・EQE・WHK では想定が毎回少なすぎた（訳の resx・CodeMap・�
 | APSI-02 製造指図のフィード（7.3 の 1） | 完了（2026-12-10。Spec.md 改訂166） |
 | APSI-03 作業指示のフィード（7.3 の 2） | 完了（2026-12-10。Spec.md 改訂167） |
 | APSI-04 差立の受け口（7.3 の 3） | 完了（2026-12-10。Spec.md 改訂168） |
-| APSI-05 生産計画の期間置換（7.3 の 4） | 未着手 |
+| APSI-05 生産計画の期間置換（7.3 の 4） | 完了（2026-12-10。Spec.md 改訂169） |
 | APSI-06 Webhook の追加（7.3 の 5） | 未着手 |
 
 ## 決定事項（2026-12-10 確定。推奨案のまま）
@@ -137,6 +137,8 @@ INT・EQE・WHK では想定が毎回少なすぎた（訳の resx・CodeMap・�
 **変更ファイルの想定（約10）**：`IntegrationCsvController.cs` または新 Controller、`MasterCsvService.Import.cs`（置換で呼べる入口）、DTO、`ApiText.en.resx`、`ProductionTests.cs`、CodeMap、Spec.md、ガイド日英
 
 **受入基準**：範囲外の計画に触れない／本文に無いキーが範囲から消える／`dryRun` で件数だけ返り何も変わらない／取込の失敗で削除も戻る／予実（`plan-actual`）が置換後の計画で出る
+
+**実施メモ（2026-12-10）**：新しい Controller `IntegrationProductionPlansController` に置いた（`IntegrationCsvController` は種別を引数に取る口だけにしておく）。置換は `CsvBundle.ImportAsync` のトランザクションの中で行い、範囲外の判定 → 削除と保存 → `ImportOneAsync` の順（取込の重なりの判定が消した後の計画を見るように、削除を先に保存する）。日付の形式の誤りは取込側の検証に任せ、範囲外の判定では二重にエラーを出さない。変更は11ファイル（想定約10）
 
 ### APSI-06 Webhook の追加（7.3 の 5）
 

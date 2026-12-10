@@ -2799,4 +2799,13 @@
   <data name="設備 &#x27;{0}&#x27; は登録されていません。" xml:space="preserve">
     <value>Equipment '{0}' is not registered.</value>
   </data>
+  <data name="置き換える範囲（製造日 {0:yyyy-MM-dd}〜{1:yyyy-MM-dd}・品目・工程の絞り込み）の外の行です。" xml:space="preserve">
+    <value>This row is outside the range being replaced (business dates {0:yyyy-MM-dd} to {1:yyyy-MM-dd} and the item and process filters).</value>
+  </data>
+  <data name="置き換える製造日の範囲（from・to）を指定してください。" xml:space="preserve">
+    <value>Specify the range of business dates to replace (from and to).</value>
+  </data>
+  <data name="from は to 以前の日付にしてください。" xml:space="preserve">
+    <value>Specify a from date on or before the to date.</value>
+  </data>
 </root>
