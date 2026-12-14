@@ -162,7 +162,8 @@ public class WorkOrdersController(
             return new List<WorkOrderDelayRow>();
         }
 
-        // 着手時刻は作業指示に持たせていないので、状態履歴の最初の「着手」から取る（Spec.md 5.2）
+        // 着手時刻は作業指示に持たせていないので、状態履歴の最初の「着手」から取る（Spec.md 5.2）。
+        // 連携APIのフィードと違い生産実績の開始は見ない。実績を1件でも記録すると完了になるため、ここに並ぶ未完了の作業指示は実績を持たない
         var ids = open.Select(w => w.Id).ToList();
         var startedAt = (await db.WorkOrderStatusHistories.AsNoTracking()
                 .Where(h => ids.Contains(h.WorkOrderId) && h.ToStatus == WorkOrderStatus.Started)
