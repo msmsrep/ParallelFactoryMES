@@ -818,10 +818,16 @@ public class QualityTests
         Assert.Equal(ManufacturingOrderType.Rework, reworkOrder!.Order.OrderType);
         Assert.Equal(order.Order.Id, reworkOrder.Order.SourceOrderId);
 
-        // 対応実行記録 → 承認でクローズ
-        var recorded = await admin.PostAsJsonAsync($"/api/nonconformances/{nc.Id}/record-action",
+        // 対応実行記録は現場作業者もできる（Spec.md 7.4 の意図的な例外）。承認は品質管理に限る
+        using var operator_ = await TestAuth.CreateUserClientAsync(
+            factory, admin, "operator1", "Passw0rd123", MesRoles.Operator);
+        var recorded = await operator_.PostAsJsonAsync($"/api/nonconformances/{nc.Id}/record-action",
             new NonconformanceActionRecordRequest("再研磨を実施し外観OK"));
         Assert.Equal(HttpStatusCode.OK, recorded.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await operator_.PostAsync($"/api/nonconformances/{nc.Id}/approve", null)).StatusCode);
+
+        // 承認でクローズ
         var approved = await admin.PostAsync($"/api/nonconformances/{nc.Id}/approve", null);
         Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
         var closed = await approved.Content.ReadFromJsonAsync<NonconformanceResponse>();

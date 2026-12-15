@@ -14,7 +14,7 @@ next_title: Reports, labels and scanning
 **Left menu: Equipment & Maintenance → Maintenance**
 
 The screen is divided into tabs. Creating maintenance plans and maintenance procedures and canceling maintenance orders can be done by
-**System administrators and Equipment maintenance**. Every user can record operation, request unplanned maintenance and register maintenance records.
+**System administrators and Equipment maintenance**. Registering maintenance records is also limited to these two roles, because it deducts parts from inventory and can return equipment to available. Every user can record operation and request unplanned maintenance.
 
 ---
 

@@ -80,7 +80,10 @@ public class NonconformanceController(
         int id, NonconformanceActionRequest request, CancellationToken ct) =>
         await ToResponseAsync(await nonconformances.InstructAsync(id, request, CurrentUserId, ct), id, ct);
 
-    /// <summary>対応実行記録（C-30-20-02）</summary>
+    /// <summary>
+    /// 対応実行記録（C-30-20-02）。ロールで絞らない（Spec.md 7.4 の意図的な例外。対応を実施した現場がその場で記録する。
+    /// 指示と承認は品質管理に限るので、記録だけではクローズしない）
+    /// </summary>
     [HttpPost("{id:int}/record-action")]
     public async Task<ActionResult<NonconformanceResponse>> RecordAction(
         int id, NonconformanceActionRecordRequest request, CancellationToken ct) =>
