@@ -13,6 +13,9 @@ ja:
   pager_label: ページ送り
   foot_version: Parallel Factory MES ユーザーガイド ／ 対象バージョン：Phase 1〜7
   foot_support: 開発のサポート：
+  foot_related: 関連アプリ：
+  # 関連アプリの紹介サイト（Logger は英語版が /en/ にある。APS は1ページだけ）
+  logger_url: https://parallel-factory-logger.msmsrep.workers.dev/
   # 相手の言語へのリンク（言語名は訳さない）
   lang_switch: English
   lang_switch_code: en
@@ -36,6 +39,8 @@ en:
   pager_label: Page navigation
   foot_version: Parallel Factory MES User Guide / Covers Phase 1–7
   foot_support: "Support development: "
+  foot_related: "Related apps: "
+  logger_url: https://parallel-factory-logger.msmsrep.workers.dev/en/
   lang_switch: 日本語
   lang_switch_code: ja
   ja_only: JA

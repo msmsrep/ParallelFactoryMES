@@ -8,6 +8,7 @@ APIが同一オリジンでWebクライアントも配信します。
 - **デモ（ブラウザで画面を触る）**: [デモ](https://msmsrep.github.io/ParallelFactoryMES/demo/)（サンプルのデータを入れた見るだけの版。登録や変更は保存されません）。仕組みは [docs-dev/DemoSiteTasks.md](docs-dev/DemoSiteTasks.md)
 - **English**: [Introduction](https://msmsrep.github.io/ParallelFactoryMES/en/intro.html)／[User Guide](https://msmsrep.github.io/ParallelFactoryMES/en/)／[Demo](https://msmsrep.github.io/ParallelFactoryMES/demo/?lang=en)
 - **入手**: [Microsoft Store](https://apps.microsoft.com/detail/9p9fqjzh23hc?hl=ja-JP&gl=JP)（1台で試す）／[ZIP](https://github.com/msmsrep/ParallelFactoryMES/releases/latest)（Windows / Linux）／Docker `ghcr.io/msmsrep/parallelfactorymes`
+- **関連アプリ（同じシリーズ・無償）**: [Parallel Factory APS](https://parallel-factory-aps.msmsrep.workers.dev/)（生産スケジューラ。MES の指図・実績を読み、確定した計画・差立を返す）／[Parallel Factory Logger](https://parallel-factory-logger.msmsrep.workers.dev/)（設備の信号から稼働状態を記録し、設備イベントとして MES へ送る）
 - **開発のサポート**: [GitHub Sponsors](https://github.com/sponsors/msmsrep)／[Ko-fi](https://ko-fi.com/msmsrep)（開発を続けるための寄付です。寄付による機能の追加や制限の解除はありません）
 
 ## ライセンス

@@ -36,6 +36,21 @@
 </div>
 
 <div class="card">
+    <h2 style="margin-top: 0;">@L["関連アプリ"]</h2>
+    <p class="text-muted">@L["どちらも無償で、このアプリと連携して使えます。"]</p>
+    <ul>
+        <li>
+            <a href="@ApsUrl" target="_blank" rel="noopener">Parallel Factory APS</a>
+            - @L["生産スケジューラ。製造指図と工順から設備ごとの日程を組み、確定した計画・差立をこのアプリへ返します。"]
+        </li>
+        <li>
+            <a href="@LoggerUrl" target="_blank" rel="noopener">Parallel Factory Logger</a>
+            - @L["設備の信号を読み取り、稼働・停止・段取り・故障を記録して、設備イベントとしてこのアプリへ送ります。"]
+        </li>
+    </ul>
+</div>
+
+<div class="card">
     <h2 style="margin-top: 0;">@L["開発のサポート"]</h2>
     <p class="text-muted">
         @L["開発を続けるための寄付を受け付けています。寄付による機能の追加や制限の解除はなく、すべての機能はこれまでどおり無償で使えます。"]
@@ -90,6 +105,14 @@
         MesCultures.Resolve(System.Globalization.CultureInfo.CurrentUICulture.Name) == MesCultures.English
             ? GuideBaseUrl + "en/"
             : GuideBaseUrl;
+
+    // 関連アプリの紹介サイト。Logger は英語版（/en/）があるので表示言語で分ける。APS は1ページで日英を兼ねる
+    private const string ApsUrl = "https://parallel-factory-aps.msmsrep.workers.dev/";
+    private const string LoggerBaseUrl = "https://parallel-factory-logger.msmsrep.workers.dev/";
+    private static string LoggerUrl =>
+        MesCultures.Resolve(System.Globalization.CultureInfo.CurrentUICulture.Name) == MesCultures.English
+            ? LoggerBaseUrl + "en/"
+            : LoggerBaseUrl;
 
     private static string ResolveVersion()
     {
