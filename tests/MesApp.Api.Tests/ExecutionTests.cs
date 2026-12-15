@@ -883,8 +883,9 @@ public class ExecutionTests
         var recorded = await ReadAsync(After(redispatched));
         item = Assert.Single(recorded.Items);
         Assert.Equal("Completed", item.Status);
-        Assert.NotNull(item.StartedAt);
-        Assert.NotNull(item.CompletedAt);
+        // 着手を操作した時刻（今）より実績の開始が早いので実績の開始、完了は実績の終了（操作の時刻ではない）
+        Assert.Equal(started, item.StartedAt);
+        Assert.Equal(started.AddHours(1), item.CompletedAt);
         Assert.Equal((9m, 1m), (item.GoodQuantity, item.DefectQuantity));
 
         // 実績の訂正（状態は変わらない）でも出直し、累計は訂正後の値
@@ -899,6 +900,46 @@ public class ExecutionTests
         Assert.Equal(2, (await ReadAsync($"orderNo={other.Order.OrderNo}")).Items.Count);
         Assert.Single((await ReadAsync("status=Completed&status=Approved")).Items);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/integration/v1/work-orders?limit=5001")).StatusCode);
+    }
+
+    [Fact]
+    public async Task 連携APIの作業指示の着手と完了の日時は後から記録した実績の時刻になる()
+    {
+        // 未着手の作業指示へ実績CSVで後から実績を入れると、状態履歴に着手が残らず完了は取り込んだ時刻になる。
+        // フィードの着手・完了は実際に作業した時刻（生産実績の開始・終了）で返す（Spec.md 3.8 連携API）
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        await Phase3TestData.ReceiveAsync(admin, ctx.MaterialId, 100m, ctx.MaterialLocationId);
+        var order = await Phase3TestData.CreateReleasedOrderAsync(admin, ctx.ProductId, 10m);
+        var first = order.WorkOrders[0];
+        Assert.Equal(WorkOrderStatus.Created, first.Status);
+
+        var result = await Phase3TestData.ImportCsvAsync(admin, "actuals/csv/production-records",
+            "OrderNo,Sequence,GoodQuantity,StartedAt,EndedAt\n" +
+            $"{order.Order.OrderNo},1,6,2026-12-14 10:30,2026-12-14 15:00\n" +
+            $"{order.Order.OrderNo},1,4,2026-12-14 16:00,2026-12-14 19:40\n");
+        Assert.True(result.Succeeded);
+        var records = (await admin.GetFromJsonAsync<List<ProductionRecordResponse>>(
+            $"/api/work-orders/{first.Id}/production-records"))!;
+        Assert.Equal(2, records.Count);
+        // 状態履歴は操作の履歴のまま（着手を通らず完了になる）
+        var history = (await admin.GetFromJsonAsync<List<WorkOrderStatusHistoryEntry>>(
+            $"/api/work-orders/{first.Id}/status-history"))!;
+        Assert.DoesNotContain(history, h => h.ToStatus == WorkOrderStatus.Started);
+
+        var (_, created) = await TestAuth.IssueApiKeyAsync(factory, admin, "aps-link", MesRoles.Operator);
+        using var client = TestAuth.CreateApiKeyClient(factory, created.PlainKey);
+        var feed = (await client.GetFromJsonAsync<IntegrationChangeFeed<WorkOrderFeedItem>>(
+            $"/api/integration/v1/work-orders?orderNo={order.Order.OrderNo}"))!;
+        var item = feed.Items.Single(i => i.WorkOrderNo == first.WorkOrderNo);
+        Assert.Equal("Completed", item.Status);
+        Assert.Equal(records.Min(r => r.StartedAt), item.StartedAt);
+        Assert.Equal(records.Max(r => r.EndedAt), item.CompletedAt);
+        Assert.Equal(10m, item.GoodQuantity);
+        // 実績の無い次工程は着手・完了とも空のまま
+        var second = feed.Items.Single(i => i.WorkOrderNo == order.WorkOrders[1].WorkOrderNo);
+        Assert.Equal((null, null), (second.StartedAt, second.CompletedAt));
     }
 
     [Fact]

@@ -95,7 +95,7 @@ INT・EQE・WHK では想定が毎回少なすぎた（訳の resx・CodeMap・�
 **目的**：`GET api/integration/v1/work-orders` で、作業指示の状態・差立・実績の累計の変化を続きから読める。
 
 - 問い合わせ：`updatedSince`・`afterId`・`orderNo`・`status`・`limit`
-- 項目：作業指示番号・指図番号・工程順序・品目コード・工程コード・作業区コード・割当設備の資産番号・着手順・状態・着手／完了日時（状態履歴から）・良品／不良／廃棄の累計・更新日時
+- 項目：作業指示番号・指図番号・工程順序・品目コード・工程コード・作業区コード・割当設備の資産番号・着手順・状態・着手／完了日時（状態履歴と生産実績から。2026-12-15 に生産実績の開始・終了を使うよう変更）・良品／不良／廃棄の累計・更新日時
 - `WorkOrder` に `UpdatedAt` を足し、`WorkOrderStatusService`・`WorkOrderDispatchService`・実績の記録（`WorkOrderExecutionService`）・実績の訂正のサービスで更新する
 - 累計と着手／完了日時は1回の問い合わせで集める（作業指示ごとに問い合わせない）
 
@@ -178,6 +178,10 @@ MES の実装で口・項目の名前が APS spec 7.3 の書き方から変わ�
 - 7.3 の 3：拒否の理由は `code`（`WorkOrderNotFound`・`Duplicate`・`InvalidStatus`・`UserNotFound`・`Skill`・`EquipmentNotFound`・`EquipmentUnavailable`・`NotCandidate`）と `message` で返す。担当者は差立で変えない
 - 7.3 の 4：本文に範囲・絞り込みの外の行があると何も変えずに 422。応答は `deleted` と `import`（CSV 取込の結果）
 - 7.3 の 5：`manufacturing-order.status-changed` は承認・展開に加えて**承認の取り消し**（`Approved` → `Draft`）でも届く。`equipment.status-changed` の項目は `equipmentAssetNo`・`fromStatus`・`toStatus`・`source`（`Manual`・`MasterCsv`・`Maintenance`）
+
+次のものは **2026-12-15 に MES 側で変えた**（APS は 2026-12-15 の版で生産実績の区間を先に使うようにしてあるので、APS 側の直しは要らない。Spec.md 改訂171）：
+
+- 7.3 の 2：作業指示のフィードの着手日時は「状態履歴の最初の着手」と「生産実績の最初の開始」の早いほう、完了日時は完了したことのある作業指示なら「生産実績の最後の終了」（終了の入った実績が無ければ状態履歴の最後の完了）。以前は状態履歴（操作した時刻）だけから出していたので、未着手の作業指示に実績CSVで後から実績を入れると、着手が null・完了が取り込んだ時刻になっていた。状態履歴は操作の履歴のまま変えない
 
 ## 対象外（このバックログでは作らない）
 

@@ -82,12 +82,16 @@ public class WorkOrderFeedController(MesAppDbContext db) : ControllerBase
         var ids = page.Select(w => w.Id).ToList();
         var totals = (await db.ProductionRecords.AsNoTracking()
                 .Where(r => ids.Contains(r.WorkOrderId))
-                .Select(r => new { r.WorkOrderId, r.GoodQuantity, r.DefectQuantity, r.ScrapQuantity, r.ReworkQuantity })
+                .Select(r => new
+                {
+                    r.WorkOrderId, r.GoodQuantity, r.DefectQuantity, r.ScrapQuantity, r.ReworkQuantity, r.StartedAt, r.EndedAt,
+                })
                 .ToListAsync(ct))
             .GroupBy(r => r.WorkOrderId)
             .ToDictionary(g => g.Key, g => (
                 Good: g.Sum(r => r.GoodQuantity), Defect: g.Sum(r => r.DefectQuantity),
-                Scrap: g.Sum(r => r.ScrapQuantity), Rework: g.Sum(r => r.ReworkQuantity)));
+                Scrap: g.Sum(r => r.ScrapQuantity), Rework: g.Sum(r => r.ReworkQuantity),
+                FirstStartedAt: (DateTimeOffset?)g.Min(r => r.StartedAt), LastEndedAt: g.Max(r => r.EndedAt)));
         var histories = (await db.WorkOrderStatusHistories.AsNoTracking()
                 .Where(h => ids.Contains(h.WorkOrderId))
                 .Select(h => new { h.WorkOrderId, h.ToStatus, h.ChangedAt })
@@ -98,8 +102,15 @@ public class WorkOrderFeedController(MesAppDbContext db) : ControllerBase
         {
             var history = histories[w.Id].ToList();
             var total = totals.GetValueOrDefault(w.Id);
-            var started = history.Where(h => h.ToStatus == WorkOrderStatus.Started).Select(h => (DateTimeOffset?)h.ChangedAt).Min();
-            var completed = history.Where(h => h.ToStatus == WorkOrderStatus.Completed).Select(h => (DateTimeOffset?)h.ChangedAt).Max();
+            // 着手・完了の日時は実際に作業した時刻に寄せる。状態履歴の ChangedAt は「操作した時刻」なので、
+            // 実績を後から記録すると（未着手から一気に完了になり Started が残らない・完了が記録した時刻になる）作業の時刻とずれる。
+            // 着手は「状態履歴の最初の着手」と「生産実績の最初の開始」の早いほう。
+            // 完了は、完了したことのある作業指示なら「生産実績の最後の終了」、終了時刻の入った実績が無ければ状態履歴の最後の完了。
+            // 状態履歴そのものは操作の業務履歴のまま変えない（Spec.md 5.2）
+            var startedByHistory = history.Where(h => h.ToStatus == WorkOrderStatus.Started).Select(h => (DateTimeOffset?)h.ChangedAt).Min();
+            var completedByHistory = history.Where(h => h.ToStatus == WorkOrderStatus.Completed).Select(h => (DateTimeOffset?)h.ChangedAt).Max();
+            var started = new[] { startedByHistory, total.FirstStartedAt }.Where(t => t is not null).Min();
+            var completed = completedByHistory is null ? null : total.LastEndedAt ?? completedByHistory;
             // 位置（ChangeStamp）と同じ値で返す。位置を持つ前から変わっていない行は、作成か最後の状態の変化の時刻
             var updatedAt = w.ChangeStamp > 0
                 ? ChangeFeed.ToTime(w.ChangeStamp)

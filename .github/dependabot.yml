@@ -16,12 +16,14 @@ updates:
     commit-message:
       prefix: "依存更新"
     ignore:
-      # Microsoft.AspNetCore.OpenApi 10.x は Microsoft.OpenApi 3.0 未満に制限している。.NET 11 へ移行するときに外す
-      - dependency-name: Microsoft.OpenApi
+      # .NET 10 のまま運用しているので、Microsoft.* / System.* のメジャー更新（11 系）は単独で取り込まない。
+      # 1つだけ上がると他の 10.0.x と版がずれる（脆弱性対応で直接参照している Pkcs・Bcl.Cryptography も同じ）。
+      # Microsoft.OpenApi も、Microsoft.AspNetCore.OpenApi 10.x が 3.0 未満に制限しているのでここで止まる。
+      # .NET 11 へ移行するときに外す
+      - dependency-name: "Microsoft.*"
         update-types:
           - version-update:semver-major
-      # 他の 10.0.x とそろえる（脆弱性対応で直接参照しているだけ）。.NET 11 へ移行するときに外す
-      - dependency-name: System.Security.Cryptography.Pkcs
+      - dependency-name: "System.*"
         update-types:
           - version-update:semver-major
     groups:
