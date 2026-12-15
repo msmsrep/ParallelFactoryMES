@@ -155,6 +155,8 @@ p{margin:0}
 .more>h3{font-size:clamp(20px,2.2vw,24px)}
 .more .get b{font-size:16px}
 .gets{margin-top:24px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+/* 関連アプリは2つなので2列にする */
+#related .gets{grid-template-columns:repeat(2,minmax(0,1fr))}
 .get{border:1px solid var(--line);border-radius:8px;background:var(--ground);padding:20px 22px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .get h3{font-size:19px}
 .get p{font-size:14px;color:var(--muted);flex:1}
@@ -188,7 +190,7 @@ footer p{max-width:62em}
   .feature,.feature.flip{grid-template-columns:minmax(0,1fr)}
   .feature.flip .copy{order:0}
   .copy{position:static}
-  .start-grid,.gets{grid-template-columns:minmax(0,1fr)}
+  .start-grid,.gets,#related .gets{grid-template-columns:minmax(0,1fr)}
   .pair{grid-template-columns:minmax(0,1fr)}
   .pair .screen:last-child{max-width:320px}
 }

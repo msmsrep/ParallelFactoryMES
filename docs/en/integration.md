@@ -210,6 +210,7 @@ Invoke-RestMethod -Method Post -Headers $headers -ContentType "text/csv" -InFile
 ### Sending dispatches  {#dispatch}
 
 You can send assignments decided in a production scheduler or similar as work order dispatches (equipment and start order). The key's user needs the **Production Manager** (or System Administrator) role.
+[Parallel Factory APS](https://parallel-factory-aps.msmsrep.workers.dev/), a production scheduler in the same series, sends dispatches back through this endpoint.
 
 ```json
 POST /api/integration/v1/work-orders/dispatch?dryRun=true
@@ -235,6 +236,7 @@ POST /api/integration/v1/work-orders/dispatch?dryRun=true
 
 A mechanism that records equipment operation status (running, stopped, setup, failure, idle) automatically from the equipment.
 **The MES does not communicate with PLCs directly.** A gateway (such as Node-RED) reads the PLC status and sends it to the MES integration API when the status changes.
+[Parallel Factory Logger](https://parallel-factory-logger.msmsrep.workers.dev/en/), an app in the same series for Windows and Linux, plays this gateway role (it reads Modbus TCP, Mitsubishi SLMP and others, and holds changes and resends them while it cannot reach the MES).
 The MES sorts the received status changes by time for each piece of equipment and builds them into **intervals in the operation history** (start to end).
 
 ```

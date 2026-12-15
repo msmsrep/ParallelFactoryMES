@@ -3852,6 +3852,18 @@
   <data name="開発のサポート" xml:space="preserve">
     <value>Support development</value>
   </data>
+  <data name="関連アプリ" xml:space="preserve">
+    <value>Related apps</value>
+  </data>
+  <data name="どちらも無償で、このアプリと連携して使えます。" xml:space="preserve">
+    <value>Both are free and work together with this app.</value>
+  </data>
+  <data name="生産スケジューラ。製造指図と工順から設備ごとの日程を組み、確定した計画・差立をこのアプリへ返します。" xml:space="preserve">
+    <value>A production scheduler. It builds a schedule for each piece of equipment from manufacturing orders and routings, and sends the confirmed plan and dispatch back to this app.</value>
+  </data>
+  <data name="設備の信号を読み取り、稼働・停止・段取り・故障を記録して、設備イベントとしてこのアプリへ送ります。" xml:space="preserve">
+    <value>Reads equipment signals, records running, stopped, setup and breakdown states, and sends them to this app as equipment events.</value>
+  </data>
   <data name="開発を続けるための寄付を受け付けています。寄付による機能の追加や制限の解除はなく、すべての機能はこれまでどおり無償で使えます。" xml:space="preserve">
     <value>Donations to keep development going are welcome. Donating does not unlock features or remove limits; every feature remains free to use.</value>
   </data>

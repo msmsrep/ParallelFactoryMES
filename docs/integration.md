@@ -209,6 +209,7 @@ Invoke-RestMethod -Method Post -Headers $headers -ContentType "text/csv" -InFile
 ### 差立を送る  {#dispatch}
 
 生産スケジューラなどで決めた割付を、作業指示の差立（設備と着手順）として送れます。キーの利用者に**生産管理担当者**（またはシステム管理者）のロールが要ります。
+同じシリーズの生産スケジューラ [Parallel Factory APS](https://parallel-factory-aps.msmsrep.workers.dev/) は、この口で差立を返します。
 
 ```json
 POST /api/integration/v1/work-orders/dispatch?dryRun=true
@@ -234,6 +235,7 @@ POST /api/integration/v1/work-orders/dispatch?dryRun=true
 
 設備の稼働状態（稼働・停止・段取り・故障・アイドル）を、設備から自動で記録する仕組みです。
 **MES は PLC と直接は通信しません。** PLC の状態はゲートウェイ（Node-RED など）が読み、状態が変わったときに MES の連携API へ送ります。
+同じシリーズの [Parallel Factory Logger](https://parallel-factory-logger.msmsrep.workers.dev/) は、このゲートウェイの役をする Windows・Linux のアプリです（Modbus TCP・三菱 SLMP などを読み、送れない間は溜めて送り直します）。
 MES は届いた状態の変化を、設備ごとに時刻の順に並べて**稼働履歴の区間**（開始〜終了）に組み立てます。
 
 ```
