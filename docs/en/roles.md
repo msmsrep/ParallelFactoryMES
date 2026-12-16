@@ -19,7 +19,7 @@ next_title: Server deployment and settings
 | Logistics / warehouse | Warehouse and shipping | Receiving, inventory operations, picking and issuing, shipping, stocktaking |
 | Quality control | Quality control (QC) | Ordering, recording, judging and approving inspections; instructing and approving the handling of nonconformances |
 | Quality assurance | Quality assurance (QA) | Shipment judgments and their approval |
-| Equipment maintenance | Maintenance | Managing maintenance plans and procedures, canceling maintenance orders, tool maintenance |
+| Equipment maintenance | Maintenance | Managing maintenance plans and procedures, registering maintenance results, canceling maintenance orders, tool maintenance |
 
 <div class="note">
 <p><strong>A system administrator can perform every operation.</strong> For a small operation, it is enough to start with
@@ -58,7 +58,7 @@ one system administrator and a few users with the roles for their work.</p>
 | Recording equipment operation | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | Creating, changing and canceling maintenance plans | ○ | | | | | | ○ |
 | Creating maintenance orders (spot requests) | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
-| Registering maintenance results | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| Registering maintenance results | ○ | | | | | | ○ |
 | Canceling maintenance orders and managing maintenance procedures | ○ | | | | | | ○ |
 | Recording tool usage | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | Viewing the audit log | ○ | | | | | | |
