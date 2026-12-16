@@ -36,6 +36,29 @@ public class AuthTests
         response.EnsureSuccessStatusCode();
     }
 
+    [Theory]
+    [InlineData("/api/setup/status", HttpStatusCode.OK)]
+    [InlineData("/api/no-such-endpoint", HttpStatusCode.NotFound)]
+    [InlineData("/api/auth/me", HttpStatusCode.Unauthorized)]
+    public async Task 全応答にブラウザ向けのセキュリティヘッダが付き_HSTSは付かない(string path, HttpStatusCode expected)
+    {
+        using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync(path);
+
+        Assert.Equal(expected, response.StatusCode);
+        var csp = Assert.Single(response.Headers.GetValues("Content-Security-Policy"));
+        Assert.Contains("script-src 'self' 'wasm-unsafe-eval'", csp);
+        Assert.Contains("frame-ancestors 'none'", csp);
+        Assert.Equal("nosniff", Assert.Single(response.Headers.GetValues("X-Content-Type-Options")));
+        Assert.Equal("DENY", Assert.Single(response.Headers.GetValues("X-Frame-Options")));
+        Assert.Equal("same-origin", Assert.Single(response.Headers.GetValues("Referrer-Policy")));
+        Assert.Contains("camera=(self)", Assert.Single(response.Headers.GetValues("Permissions-Policy")));
+        // HTTPSの強制は配置側の責務（改訂27）。LAN の HTTP 運用・単独PC配布を壊さない
+        Assert.False(response.Headers.Contains("Strict-Transport-Security"));
+    }
+
     [Fact]
     public async Task ログイン成功でトークンとユーザー情報が返る()
     {

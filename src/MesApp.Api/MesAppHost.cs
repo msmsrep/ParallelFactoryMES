@@ -185,6 +185,9 @@ public static class MesAppHost
         // 元の接続を見られるよう、パイプラインの先頭に置く（Spec.md 7.4）
         app.UseTrustedForwardedHeaders();
 
+        // CSP・クリックジャッキング対策などのブラウザ向けヘッダ（Spec.md 7.4）。エラー応答にも付くよう例外ハンドラより前に置く
+        app.UseSecurityHeaders();
+
         // 想定外の例外のフォールバック（開発環境では先に開発者例外ページが処理する）
         app.UseExceptionHandler();
 

@@ -109,6 +109,8 @@ They are not read when this is not set so that a device connecting directly over
 **Check:** Sign in over HTTPS from a device. If the client IP of the "sign-in" entry in the audit log is the device's IP, you are done.
 If it is still `127.0.0.1`, the setting in step 5 is not taking effect.
 
+The app adds the headers that protect its screens (`Content-Security-Policy`, `X-Frame-Options`, and so on) by itself. You do not need to add them in the reverse proxy. If the proxy also adds them, do not make them looser than the app's (the browser allows only what satisfies both, so the stricter one takes effect).
+
 ## Audit log  {#audit-log}
 
 A record of "who changed what, and when". You can view it from **"Audit Log" in the menu**
