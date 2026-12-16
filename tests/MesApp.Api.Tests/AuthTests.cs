@@ -457,6 +457,100 @@ public class AuthTests
         return page!.Items.Select(a => a.IpAddress).ToList();
     }
 
+    // ---- 連携API の利用者の確認（Spec.md 3.8。APSI-07） ----
+
+    private const string VerifyUser = "/api/integration/v1/users/verify";
+
+    private static async Task<IntegrationUserVerifyResponse> VerifyAsync(HttpClient client, string userName, string password)
+    {
+        var response = await client.PostAsJsonAsync(VerifyUser, new IntegrationUserVerifyRequest(userName, password));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<IntegrationUserVerifyResponse>())!;
+    }
+
+    [Fact]
+    public async Task 利用者の確認は正しいパスワードでロールと表示名を返し_トークンもCookieも出さない()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var (_, key) = await IssueKeyAsync(factory, admin, "aps-link", MesRoles.ProductionManager);
+        using var _ = await TestAuth.CreateUserClientAsync(factory, admin, "planner1", "Passw0rd123", MesRoles.ProductionManager, MesRoles.Operator);
+        using var client = KeyClient(factory, key.PlainKey);
+
+        var response = await client.PostAsJsonAsync(VerifyUser, new IntegrationUserVerifyRequest("PLANNER1", "Passw0rd123"));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.False(response.Headers.Contains("Set-Cookie"));
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("token", body, StringComparison.OrdinalIgnoreCase);
+        var verified = JsonSerializer.Deserialize<IntegrationUserVerifyResponse>(body, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        Assert.Equal(IntegrationUserVerifyResults.Verified, verified.Result);
+        Assert.Equal("planner1", verified.UserName);
+        Assert.Equal("planner1", verified.DisplayName);
+        Assert.Equal([MesRoles.Operator, MesRoles.ProductionManager], verified.Roles);
+
+        // 確かめたことは成功・失敗とも監査ログに残る
+        Assert.Equal(IntegrationUserVerifyResults.Invalid, (await VerifyAsync(client, "planner1", "wrong-password")).Result);
+        var logs = await admin.GetFromJsonAsync<PagedResult<AuditLogResponse>>("/api/audit-logs?category=Auth&pageSize=200");
+        Assert.Contains(logs!.Items, a => a.Action == "IntegrationVerify" && a.UserName == "aps-link" && a.Detail!.Contains("販売管理からの取込"));
+        Assert.Contains(logs.Items, a => a.Action == "IntegrationVerifyFailed");
+    }
+
+    [Fact]
+    public async Task 利用者の確認はいない_無効_パスワード違いを区別せずInvalidにし_ロックアウトと初期パスワードを知らせる()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var (_, key) = await IssueKeyAsync(factory, admin, "aps-link", MesRoles.ProductionManager);
+        using var _ = await TestAuth.CreateUserClientAsync(factory, admin, "retired2", "Passw0rd123", MesRoles.Operator);
+        (await admin.PutAsJsonAsync($"/api/users/{await UserIdAsync(admin, "retired2")}",
+            new UpdateUserRequest("retired2", [MesRoles.Operator], IsActive: false))).EnsureSuccessStatusCode();
+        using var client = KeyClient(factory, key.PlainKey);
+
+        var none = await VerifyAsync(client, "nobody", "Passw0rd123");
+        Assert.Equal(IntegrationUserVerifyResults.Invalid, none.Result);
+        Assert.Null(none.UserName);
+        Assert.Empty(none.Roles);
+        Assert.Equal(IntegrationUserVerifyResults.Invalid, (await VerifyAsync(client, "retired2", "Passw0rd123")).Result);
+
+        // 作ったままの利用者は、パスワードが合ったときだけ初期パスワードのままだと分かる
+        (await admin.PostAsJsonAsync("/api/users", new CreateUserRequest("newcomer", "Passw0rd123", "新人", [MesRoles.Operator]))).EnsureSuccessStatusCode();
+        Assert.Equal(IntegrationUserVerifyResults.Invalid, (await VerifyAsync(client, "newcomer", "wrong-password")).Result);
+        var mustChange = await VerifyAsync(client, "newcomer", "Passw0rd123");
+        Assert.Equal(IntegrationUserVerifyResults.MustChangePassword, mustChange.Result);
+        Assert.Equal("新人", mustChange.DisplayName);
+
+        // 間違いは画面のログインと同じ失敗回数に数え、ロックアウト中は正しいパスワードでも通さない
+        for (var i = 0; i < 5; i++)
+        {
+            await VerifyAsync(client, "newcomer", "wrong-password");
+        }
+        var locked = await VerifyAsync(client, "newcomer", "Passw0rd123");
+        Assert.Equal(IntegrationUserVerifyResults.LockedOut, locked.Result);
+        Assert.Null(locked.UserName);
+        var login = await factory.CreateClient().PostAsJsonAsync("/api/auth/login", new LoginRequest("newcomer", "Passw0rd123"));
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+    }
+
+    [Fact]
+    public async Task 利用者の確認は生産管理者以上のAPIキーでだけ呼べ_ログインのトークンでは呼べない()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var (_, operatorKey) = await IssueKeyAsync(factory, admin, "gateway", MesRoles.Operator);
+        var (_, adminKey) = await IssueKeyAsync(factory, admin, "aps-admin", MesRoles.SystemAdmin);
+        var request = new IntegrationUserVerifyRequest(TestAuth.AdminUser, TestAuth.AdminPassword);
+
+        using var byOperator = KeyClient(factory, operatorKey.PlainKey);
+        Assert.Equal(HttpStatusCode.Forbidden, (await byOperator.PostAsJsonAsync(VerifyUser, request)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await admin.PostAsJsonAsync(VerifyUser, request)).StatusCode);
+        using var none = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await none.PostAsJsonAsync(VerifyUser, request)).StatusCode);
+
+        using var byAdmin = KeyClient(factory, adminKey.PlainKey);
+        Assert.Equal(IntegrationUserVerifyResults.Verified, (await VerifyAsync(byAdmin, TestAuth.AdminUser, TestAuth.AdminPassword)).Result);
+        Assert.Equal(HttpStatusCode.BadRequest, (await byAdmin.PostAsJsonAsync(VerifyUser, new IntegrationUserVerifyRequest(" ", "x"))).StatusCode);
+    }
+
     // ---- 連携API の APIキー（Spec.md 7.4 連携APIの認証。INT-01） ----
 
     private const string WhoAmI = "/api/integration/v1/whoami";
