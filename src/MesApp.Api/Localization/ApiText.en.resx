@@ -2784,6 +2784,9 @@
   <data name="再送できるのは、送信が止まったもの（{0}）だけです。" xml:space="preserve">
     <value>Only stopped deliveries ({0}) can be resent.</value>
   </data>
+  <data name="userName と password を指定してください。" xml:space="preserve">
+    <value>Specify userName and password.</value>
+  </data>
   <data name="items に差立する作業指示を1件以上指定してください。" xml:space="preserve">
     <value>Specify at least one work order to dispatch in items.</value>
   </data>

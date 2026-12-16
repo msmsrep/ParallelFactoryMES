@@ -113,6 +113,7 @@ Postman や Visual Studio などに読み込むと、口の一覧・引数・応
 | `GET /api/integration/v1/work-orders` | 作業指示（差立・状態・良品／不良／廃棄の累計）を変わった順に前回の続きから読む（[下記](#change-feed)） |
 | `POST /api/integration/v1/production-plans/replace` | 生産計画を製造日の範囲ごと置き換える（[下記](#plan-replace)） |
 | `POST /api/integration/v1/work-orders/dispatch` | 作業指示に設備と着手順を差立する（[下記](#dispatch)） |
+| `POST /api/integration/v1/users/verify` | 利用者名とパスワードを確かめる（[下記](#user-verify)） |
 | `POST /api/integration/v1/equipment-events` | 設備の状態の変化を送る（[設備イベントの受信](#equipment-events)） |
 
 ### CSV を取り込む
@@ -224,6 +225,31 @@ POST /api/integration/v1/work-orders/dispatch?dryRun=true
 - 割当作業者は変えません（画面で割り当てた作業者のままです）。
 - 既定では、通った件だけを反映します。`atomic=true` を付けると、1件でも拒否があれば全件を反映しません。`dryRun=true` は判定だけで何も変えません。応答の `applied` で反映したかが分かります。
 - 送り直しに備えて `Idempotency-Key` を付けられます（[上記](#idempotency)と同じです）。
+
+### 利用者を確かめる  {#user-verify}
+
+別のシステムのログイン画面で、MES の利用者名とパスワードを使えるようにするための口です。MES はパスワードを確かめて結果を返すだけで、トークンは出しません。キーの利用者に**生産管理担当者**（またはシステム管理者）のロールが要ります。この口だけは、ログインのトークンでは呼べません（APIキーだけ）。
+同じシリーズの生産スケジューラ [Parallel Factory APS](https://parallel-factory-aps.msmsrep.workers.dev/) は、この口で MES の利用者のログインを受け付けます。
+
+```json
+POST /api/integration/v1/users/verify
+{ "userName": "planner1", "password": "..." }
+
+{ "result": "Verified", "userName": "planner1", "displayName": "計画 太郎", "roles": ["ProductionManager"] }
+```
+
+- `result` は次のどれかです。結果はいつも 200 で返します（401・403 はキーが通らないときだけです）。
+
+  | `result` | 意味 |
+  |---|---|
+  | `Verified` | パスワードが合っています。`userName`（MES に登録した表記）・`displayName`・`roles` が入ります |
+  | `Invalid` | 利用者がいない・無効・パスワードが違う（どれかは返しません） |
+  | `LockedOut` | 間違いが続いてロックアウト中です。正しいパスワードでも通しません |
+  | `MustChangePassword` | パスワードは合っていますが、初期パスワードのままです。MES でパスワードを変えてからにしてもらいます |
+
+- 判定は MES のログインと同じです。間違いはログインの失敗と同じ回数に数え、続くとロックアウトします。
+- 確かめたことは、成功も失敗も監査ログに残ります（キーの利用者と、キーの名前）。
+- パスワードを送るので、MES は HTTPS で公開してください（同じ機械の中で呼ぶときを除きます）。
 
 ### 版を上げても連携が動き続けるための約束
 

@@ -113,6 +113,7 @@ Load it into Postman, Visual Studio or similar tools to see the endpoints, param
 | `GET /api/integration/v1/work-orders` | Read work orders (dispatch, status, running totals of good, defective and scrapped quantities) in the order they changed, from where you left off ([below](#change-feed)) |
 | `POST /api/integration/v1/production-plans/replace` | Replace production plans for a range of business dates ([below](#plan-replace)) |
 | `POST /api/integration/v1/work-orders/dispatch` | Dispatch work orders to equipment with a start order ([below](#dispatch)) |
+| `POST /api/integration/v1/users/verify` | Check a user name and password ([below](#user-verify)) |
 | `POST /api/integration/v1/equipment-events` | Send equipment status changes ([Receiving equipment events](#equipment-events)) |
 
 ### Importing CSV
@@ -225,6 +226,31 @@ POST /api/integration/v1/work-orders/dispatch?dryRun=true
 - The assigned worker is not changed (it stays as assigned on the screen).
 - By default, only the entries that pass are applied. With `atomic=true`, nothing is applied if any entry is rejected. `dryRun=true` only checks and changes nothing. `applied` in the response tells you whether the dispatch was applied.
 - You can add `Idempotency-Key` in case you send it again (the same as [above](#idempotency)).
+
+### Verifying users  {#user-verify}
+
+This endpoint lets another system accept MES user names and passwords on its own sign-in screen. The MES only checks the password and returns the result; it issues no tokens. The key's user needs the **Production Manager** (or System Administrator) role. Unlike the other endpoints, it cannot be called with a sign-in token (API keys only).
+[Parallel Factory APS](https://parallel-factory-aps.msmsrep.workers.dev/), a production scheduler in the same series, uses this endpoint to let MES users sign in.
+
+```json
+POST /api/integration/v1/users/verify
+{ "userName": "planner1", "password": "..." }
+
+{ "result": "Verified", "userName": "planner1", "displayName": "Taro Keikaku", "roles": ["ProductionManager"] }
+```
+
+- `result` is one of the following. The result is always returned with 200 (401 and 403 mean only that the key itself was not accepted).
+
+  | `result` | Meaning |
+  |---|---|
+  | `Verified` | The password is correct. `userName` (as registered in the MES), `displayName` and `roles` are filled in |
+  | `Invalid` | The user does not exist, is inactive, or the password is wrong (which one is not returned) |
+  | `LockedOut` | The account is locked out after repeated failures. Even a correct password is not accepted |
+  | `MustChangePassword` | The password is correct, but it is still the initial password. Ask the user to change it in the MES first |
+
+- The check is the same as signing in to the MES. Wrong passwords count as failed sign-ins, and repeated failures lock the account out.
+- Each check, successful or not, is recorded in the audit log (with the key's user and the key's name).
+- Because passwords are sent, publish the MES over HTTPS (unless it is called from the same machine).
 
 ### Promises that keep integrations working after upgrades
 
