@@ -148,11 +148,13 @@ Edit `appsettings.json` or override the values with environment variables.
 | DB provider | `Database__Provider` | `Sqlite` (`PostgreSql` / `SqlServer` are also possible) |
 | Data folder (DB and signing key) | `MESAPP_DATA_DIR` | `%LOCALAPPDATA%\ParallelFactoryMES` (`~/.local/share/ParallelFactoryMES` on Linux, `/data` on Docker) |
 | Business date boundary hour | `BusinessDay__BoundaryHour` | `6` (6:00 a.m.) |
+| Code type printed on reports | `Printing__CodeType` | `Code128` (`QrCode` / `Both` / `Code39` are also possible. See [Barcodes and QR codes on reports](reports.html)) |
 | Audit log retention period (years) | `Audit__RetentionYears` | `5` |
 | Access token lifetime (minutes) | `Jwt__AccessTokenLifetimeMinutes` | `60` |
 | Refresh token lifetime (hours) | `Jwt__RefreshTokenLifetimeHours` | `12` |
 | JWT signing key file | `Jwt__SigningKeyFile` | `jwt-signing.key` (created automatically if it does not exist) |
-| Automatic creation of the initial administrator | `MesAdmin__UserName` / `MesAdmin__Password` / `MesAdmin__DisplayName` | Not set || IPs of trusted reverse proxies | `ReverseProxy__KnownProxies__0` (`__1`, `__2` … for more) | Not set (forwarded headers are not read) |
+| Automatic creation of the initial administrator | `MesAdmin__UserName` / `MesAdmin__Password` / `MesAdmin__DisplayName` | Not set |
+| IPs of trusted reverse proxies | `ReverseProxy__KnownProxies__0` (`__1`, `__2` … for more) | Not set (forwarded headers are not read) |
 | Networks of trusted reverse proxies | `ReverseProxy__KnownNetworks__0` (CIDR, for example `192.168.10.0/24`) | Not set |
 | Folder integration: integration folder | `FolderLink__Root` | Not set (no integration) |
 | Folder integration: importing user | `FolderLink__UserName` | Not set |

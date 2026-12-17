@@ -103,8 +103,7 @@ else
 
         @if (_order.TargetLotNumber is not null)
         {
-            <div class="barcode">@((MarkupString)Code39.ToSvg(_order.TargetLotNumber))</div>
-            <div class="barcode-text">@_order.TargetLotNumber</div>
+            <PrintCode Value="@_order.TargetLotNumber" />
         }
     </div>
 }

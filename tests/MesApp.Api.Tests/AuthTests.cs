@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
@@ -1321,5 +1321,32 @@ public class AuthTests
         Assert.Contains("OnHold", toStatus.GetProperty("enum").EnumerateArray().Select(v => v.GetString()));
         // null になり得る項目は型に null を含む
         Assert.Contains("null", data.GetProperty("reason").GetProperty("type").EnumerateArray().Select(v => v.GetString()));
+    }
+
+    [Fact]
+    public async Task 帳票の印字設定は既定でCode128()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+
+        var body = await admin.GetFromJsonAsync<PrintSettingsResponse>("/api/print-settings");
+
+        Assert.Equal(PrintCodeTypes.Code128, body!.CodeType);
+    }
+
+    [Theory]
+    [InlineData("qrcode", PrintCodeTypes.QrCode)]
+    [InlineData("Both", PrintCodeTypes.Both)]
+    [InlineData("Code39", PrintCodeTypes.Code39)]
+    [InlineData("EAN13", PrintCodeTypes.Code128)]
+    public async Task 帳票の印字設定は設定値に従い知らない値なら既定へ落ちる(string configured, string expected)
+    {
+        using var factory = new ApiFactory(
+            new Dictionary<string, string> { ["Printing:CodeType"] = configured });
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+
+        var body = await admin.GetFromJsonAsync<PrintSettingsResponse>("/api/print-settings");
+
+        Assert.Equal(expected, body!.CodeType);
     }
 }

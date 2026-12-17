@@ -33,7 +33,7 @@ On registration, a received lot is created and shown in the "Received lots" list
 
 ### Printing lot tags
 
-With the **Lot tag** button in the list, you can print a lot tag with a barcode (Code39) of the lot number.
+With the **Lot tag** button in the list, you can print a lot tag with a barcode (or QR code) of the lot number.
 
 ### Canceling a receipt
 

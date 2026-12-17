@@ -17,7 +17,7 @@ Print or save as PDF with the print button at the top of the page or with the br
 | Report | Where to print it from | Contents |
 |---|---|---|
 | Work instruction | **Instruction** in the Work Orders list or the manufacturing order details | Work order number, order number, product, process, planned quantity, assignee, equipment, and the components used in this process (the order's planned materials) |
-| Lot tag (label) | **Lot tag** on Receiving, Inventory or Traceability | Product, quantity, production / receiving date, expiry date, status, grade, and a **barcode of the lot number** |
+| Lot tag (label) | **Lot tag** on Receiving, Inventory or Traceability | Product, quantity, production / receiving date, expiry date, status, grade, and a **barcode (or QR code) of the lot number** |
 | Inspection certificate | **Inspection certificate** in the inspection details | Specification limits, measured values and judgment for each inspection item |
 | Shipping slip | **Shipping slip** in Shipping | Destination, planned date and lines |
 | Shipment judgment | **Judgment doc** in Shipment Judgments | Judgment result, judged by and judgment date |
@@ -31,9 +31,24 @@ Print or save as PDF with the print button at the top of the page or with the br
 
 ## Working with barcodes and QR codes
 
-### Barcodes on lot tags
+### Barcodes and QR codes on reports
 
-The lot number is printed on the lot tag as a **Code39** barcode.
+A code for scanning is printed on the reports: the lot number on lot tags, the work order number on work instructions, the shipping number on shipping slips, and the target lot number on inspection certificates and shipment judgments.
+Choose one code type for the factory (`Printing__CodeType` in [Settings](operations.html#settings)).
+
+| Value | Printed code | Suitable for |
+|---|---|---|
+| `Code128` (default) | Barcode (Code128) | Readable by both USB barcode readers and cameras. Dates and serial numbers are encoded compactly |
+| `QrCode` | QR code | Sites that scan with readers or cameras that support 2D codes. Fits in about 1.5 cm square |
+| `Both` | Both a barcode and a QR code | Sites that use both 1D-only readers and 2D readers |
+| `Code39` | Barcode (Code39) | Sites with old readers that cannot read Code128 (the default in earlier versions; lowercase letters are printed in uppercase) |
+
+Every code contains only the number, so scanning works the same way whichever type you choose.
+
+<div class="note">
+<p><strong>1D-only barcode readers (laser or CCD) cannot read QR codes.</strong> Before you choose <code>QrCode</code>, check that the readers on site support 2D codes.</p>
+</div>
+
 If you print lot tags when receiving and when production is completed and attach them to the goods, later work can be done by scanning.
 
 ### Where scanning can be used

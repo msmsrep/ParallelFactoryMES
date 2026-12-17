@@ -2,7 +2,7 @@
 @attribute [Authorize]
 @inject HttpClient Http
 
-@* 現品票・ラベル（D-10-10-03、D-50-30-06）。Code39バーコードでスキャン運用に対応 *@
+@* 現品票・ラベル（D-10-10-03、D-50-30-06）。バーコード・QRコード（種類は設定 Printing:CodeType）でスキャン運用に対応 *@
 <PageTitle>@L["現品票 - Parallel Factory MES"]</PageTitle>
 
 @if (_lot is null)
@@ -27,8 +27,7 @@ else
             </tbody>
         </table>
 
-        <div class="barcode">@((MarkupString)Code39.ToSvg(_lot.LotNumber))</div>
-        <div class="barcode-text">@_lot.LotNumber</div>
+        <PrintCode Value="@_lot.LotNumber" />
     </div>
 }
 
