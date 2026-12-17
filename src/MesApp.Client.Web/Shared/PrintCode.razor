@@ -1,0 +1,36 @@
+@inject HttpClient Http
+
+@* 帳票に印字する読み取り用のコード（Spec.md 3.8 帳票・ラベル発行基盤）。
+   種類はサーバーの設定（Printing:CodeType）に従う。中身はどの種類でも番号の文字列だけ（読み取り側は種類を問わない） *@
+@if (_codeType is { } codeType)
+{
+    @if (codeType is PrintCodeTypes.Code128 or PrintCodeTypes.Both)
+    {
+        <div class="barcode">@((MarkupString)Code128.ToSvg(Value))</div>
+    }
+    @if (codeType is PrintCodeTypes.QrCode or PrintCodeTypes.Both)
+    {
+        <div class="barcode">@((MarkupString)QrCodeSvg.ToSvg(Value))</div>
+    }
+    @if (codeType is PrintCodeTypes.Code39)
+    {
+        <div class="barcode">@((MarkupString)Code39.ToSvg(Value))</div>
+    }
+}
+<div class="barcode-text">@Value</div>
+
+@code {
+    /// <summary>コードにする番号（ロット番号・作業指示番号・出荷番号など）</summary>
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+
+    private string? _codeType;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var settings = await Http.GetFromJsonAsync<PrintSettingsResponse>("api/print-settings");
+        // 知らない種類（サーバーだけ新しい場合など）は既定の Code128 で描く
+        _codeType = settings is not null && PrintCodeTypes.All.Contains(settings.CodeType)
+            ? settings.CodeType
+            : PrintCodeTypes.Code128;
+    }
+}

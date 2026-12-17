@@ -84,8 +84,7 @@ else
 
         @if (_judgment.LotNumber is not null)
         {
-            <div class="barcode">@((MarkupString)Code39.ToSvg(_judgment.LotNumber))</div>
-            <div class="barcode-text">@_judgment.LotNumber</div>
+            <PrintCode Value="@_judgment.LotNumber" />
         }
     </div>
 }

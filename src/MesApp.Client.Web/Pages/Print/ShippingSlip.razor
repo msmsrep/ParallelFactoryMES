@@ -50,8 +50,7 @@ else
             <tbody><tr><td>　</td><td>　</td></tr></tbody>
         </table>
 
-        <div class="barcode">@((MarkupString)Code39.ToSvg(_order.ShippingNo))</div>
-        <div class="barcode-text">@_order.ShippingNo</div>
+        <PrintCode Value="@_order.ShippingNo" />
     </div>
 }
 

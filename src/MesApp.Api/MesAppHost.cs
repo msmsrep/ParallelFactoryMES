@@ -91,6 +91,7 @@ public static class MesAppHost
         builder.Services.AddScoped<JwtTokenService>();
         builder.Services.AddScoped<RefreshTokenService>();
         builder.Services.AddSingleton<IBusinessDateService, BusinessDateService>();
+        builder.Services.AddSingleton<PrintSettingsService>();
         builder.Services.AddScoped<NumberingService>();
         builder.Services.AddScoped<InventoryService>();
         builder.Services.AddScoped<LotStatusService>();
