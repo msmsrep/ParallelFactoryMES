@@ -305,9 +305,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 .label-sheet .barcode-text { text-align: center; font-family: monospace; letter-spacing: 1px; }
 
 /* スマホ幅：サイドバーは上部の帯にしてメニューを開閉し、広い表は表そのものを横スクロールさせる
-   （表はカードの外にも置かれるので、表を block にして自分でスクロールさせる。狭い表は幅いっぱいに広がらない） */
+   （表はカードの外にも置かれるので、表を block にして自分でスクロールさせる。狭い表は幅いっぱいに広がらない）。
+   印刷には効かせない（A4 縦の印字幅は約 720px で 768px を下回り、帳票の表が縮んで現品票のバーコードと位置がずれる） */
 .nav-toggle { display: none; }
-@media (max-width: 768px) {
+@media screen and (max-width: 768px) {
     .app-layout { flex-direction: column; }
     .sidebar { width: auto; border-right: none; border-bottom: 1px solid var(--border); position: static; height: auto; overflow-y: visible; }
     .app-layout.nav-collapsed .sidebar { display: flex; }
@@ -321,6 +322,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
     .content { padding: 12px; }
     .card { padding: 12px; }
     .table { display: block; overflow-x: auto; }
+    /* 現品票は枠が 320px 固定でスマホにも収まるので、表を縮めずバーコードと幅をそろえる */
+    .label-sheet .table { display: table; }
     .form-grid { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
     .login-box { width: auto; max-width: 360px; margin: 0 16px; padding: 20px; }
 }
