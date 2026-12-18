@@ -18,6 +18,12 @@
   <data name="ログアウト" xml:space="preserve">
     <value>Log out</value>
   </data>
+  <data name="メニューを開く" xml:space="preserve">
+    <value>Show menu</value>
+  </data>
+  <data name="メニューを閉じる" xml:space="preserve">
+    <value>Hide menu</value>
+  </data>
   <data name="メニュー" xml:space="preserve">
     <value>Menu</value>
   </data>

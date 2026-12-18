@@ -3,7 +3,7 @@
 @inject TokenStore Tokens
 @inject NavigationManager Navigation
 
-<div class="app-layout">
+<div class="app-layout @(_navCollapsed ? "nav-collapsed" : null)">
     @* スマホ幅ではサイドバーを上部に置き、メニューをボタンで開閉する（app.css の @media） *@
     <aside class="sidebar @(_navOpen ? "open" : null)">
         <div class="brand">
@@ -31,6 +31,9 @@
     </aside>
     <div class="main-area">
         <header class="topbar">
+            @* PC幅でサイドバーを閉じて本文を広く使う（スマホ幅ではサイドバー側の「メニュー」ボタンで開閉する） *@
+            <button class="btn btn-secondary btn-sm sidebar-toggle" aria-expanded="@(_navCollapsed ? "false" : "true")"
+                    @onclick="() => _navCollapsed = !_navCollapsed">@(_navCollapsed ? L["メニューを開く"] : L["メニューを閉じる"])</button>
             <CultureSelector />
             <AuthorizeView>
                 <Authorized>
@@ -65,6 +68,9 @@
 
     /// <summary>スマホ幅でメニューを開いているか（画面を移ったら閉じる）</summary>
     private bool _navOpen;
+
+    /// <summary>PC幅でサイドバーを閉じているか（画面を移っても保つ）</summary>
+    private bool _navCollapsed;
 
     /// <summary>エラー表示から復帰する（同じ画面を組み立て直す）</summary>
     private Task RetryAsync()
