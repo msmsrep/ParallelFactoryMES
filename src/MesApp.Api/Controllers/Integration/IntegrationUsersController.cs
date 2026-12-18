@@ -20,7 +20,8 @@ namespace MesApp.Api.Controllers.Integration;
 /// <para>
 /// APIキーでだけ呼べる（画面のログインの JWT は通さない。パスワードを試す口を画面の利用者に開かない）。
 /// キーの利用者に生産管理者かシステム管理者のロールが要る。判定の結果は 200 で返し、401・403 はキーが通らないときだけにする。
-/// 「利用者がいない・無効・パスワードが違う」は <c>Invalid</c> にまとめ、どれかは返さない（利用者名を当てられないように）
+/// 「利用者がいない・無効・パスワードが違う」は <c>Invalid</c> にまとめ、どれかは返さない（利用者名を当てられないように）。
+/// ロックアウト中も、パスワードが違えば <c>Invalid</c> にする（<c>LockedOut</c> はパスワードが合ったときだけ）
 /// </para>
 /// </summary>
 [ApiController]
@@ -62,7 +63,12 @@ public class IntegrationUsersController(
         string result;
         if (signIn.IsLockedOut)
         {
-            result = IntegrationUserVerifyResults.LockedOut;
+            // ロックアウト中は Identity がパスワードを照合しないので、ここで照合して合ったときだけ LockedOut を返す。
+            // 間違いにも LockedOut を返すと、5回間違えた後の応答（と照合を省いた応答時間）で利用者の有無が分かる。
+            // この照合は失敗回数に数えない（ロックアウト中の間違いを数えないのは画面のログインと同じ）
+            result = await userManager.CheckPasswordAsync(user, request.Password)
+                ? IntegrationUserVerifyResults.LockedOut
+                : IntegrationUserVerifyResults.Invalid;
         }
         else if (!signIn.Succeeded)
         {

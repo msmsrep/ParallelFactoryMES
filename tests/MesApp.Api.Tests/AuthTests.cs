@@ -527,6 +527,10 @@ public class AuthTests
         var locked = await VerifyAsync(client, "newcomer", "Passw0rd123");
         Assert.Equal(IntegrationUserVerifyResults.LockedOut, locked.Result);
         Assert.Null(locked.UserName);
+        // ロックアウト中でもパスワードが違えば Invalid（いない利用者と同じ応答にして、有無を当てさせない）
+        Assert.Equal(IntegrationUserVerifyResults.Invalid, (await VerifyAsync(client, "newcomer", "wrong-password")).Result);
+        Assert.Equal(IntegrationUserVerifyResults.Invalid, (await VerifyAsync(client, "nobody", "wrong-password")).Result);
+        Assert.Equal(IntegrationUserVerifyResults.LockedOut, (await VerifyAsync(client, "newcomer", "Passw0rd123")).Result);
         var login = await factory.CreateClient().PostAsJsonAsync("/api/auth/login", new LoginRequest("newcomer", "Passw0rd123"));
         Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
     }
