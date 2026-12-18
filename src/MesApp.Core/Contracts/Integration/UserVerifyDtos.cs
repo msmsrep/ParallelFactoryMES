@@ -24,7 +24,7 @@ public static class IntegrationUserVerifyResults
     /// <summary>利用者がいない・無効・パスワードが違う（どれかは返さない）</summary>
     public const string Invalid = "Invalid";
 
-    /// <summary>ロックアウト中（パスワードの合否によらない）</summary>
+    /// <summary>パスワードは合ったが、ロックアウト中（パスワードが違えば Invalid。利用者の有無を当てられないように）</summary>
     public const string LockedOut = "LockedOut";
 
     /// <summary>パスワードは合ったが、初期パスワードのまま（MES で変えるまでログインさせない）</summary>

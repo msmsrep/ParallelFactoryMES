@@ -245,7 +245,7 @@ POST /api/integration/v1/users/verify
   |---|---|
   | `Verified` | The password is correct. `userName` (as registered in the MES), `displayName` and `roles` are filled in |
   | `Invalid` | The user does not exist, is inactive, or the password is wrong (which one is not returned) |
-  | `LockedOut` | The account is locked out after repeated failures. Even a correct password is not accepted |
+  | `LockedOut` | The password is correct, but the account is locked out after repeated failures (ask the user to wait a while). While locked out, a wrong password still returns `Invalid` |
   | `MustChangePassword` | The password is correct, but it is still the initial password. Ask the user to change it in the MES first |
 
 - The check is the same as signing in to the MES. Wrong passwords count as failed sign-ins, and repeated failures lock the account out.
