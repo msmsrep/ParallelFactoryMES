@@ -252,6 +252,9 @@
   <data name="指図取消" xml:space="preserve">
     <value>Order canceled</value>
   </data>
+  <data name="自動承認" xml:space="preserve">
+    <value>Auto-approved</value>
+  </data>
   <data name="指示" xml:space="preserve">
     <value>Instructed</value>
   </data>

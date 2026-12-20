@@ -84,6 +84,115 @@ public class ExecutionTests
         Assert.All(detail.WorkOrders, w => Assert.Equal(WorkOrderStatus.Approved, w.Status));
     }
 
+    // ---- 全工程の完了による自動承認（B-40-10-10。設定 Execution:AutoApproveWorkOrders） ----
+
+    private static ApiFactory AutoApproveFactory(Dictionary<string, string>? extra = null)
+    {
+        var settings = new Dictionary<string, string> { [Services.WorkOrderApprovalSettings.AutoApproveKey] = "true" };
+        foreach (var (key, value) in extra ?? [])
+        {
+            settings[key] = value;
+        }
+        return new ApiFactory(settings);
+    }
+
+    [Fact]
+    public async Task 自動承認を有効にすると全工程の完了で作業指示をまとめて承認し指図を完了にする()
+    {
+        using var factory = AutoApproveFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        var order = await Phase3TestData.CreateReleasedOrderAsync(admin, ctx.ProductId, 10m);
+        var (firstWo, finalWo) = (order.WorkOrders[0], order.WorkOrders[1]);
+        async Task<ManufacturingOrderDetailResponse> DetailAsync() =>
+            (await admin.GetFromJsonAsync<ManufacturingOrderDetailResponse>($"/api/manufacturing-orders/{order.Order.Id}"))!;
+
+        // ほかの工程が残っているうちは承認しない
+        (await admin.PostAsJsonAsync($"/api/work-orders/{firstWo.Id}/production-records",
+            new ProductionRecordRequest(10m, 0m, DateTimeOffset.Now.AddHours(-1), DateTimeOffset.Now, null, false))).EnsureSuccessStatusCode();
+        var partial = await DetailAsync();
+        Assert.Equal(WorkOrderStatus.Completed, partial.WorkOrders[0].Status);
+        Assert.NotEqual(ManufacturingOrderStatus.Completed, partial.Order.Status);
+
+        // 最後の工程の実績で、完了の作業指示をまとめて承認して指図を完了にする
+        (await admin.PostAsJsonAsync($"/api/work-orders/{finalWo.Id}/production-records",
+            new ProductionRecordRequest(10m, 0m, DateTimeOffset.Now.AddHours(-1), DateTimeOffset.Now,
+                ctx.ProductLocationId, false))).EnsureSuccessStatusCode();
+        var detail = await DetailAsync();
+        Assert.Equal(ManufacturingOrderStatus.Completed, detail.Order.Status);
+        Assert.All(detail.WorkOrders, w => Assert.Equal(WorkOrderStatus.Approved, w.Status));
+
+        // 状態履歴の契機で手の承認と区別でき、監査ログに auto が残る
+        var history = (await admin.GetFromJsonAsync<List<WorkOrderStatusHistoryEntry>>(
+            $"/api/work-orders/{firstWo.Id}/status-history"))!;
+        Assert.Equal(WorkOrderStatusChangeSource.AutoApproval, history[^1].Source);
+        Assert.Equal(WorkOrderStatus.Approved, history[^1].ToStatus);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<MesAppDbContext>();
+        var records = await db.ProductionRecords.Where(r => r.WorkOrder!.ManufacturingOrderId == order.Order.Id).ToListAsync();
+        Assert.Equal(2, records.Count);
+        Assert.All(records, r => Assert.NotNull(r.ApprovedAt));
+        var logs = await db.AuditLogs.Where(l => l.Action == "ApproveWorkOrder").ToListAsync();
+        Assert.Equal(2, logs.Count);
+        Assert.All(logs, l => Assert.Contains("\"auto\":true", l.Detail));
+
+        // 承認済みには追記できない（二重に承認しない）
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync($"/api/work-orders/{finalWo.Id}/production-records",
+            new ProductionRecordRequest(1m, 0m, DateTimeOffset.Now, null, ctx.ProductLocationId, false))).StatusCode);
+    }
+
+    [Fact]
+    public async Task 自動承認は取消の作業指示を除いて判定し取消はそのまま残す()
+    {
+        using var factory = AutoApproveFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        var order = await Phase3TestData.CreateReleasedOrderAsync(admin, ctx.ProductId, 10m);
+        using (var scope = factory.Services.CreateScope())
+        {
+            // 作業指示だけを取り消す口は無いので、取消の状態を直接作る
+            var db = scope.ServiceProvider.GetRequiredService<MesAppDbContext>();
+            var first = await db.WorkOrders.SingleAsync(w => w.Id == order.WorkOrders[0].Id);
+            first.Status = WorkOrderStatus.Canceled;
+            await db.SaveChangesAsync();
+        }
+
+        (await admin.PostAsJsonAsync($"/api/work-orders/{order.WorkOrders[1].Id}/production-records",
+            new ProductionRecordRequest(10m, 0m, DateTimeOffset.Now.AddHours(-1), DateTimeOffset.Now,
+                ctx.ProductLocationId, false))).EnsureSuccessStatusCode();
+
+        var detail = (await admin.GetFromJsonAsync<ManufacturingOrderDetailResponse>($"/api/manufacturing-orders/{order.Order.Id}"))!;
+        Assert.Equal(ManufacturingOrderStatus.Completed, detail.Order.Status);
+        Assert.Equal([WorkOrderStatus.Canceled, WorkOrderStatus.Approved], detail.WorkOrders.Select(w => w.Status));
+    }
+
+    [Fact]
+    public async Task 自動承認は実績CSVの取込でも同じように働く()
+    {
+        using var factory = AutoApproveFactory(new() { ["BusinessDay:TimeZone"] = "Asia/Tokyo" });
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        await Phase3TestData.SetupAsync(admin);
+        async Task ImportAsync(string path, string csv)
+        {
+            var result = await Phase3TestData.ImportCsvAsync(admin, path, csv);
+            Assert.True(result.Succeeded, $"{path}: " + string.Join(" / ", result.Errors.Select(e => $"{e.Line}行目 {e.Message}")));
+        }
+        await ImportAsync("actuals/csv/manufacturing-orders",
+            "OrderNo,ProductCode,Quantity,Approve,Expand\nORD-1,FG-01,10,true,true\n");
+
+        await ImportAsync("actuals/csv/production-records",
+            "OrderNo,Sequence,GoodQuantity,DefectQuantity,StartedAt,EndedAt,OutputLocationCode\n" +
+            "ORD-1,1,10,0,2026-09-17 08:30,2026-09-17 09:30,\n" +
+            "ORD-1,2,10,0,2026-09-17 10:00,,LOC-P\n");
+
+        var orders = await admin.GetFromJsonAsync<MesApp.Core.Contracts.Common.PagedResult<ManufacturingOrderResponse>>(
+            "/api/manufacturing-orders");
+        var detail = (await admin.GetFromJsonAsync<ManufacturingOrderDetailResponse>(
+            $"/api/manufacturing-orders/{orders!.Items.Single().Id}"))!;
+        Assert.Equal(ManufacturingOrderStatus.Completed, detail.Order.Status);
+        Assert.All(detail.WorkOrders, w => Assert.Equal(WorkOrderStatus.Approved, w.Status));
+    }
+
     // ---- Webhook の発行（Spec.md 3.8 Webhook。docs-dev/WebhookTasks.md WHK-03） ----
 
     [Fact]

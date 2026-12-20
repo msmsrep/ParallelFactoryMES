@@ -94,6 +94,7 @@ public static class EnumLabels
         [WorkOrderStatusChangeSource.ProductionRecord] = "実績入力",
         [WorkOrderStatusChangeSource.Approval] = "承認",
         [WorkOrderStatusChangeSource.OrderCancel] = "指図取消",
+        [WorkOrderStatusChangeSource.AutoApproval] = "自動承認",
         [LotRelationType.Split] = "分割",
         [LotRelationType.Merge] = "統合",
         [LotRelationType.Transfer] = "振替",

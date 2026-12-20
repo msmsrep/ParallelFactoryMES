@@ -55,6 +55,7 @@ public sealed class WorkOrderExecutionService(
     ManufacturingOrderService orders,
     IBusinessDateService businessDate,
     WebhookPublisher webhooks,
+    WorkOrderApprovalSettings approvalSettings,
     IAuditLogger auditLogger)
 {
     /// <summary>
@@ -129,6 +130,47 @@ public sealed class WorkOrderExecutionService(
         await auditLogger.LogAsync("Execution", "ApproveWorkOrder", nameof(WorkOrder), workOrderId.ToString(),
             detail: $"workOrderNo={workOrder.WorkOrderNo}, orderCompleted={allDone}", ct: ct);
         return Outcome<WorkOrder>.Ok(workOrder);
+    }
+
+    /// <summary>
+    /// 全工程の完了による自動の製造完了承認（B-40-10-10。設定 <see cref="WorkOrderApprovalSettings.AutoApprove"/>）。
+    /// 実績を記録した作業指示のほかが取消を除いてすべて完了（または承認済み）なら、完了の作業指示をまとめて承認し、
+    /// 指図の完了判定まで行う。実績の記録と同じ保存で反映するので、ここでは保存しない。
+    /// 承認者は実績を記録した利用者で、状態履歴の契機は <see cref="WorkOrderStatusChangeSource.AutoApproval"/>（手の承認と区別する）。
+    /// 承認しなかったときは null を返す
+    /// </summary>
+    private async Task<(List<WorkOrder> WorkOrders, bool OrderCompleted)?> AutoApproveIfAllCompletedAsync(
+        WorkOrder recorded, ProductionRecord newRecord, string? userId, CancellationToken ct)
+    {
+        var order = recorded.ManufacturingOrder!;
+        // 記録した作業指示の「完了」は未保存なので、追跡中の値で揃えて判定する
+        var others = await db.WorkOrders
+            .Where(w => w.ManufacturingOrderId == order.Id && w.Id != recorded.Id)
+            .ToListAsync(ct);
+        if (others.Any(w => w.Status is not (WorkOrderStatus.Completed or WorkOrderStatus.Approved or WorkOrderStatus.Canceled)))
+        {
+            return null;
+        }
+
+        var targets = others.Where(w => w.Status == WorkOrderStatus.Completed).Append(recorded).ToList();
+        var targetIds = targets.Select(w => w.Id).ToList();
+        var now = DateTimeOffset.UtcNow;
+        foreach (var w in targets)
+        {
+            await workOrderStatus.ChangeStatusAsync(w, WorkOrderStatus.Approved,
+                WorkOrderStatusChangeSource.AutoApproval, userId, ct: ct);
+        }
+        // 手の承認（ApproveAsync）は一括更新で済ませるが、ここは今回の実績が未保存なので追跡中の行で揃える
+        var records = await db.ProductionRecords
+            .Where(r => targetIds.Contains(r.WorkOrderId) && r.ApprovedAt == null)
+            .ToListAsync(ct);
+        foreach (var r in records.Append(newRecord))
+        {
+            r.ApprovedByUserId = userId;
+            r.ApprovedAt = now;
+        }
+        var orderCompleted = await orders.CompleteIfAllWorkOrdersDoneAsync(order, targetIds, now, ct);
+        return (targets, orderCompleted);
     }
 
     /// <summary>段取り実績（B-20-50 前段取り／B-40-40 後段取り）</summary>
@@ -472,6 +514,9 @@ public sealed class WorkOrderExecutionService(
                     record.DefectQuantity, record.ScrapQuantity, record.ReworkQuantity, record.StartedAt, record.EndedAt,
                     outputLot?.LotNumber));
         }, ct);
+        var autoApproval = approvalSettings.AutoApprove
+            ? await AutoApproveIfAllCompletedAsync(workOrder, record, userId, ct)
+            : null;
         await db.SaveChangesAsync(ct);
         await auditLogger.LogAsync("Execution", "ProductionRecord", nameof(WorkOrder), workOrderId.ToString(),
             detail: new
@@ -482,6 +527,14 @@ public sealed class WorkOrderExecutionService(
                 rework = request.ReworkQuantity,
                 backflush = request.Backflush,
             }, ct: ct);
+        if (autoApproval is { } approved)
+        {
+            foreach (var w in approved.WorkOrders)
+            {
+                await auditLogger.LogAsync("Execution", "ApproveWorkOrder", nameof(WorkOrder), w.Id.ToString(),
+                    detail: new { workOrderNo = w.WorkOrderNo, orderCompleted = approved.OrderCompleted, auto = true }, ct: ct);
+            }
+        }
         return Outcome<ProductionRecordResult>.Ok(new ProductionRecordResult(record, workOrder, outputLot, shift));
     }
 

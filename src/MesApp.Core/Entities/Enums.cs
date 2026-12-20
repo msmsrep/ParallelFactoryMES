@@ -232,6 +232,8 @@ public enum WorkOrderStatusChangeSource
     Approval,
     /// <summary>指図取消への連動（A-20）</summary>
     OrderCancel,
+    /// <summary>全工程の完了による自動の製造完了承認（B-40-10-10。設定 Execution:AutoApproveWorkOrders）</summary>
+    AutoApproval,
 }
 
 /// <summary>ロット系譜の関係区分（Spec.md 5.3 LotGenealogy。D-10-30-05〜07）</summary>

@@ -28,7 +28,7 @@ next_title: Troubleshooting
 | Not dispatched | Just released to processes | Dispatch, start |
 | Dispatched | A worker and equipment have been assigned | Start |
 | Started | The start of work has been recorded | Register results |
-| Completed | Results have been registered | Approve production completion |
+| Completed | Results have been registered | Approve production completion (automatic when all processes are completed, with the [auto-approval](execution.html#auto-approval) setting) |
 | Approved | Approved and finalized | — |
 | Canceled | Follows the cancellation of the order | — |
 
