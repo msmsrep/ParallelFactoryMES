@@ -53,6 +53,7 @@ Changing the settings requires a restart. On startup, `inbox`, `processed` and `
 ### Checking the results
 
 - **Imported files are moved to `processed` and files that could not be imported to `error`**, under `date/time/`, with a result file (`.result.txt`) beside them. The line numbers and reasons for errors are written there.
+- Even for a file in `processed`, check the result file for **warning** lines. Inventory adjustments and stocktakes that exceed the [adjustment approval threshold](logistics.html#stocktake-approval) are imported but become **Pending approval**, and the stock does not change until they are approved.
 - Imports go through the same checks as importing from the screens, and **if even one row has an error, nothing in that file is applied**. Put the corrected file back in the same place in `inbox` to import it again.
 - System administrators can check settings errors and recently processed files under "Administration" → "Folder integration" in the menu. "Import now" imports without waiting for the next interval.
 - If the user does not exist, is inactive or is locked out, nothing is imported and the files stay in `inbox` (the reason is shown on the screen).
@@ -131,6 +132,7 @@ curl -H "X-Api-Key: pfm_..." -H "Idempotency-Key: orders-20261123" -H "Content-T
 ```
 
 - **200** when imported, and **422** if even one row has an error, in which case nothing is applied. In both cases the response body contains the counts and errors with line numbers (in PowerShell 7, add `-SkipHttpErrorCheck` to also receive the body of a 422).
+- **Even with 200, check `warnings` in the body.** Inventory adjustments (`inventory-operations`) and finalized stocktakes (`stocktake-counts`) that exceed the adjustment approval threshold are not errors; they become **Pending approval**, and the line number and reason are put in `warnings`. They are counted in `created`, but the MES stock does not change until they are approved. For a ZIP import they are in `result.warnings` inside `files`.
 - Import permission is checked with the roles of the user linked to the key, the same as on the screens (403 without permission).
 
 ### Sending again without registering twice (Idempotency-Key)  {#idempotency}

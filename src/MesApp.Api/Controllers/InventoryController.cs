@@ -171,6 +171,8 @@ public class InventoryController(
     /// </summary>
     [HttpPost("adjust")]
     [Authorize(Roles = MesRoleGroups.InventoryManage)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<InventoryAdjustmentRequestResponse>(StatusCodes.Status202Accepted)]
     public async Task<IActionResult> Adjust(AdjustRequest request, CancellationToken ct)
     {
         var outcome = await lotOperations.AdjustAsync(request.LotId, request.LocationId,

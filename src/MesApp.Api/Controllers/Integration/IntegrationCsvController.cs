@@ -3,6 +3,7 @@ using System.Text.Json;
 using MesApp.Api.Localization;
 using MesApp.Api.Services;
 using MesApp.Core.Contracts.Integration;
+using MesApp.Core.Contracts.Masters;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -52,24 +53,33 @@ public class IntegrationCsvController(
     /// <summary>マスタCSVの取込（本文に CSV そのもの、または multipart のファイル）</summary>
     [HttpPost("masters/{kind}")]
     [RequestSizeLimit(CsvImport.MaxUploadBytes)]
+    [ProducesResponseType<CsvImportResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType<CsvImportResult>(StatusCodes.Status422UnprocessableEntity)]
     public Task<IActionResult> ImportMaster(string kind, [FromQuery] bool dryRun = false, CancellationToken ct = default) =>
         ImportOneAsync(kind, CsvIntakeArea.Master, dryRun, ct);
 
-    /// <summary>実績CSVの取込（常に新規登録。送り直しに備えるなら Idempotency-Key を付ける）</summary>
+    /// <summary>実績CSVの取込（常に新規登録。送り直しに備えるなら Idempotency-Key を付ける）。
+    /// 200 でも warnings があれば確かめる（しきい値を超えた在庫調整・棚卸は承認待ちになり、在庫はまだ変わっていない）</summary>
     [HttpPost("actuals/{kind}")]
     [RequestSizeLimit(CsvImport.MaxUploadBytes)]
+    [ProducesResponseType<CsvImportResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType<CsvImportResult>(StatusCodes.Status422UnprocessableEntity)]
     public Task<IActionResult> ImportActual(string kind, [FromQuery] bool dryRun = false, CancellationToken ct = default) =>
         ImportOneAsync(kind, CsvIntakeArea.Actual, dryRun, ct);
 
     /// <summary>マスタCSVをまとめたZIPの取込（ファイル名の順。1ファイルでもエラーなら全ファイルを取り消す）</summary>
     [HttpPost("masters/bundle")]
     [RequestSizeLimit(CsvBundle.MaxZipBytes)]
+    [ProducesResponseType<CsvBundleImportResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType<CsvBundleImportResult>(StatusCodes.Status422UnprocessableEntity)]
     public Task<IActionResult> ImportMasterBundle([FromQuery] bool dryRun = false, CancellationToken ct = default) =>
         ImportBundleAsync(CsvIntakeArea.Master, dryRun, ct);
 
     /// <summary>実績CSVをまとめたZIPの取込（ファイル名の順。1ファイルでもエラーなら全ファイルを取り消す）</summary>
     [HttpPost("actuals/bundle")]
     [RequestSizeLimit(CsvBundle.MaxZipBytes)]
+    [ProducesResponseType<CsvBundleImportResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType<CsvBundleImportResult>(StatusCodes.Status422UnprocessableEntity)]
     public Task<IActionResult> ImportActualBundle([FromQuery] bool dryRun = false, CancellationToken ct = default) =>
         ImportBundleAsync(CsvIntakeArea.Actual, dryRun, ct);
 
