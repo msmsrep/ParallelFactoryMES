@@ -134,6 +134,7 @@ internal sealed class StocktakeConfiguration : IEntityTypeConfiguration<Stocktak
     {
         e.HasIndex(x => x.StocktakeNo).IsUnique();
         e.Property(x => x.StocktakeNo).HasMaxLength(50);
+        e.Property(x => x.RejectionReason).HasMaxLength(500);
         e.HasOne(x => x.TargetLocation).WithMany().HasForeignKey(x => x.TargetLocationId)
             .OnDelete(DeleteBehavior.Restrict);
         e.HasMany(x => x.Lines).WithOne().HasForeignKey(x => x.StocktakeId)

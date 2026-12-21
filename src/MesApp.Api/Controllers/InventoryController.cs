@@ -362,7 +362,8 @@ public class InventoryController(
                                Canceled = x.Status == TransferOrderStatus.Canceled })
             .ToListAsync(ct);
         var stocktake = await db.Stocktakes.AsNoTracking()
-            .Select(x => new { x.CreatedAt, Open = x.Status == StocktakeStatus.Instructed,
+            // 承認待ちはまだ在庫へ反映していないので未完了に数える
+            .Select(x => new { x.CreatedAt, Open = x.Status == StocktakeStatus.Instructed || x.Status == StocktakeStatus.PendingApproval,
                                Canceled = x.Status == StocktakeStatus.Canceled })
             .ToListAsync(ct);
 

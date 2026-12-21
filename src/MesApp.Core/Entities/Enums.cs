@@ -428,6 +428,8 @@ public enum StocktakeStatus
     Finalized,
     /// <summary>取消</summary>
     Canceled,
+    /// <summary>承認待ち（差が品目のしきい値を超えた明細がある。承認で確定、却下で指示に戻る）</summary>
+    PendingApproval,
 }
 
 /// <summary>検査指示の検査種別（Spec.md 5.4 InspectionOrder。C-20）</summary>

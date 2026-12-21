@@ -2861,6 +2861,12 @@ namespace MesApp.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTimeOffset?>("ApprovalRequestedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ApprovalRequestedByUserId")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -2871,6 +2877,10 @@ namespace MesApp.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("FinalizedByUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Status")

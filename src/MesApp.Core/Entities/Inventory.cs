@@ -170,8 +170,16 @@ public class Stocktake
     public string? CreatedByUserId { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
+    /// <summary>確定した利用者。承認待ちを経たときは承認した利用者</summary>
     public DateTimeOffset? FinalizedAt { get; set; }
     public string? FinalizedByUserId { get; set; }
+
+    /// <summary>差がしきい値を超えて承認待ちにした（確定の操作をした）利用者と日時（docs-dev/InventoryApprovalTasks.md 決定事項2-2）</summary>
+    public string? ApprovalRequestedByUserId { get; set; }
+    public DateTimeOffset? ApprovalRequestedAt { get; set; }
+
+    /// <summary>直近の却下の理由（却下すると指示に戻り、実棚を直して確定し直せる）</summary>
+    public string? RejectionReason { get; set; }
 
     public List<StocktakeLine> Lines { get; set; } = [];
 }

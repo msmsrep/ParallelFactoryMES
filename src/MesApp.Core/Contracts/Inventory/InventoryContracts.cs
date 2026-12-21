@@ -168,12 +168,15 @@ public record StocktakeLineResponse(
     decimal TheoreticalQuantity, decimal? CountedQuantity,
     /// <summary>差異（実棚−理論。未入力はnull。D-50-10-03）</summary>
     decimal? Difference,
-    bool IsAdjusted);
+    bool IsAdjusted,
+    /// <summary>品目の調整の承認のしきい値（null なら承認しない）</summary>
+    decimal? ApprovalThreshold = null);
 
 public record StocktakeResponse(
     int Id, string StocktakeNo, int? TargetLocationId, StocktakeStatus Status,
     DateTimeOffset CreatedAt, DateTimeOffset? FinalizedAt,
-    List<StocktakeLineResponse> Lines);
+    List<StocktakeLineResponse> Lines,
+    string? ApprovalRequestedByUserId = null, DateTimeOffset? ApprovalRequestedAt = null, string? RejectionReason = null);
 
 // ---- サンプル品保管（D-40-50-01）----
 

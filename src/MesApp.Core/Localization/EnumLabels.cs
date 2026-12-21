@@ -152,6 +152,7 @@ public static class EnumLabels
         [StocktakeStatus.Instructed] = "指示",
         [StocktakeStatus.Finalized] = "確定",
         [StocktakeStatus.Canceled] = "取消",
+        [StocktakeStatus.PendingApproval] = "承認待ち",
         [InspectionOrderType.Receiving] = "受入",
         [InspectionOrderType.InProcess] = "工程内",
         [InspectionOrderType.FinalProduct] = "完成品",

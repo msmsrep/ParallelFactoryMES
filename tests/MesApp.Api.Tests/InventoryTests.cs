@@ -591,6 +591,92 @@ public class InventoryTests
         Assert.Equal(95m, await Phase3TestData.GetStockQuantityAsync(admin, lot1.Id));
     }
 
+    // ---- 棚卸確定のしきい値つき承認（docs-dev/InventoryApprovalTasks.md INVAPV-04） ----
+
+    [Fact]
+    public async Task 差がしきい値を超える棚卸は承認待ちになり_却下で指示に戻り_承認の時点の在庫で反映する()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        var lot1 = await Phase3TestData.ReceiveAsync(admin, ctx.MaterialId, 100m, ctx.MaterialLocationId);
+        var lot2 = await Phase3TestData.ReceiveAsync(admin, ctx.MaterialId, 50m, ctx.MaterialLocationId);
+        await SetAdjustThresholdAsync(admin, ctx.MaterialId, 10m);
+        using var logistics = await TestAuth.CreateUserClientAsync(factory, admin, "logi1", "Passw0rd123", MesRoles.Logistics);
+        using var manager = await TestAuth.CreateUserClientAsync(factory, admin, "pm1", "Passw0rd123", MesRoles.ProductionManager);
+
+        var stocktake = (await (await logistics.PostAsJsonAsync("/api/stocktakes",
+            new StocktakeCreateRequest(ctx.MaterialLocationId))).Content.ReadFromJsonAsync<StocktakeResponse>())!;
+        var line1 = stocktake.Lines.First(l => l.LotId == lot1.Id);
+        var line2 = stocktake.Lines.First(l => l.LotId == lot2.Id);
+        Assert.Equal(10m, line1.ApprovalThreshold);
+        async Task<StocktakeResponse> CountAndFinalizeAsync(decimal lot2Count)
+        {
+            (await logistics.PutAsJsonAsync($"/api/stocktakes/{stocktake.Id}/counts",
+                new StocktakeCountRequest([new(line1.Id, 95m), new(line2.Id, lot2Count)]))).EnsureSuccessStatusCode();
+            var finalized = await logistics.PostAsync($"/api/stocktakes/{stocktake.Id}/finalize", null);
+            Assert.Equal(HttpStatusCode.OK, finalized.StatusCode);
+            return (await finalized.Content.ReadFromJsonAsync<StocktakeResponse>())!;
+        }
+
+        // lot2 の差 20 がしきい値を超えるので承認待ち。lot1（差 5）も含めて在庫は動かない
+        var pending = await CountAndFinalizeAsync(30m);
+        Assert.Equal(StocktakeStatus.PendingApproval, pending.Status);
+        Assert.NotNull(pending.ApprovalRequestedAt);
+        Assert.Equal(100m, await Phase3TestData.GetStockQuantityAsync(admin, lot1.Id));
+        Assert.Equal(50m, await Phase3TestData.GetStockQuantityAsync(admin, lot2.Id));
+
+        // 承認待ちの間は実棚の登録・取消ができない。物流担当者と確定の操作をした本人は承認できない
+        Assert.Equal(HttpStatusCode.Conflict, (await logistics.PutAsJsonAsync($"/api/stocktakes/{stocktake.Id}/counts",
+            new StocktakeCountRequest([new(line2.Id, 31m)]))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await logistics.PostAsync($"/api/stocktakes/{stocktake.Id}/cancel", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await logistics.PostAsync($"/api/stocktakes/{stocktake.Id}/approve", null)).StatusCode);
+
+        // 却下は理由が必須。却下すると指示に戻り、実棚を直して確定し直せる
+        Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsJsonAsync($"/api/stocktakes/{stocktake.Id}/reject",
+            new AdjustmentDecisionRequest(" "))).StatusCode);
+        var rejected = await manager.PostAsJsonAsync($"/api/stocktakes/{stocktake.Id}/reject",
+            new AdjustmentDecisionRequest("lot2 を数え直す"));
+        var back = (await rejected.Content.ReadFromJsonAsync<StocktakeResponse>())!;
+        Assert.Equal((StocktakeStatus.Instructed, "lot2 を数え直す"), (back.Status, back.RejectionReason));
+        Assert.Equal(50m, await Phase3TestData.GetStockQuantityAsync(admin, lot2.Id));
+
+        var again = await CountAndFinalizeAsync(35m);
+        Assert.Equal(StocktakeStatus.PendingApproval, again.Status);
+        Assert.Null(again.RejectionReason);
+
+        // 承認待ちの間に lot2 を 5 移しても、承認すると実棚（35）に合わせる
+        (await admin.PostAsJsonAsync("/api/inventory/move",
+            new MoveRequest(lot2.Id, ctx.MaterialLocationId, ctx.ProductLocationId, 5m))).EnsureSuccessStatusCode();
+        var approved = await manager.PostAsync($"/api/stocktakes/{stocktake.Id}/approve", null);
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
+        Assert.Equal(StocktakeStatus.Finalized, (await approved.Content.ReadFromJsonAsync<StocktakeResponse>())!.Status);
+        Assert.Equal(95m, await Phase3TestData.GetStockQuantityAsync(admin, lot1.Id));
+        Assert.Equal(35m, await Phase3TestData.GetStockQuantityAsync(admin, lot2.Id, ctx.MaterialLocationId));
+        Assert.Equal(HttpStatusCode.Conflict, (await manager.PostAsync($"/api/stocktakes/{stocktake.Id}/approve", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task 実棚数CSVの確定でしきい値を超えると取込が成功し承認待ちとして伝言で返る()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        var lot = await Phase3TestData.ReceiveAsync(admin, ctx.MaterialId, 100m, ctx.MaterialLocationId);
+        await SetAdjustThresholdAsync(admin, ctx.MaterialId, 10m);
+        Assert.True((await Phase3TestData.ImportCsvAsync(admin, "actuals/csv/stocktakes",
+            "StocktakeNo,LocationCode\nTK-1,LOC-M\n")).Succeeded);
+
+        var result = await Phase3TestData.ImportCsvAsync(admin, "actuals/csv/stocktake-counts",
+            $"StocktakeNo,LotNumber,LocationCode,CountedQuantity,Finalize\nTK-1,{lot.LotNumber},LOC-M,70,true\n");
+
+        Assert.True(result.Succeeded, string.Join(" / ", result.Errors.Select(e => $"{e.Line}行目 {e.Message}")));
+        Assert.Contains("TK-1", Assert.Single(result.Warnings).Message);
+        var saved = Assert.Single((await admin.GetFromJsonAsync<PagedResult<StocktakeResponse>>("/api/stocktakes"))!.Items);
+        Assert.Equal(StocktakeStatus.PendingApproval, saved.Status);
+        Assert.Equal(100m, await Phase3TestData.GetStockQuantityAsync(admin, lot.Id));
+    }
+
     [Fact]
     public async Task 搬送指示の実行で在庫が移動する()
     {
