@@ -97,10 +97,10 @@ For products with an **Adjustment approval threshold** set in the product master
 the stock is not changed right away and the adjustment becomes **Pending approval** (the message "The variance exceeded the threshold, so it now waits for approval." is shown).
 Products with no threshold are adjusted without approval, as before.
 
-The variance is not compared one adjustment at a time but as the **total variance of the adjustments made to the same lot and location on the same production date** (including this adjustment).
+The variance is not compared one adjustment at a time but as the **total variance of the adjustments made to the same lot and location on the same production date** (including this adjustment, and also the variances applied by finalizing a [stocktake](#stocktake-approval)).
 For example, with a threshold of 10, −6 and −4 are applied right away, but a further −1 on the same day makes the total −11 and the adjustment becomes pending approval.
 Increasing and decreasing adjustments cancel each other out (−5 followed by +5 totals 0).
-If an adjustment was approved that day, the total is counted again from the adjustments after that approval.
+If an adjustment was approved that day (or a stocktake was finalized through approval), the total is counted again from the adjustments after that approval.
 A pending request shows the **Total adjustments on the production date**, so the approver can judge by the day's total, not only by the single variance and the threshold.
 
 Adjustments pending approval are listed on the **Adjustments Pending Approval** tab.
@@ -250,7 +250,8 @@ You can print a slip from the **Shipping slip** button of each shipping order.
 
 <div class="note" id="stocktake-approval">
 <p><strong>If a line has a large variance, the stocktake waits for approval.</strong>
-If the absolute variance (counted − current stock) of any line exceeds the product's <strong>Adjustment approval threshold</strong> in the product master, finalizing does not change the stock and the status becomes "Pending approval" (you can check it in the "Approval threshold" column of the lines).</p>
+If, for any line, the absolute value of the <strong>total variance of the adjustments made to that lot and location on the same production date</strong> (including the variance of this line = counted − current stock; counted the same way as for quantity adjustments) exceeds the product's <strong>Adjustment approval threshold</strong> in the product master, finalizing does not change the stock and the status becomes "Pending approval" (you can check it in the "Total adjustments on the production date" and "Approval threshold" columns of the lines).
+Even if the variance of a single line is within the threshold, the stocktake can wait for approval when quantity adjustments or other stocktakes applied variances on the same day.</p>
 <p>When a system administrator or production manager (other than the person who pressed Finalize) presses <strong>Approve (adjust variances)</strong>, <strong>the difference between the stock at the time of approval and the counted quantity</strong> is applied to the stock, and the stocktake is finalized.
 Pressing <strong>Reject (return to Instructed)</strong> (a reason is required) returns the status to "Instructed" and shows the reason for rejection. Correct the counted quantities and finalize again.
 While it is pending approval, counts cannot be registered and the stocktake cannot be canceled.</p>

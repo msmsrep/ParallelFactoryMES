@@ -3089,6 +3089,10 @@ namespace MesApp.Migrations.PostgreSql.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("ApprovalDayTotalDelta")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)");
+
                     b.Property<decimal?>("CountedQuantity")
                         .HasPrecision(18, 6)
                         .HasColumnType("numeric(18,6)");

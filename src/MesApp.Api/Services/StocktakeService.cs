@@ -1,4 +1,4 @@
-using MesApp.Core.Localization;
+﻿using MesApp.Core.Localization;
 using MesApp.Api.Localization;
 using MesApp.Core.Abstractions;
 using MesApp.Core.Contracts.Inventory;
@@ -16,6 +16,7 @@ public sealed class StocktakeService(
     MesAppDbContext db,
     InventoryService inventory,
     NumberingService numbering,
+    AdjustmentDayTotalService dayTotals,
     IAuditLogger auditLogger)
 {
     /// <summary>
@@ -117,8 +118,10 @@ public sealed class StocktakeService(
 
     /// <summary>
     /// 棚卸確定（D-50-10-05）。実棚入力済みの明細について現在庫との差異を棚卸調整で反映する（D-50-10-04）。
-    /// どれか1つの明細の差（実棚 − 今の在庫）の絶対値が品目の <see cref="Product.AdjustApprovalThreshold"/> を超えると、
-    /// 在庫は動かさずに承認待ち（<see cref="StocktakeStatus.PendingApproval"/>）にする（docs-dev/InventoryApprovalTasks.md 決定事項2-2）。
+    /// どれか1つの明細で、同じ製造日にそのロット×ロケーションへした調整・棚卸調整の差の合計（この明細の差 = 実棚 − 今の在庫 を含む。
+    /// <see cref="AdjustmentDayTotalService"/>）の絶対値が品目の <see cref="Product.AdjustApprovalThreshold"/> を超えると、
+    /// 在庫は動かさずに承認待ち（<see cref="StocktakeStatus.PendingApproval"/>）にする（docs-dev/InventoryApprovalTasks.md 決定事項1-2・2-2）。
+    /// 明細ごとの差だけで判定すると、棚卸を作り直してしきい値以下の差を繰り返し確定することで承認を避けられる。
     /// 呼び出し側は戻り値の状態で、確定したか承認待ちにしたかを見分ける
     /// </summary>
     public async Task<Outcome<Stocktake>> FinalizeAsync(int id, string? userId, CancellationToken ct)
@@ -138,13 +141,24 @@ public sealed class StocktakeService(
         }
 
         var exceeded = new List<object>();
-        foreach (var line in stocktake.Lines.Where(l => l.CountedQuantity is not null && l.Product!.AdjustApprovalThreshold is not null))
+        foreach (var line in stocktake.Lines)
         {
-            var current = await CurrentQuantityAsync(line, ct);
-            var delta = line.CountedQuantity!.Value - current;
-            if (Math.Abs(delta) > line.Product!.AdjustApprovalThreshold!.Value)
+            line.ApprovalDayTotalDelta = null;
+            if (line.CountedQuantity is null || line.Product!.AdjustApprovalThreshold is not { } threshold)
             {
-                exceeded.Add(new { lot = line.Lot!.LotNumber, line.LocationId, before = current, after = line.CountedQuantity });
+                continue;
+            }
+            var current = await CurrentQuantityAsync(line, ct);
+            var delta = line.CountedQuantity.Value - current;
+            if (delta == 0)
+            {
+                continue;
+            }
+            var dayTotal = await dayTotals.GetAsync(line.LotId, line.LocationId, ct) + delta;
+            line.ApprovalDayTotalDelta = dayTotal;
+            if (Math.Abs(dayTotal) > threshold)
+            {
+                exceeded.Add(new { lot = line.Lot!.LotNumber, line.LocationId, before = current, after = line.CountedQuantity, dayTotal, threshold });
             }
         }
         if (exceeded.Count > 0)
@@ -232,6 +246,9 @@ public sealed class StocktakeService(
     /// <summary>実棚入力済みの明細の差異を棚卸調整で在庫へ反映し、確定にする（確定・承認で共通）</summary>
     private async Task<Outcome<Stocktake>> ApplyAsync(Stocktake stocktake, string? userId, string action, CancellationToken ct)
     {
+        // 確定の日時は棚卸調整より前に記録する（同じ製造日の合計で、承認を経た棚卸の調整を見分けるため。AdjustmentDayTotalService）
+        var finalizedAt = DateTimeOffset.UtcNow;
+        var note = AdjustmentDayTotalService.StocktakeNote(stocktake.StocktakeNo);
         foreach (var line in stocktake.Lines.Where(l => l.CountedQuantity is not null))
         {
             // 差異は確定時点の現在庫と実棚の差で調整する（棚卸中の在庫変動があっても実棚に合わせる）
@@ -247,19 +264,19 @@ public sealed class StocktakeService(
             {
                 await inventory.AddAsync(line.Lot!, line.LocationId, delta,
                     InventoryTransactionType.StocktakeAdjust, userId,
-                    note: $"棚卸 {stocktake.StocktakeNo}", ct: ct);
+                    note: note, ct: ct);
             }
             else
             {
                 await inventory.RemoveAsync(line.Lot!, line.LocationId, -delta,
                     InventoryTransactionType.StocktakeAdjust, userId,
-                    note: $"棚卸 {stocktake.StocktakeNo}", ct: ct);
+                    note: note, ct: ct);
             }
             line.IsAdjusted = true;
         }
 
         stocktake.Status = StocktakeStatus.Finalized;
-        stocktake.FinalizedAt = DateTimeOffset.UtcNow;
+        stocktake.FinalizedAt = finalizedAt;
         stocktake.FinalizedByUserId = userId;
         await db.SaveChangesAsync(ct);
         await auditLogger.LogAsync("Inventory", action, nameof(Stocktake), stocktake.Id.ToString(),

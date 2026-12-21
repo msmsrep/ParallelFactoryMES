@@ -4848,8 +4848,8 @@
   <data name="承認者が却下しました（理由：{0}）。実棚を直して確定し直してください。" xml:space="preserve">
     <value>The approver rejected it (reason: {0}). Correct the counted quantities and finalize again.</value>
   </data>
-  <data name="差がしきい値を超えた明細があるので承認待ちです。承認されると、承認の時点の在庫と実棚の差で在庫へ反映します。" xml:space="preserve">
-    <value>This is pending approval because some lines have a variance that exceeds the threshold. When approved, the difference between the stock at the time of approval and the counted quantity is applied to the stock.</value>
+  <data name="同じ製造日の調整の合計がしきい値を超えた明細があるので承認待ちです。承認されると、承認の時点の在庫と実棚の差で在庫へ反映します。" xml:space="preserve">
+    <value>This is pending approval because some lines have a total of adjustments on the same production date that exceeds the threshold. When approved, the difference between the stock at the time of approval and the counted quantity is applied to the stock.</value>
   </data>
   <data name="却下の理由（却下するとき必須）" xml:space="preserve">
     <value>Reason for rejection (required to reject)</value>

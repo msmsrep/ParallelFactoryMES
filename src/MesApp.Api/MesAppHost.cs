@@ -96,6 +96,7 @@ public static class MesAppHost
         builder.Services.AddScoped<NumberingService>();
         builder.Services.AddScoped<InventoryService>();
         builder.Services.AddScoped<LotStatusService>();
+        builder.Services.AddScoped<AdjustmentDayTotalService>();
         builder.Services.AddScoped<LotOperationService>();
         builder.Services.AddScoped<NonconformanceService>();
         builder.Services.AddScoped<ShippingService>();

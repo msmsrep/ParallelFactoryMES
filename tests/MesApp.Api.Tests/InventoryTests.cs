@@ -704,6 +704,59 @@ public class InventoryTests
     }
 
     [Fact]
+    public async Task 棚卸を作り直してしきい値以下の差を繰り返しても_調整と合わせた同じ製造日の合計で承認待ちになる()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        var lot = await Phase3TestData.ReceiveAsync(admin, ctx.MaterialId, 100m, ctx.MaterialLocationId);
+        await SetAdjustThresholdAsync(admin, ctx.MaterialId, 10m);
+        using var logistics = await TestAuth.CreateUserClientAsync(factory, admin, "logi1", "Passw0rd123", MesRoles.Logistics);
+        using var manager = await TestAuth.CreateUserClientAsync(factory, admin, "pm1", "Passw0rd123", MesRoles.ProductionManager);
+        async Task<(StocktakeResponse Stocktake, StocktakeLineResponse Line)> CountAndFinalizeAsync(decimal counted)
+        {
+            var created = (await (await logistics.PostAsJsonAsync("/api/stocktakes",
+                new StocktakeCreateRequest(ctx.MaterialLocationId))).Content.ReadFromJsonAsync<StocktakeResponse>())!;
+            var line = created.Lines.First(l => l.LotId == lot.Id);
+            (await logistics.PutAsJsonAsync($"/api/stocktakes/{created.Id}/counts",
+                new StocktakeCountRequest([new(line.Id, counted)]))).EnsureSuccessStatusCode();
+            var finalized = await logistics.PostAsync($"/api/stocktakes/{created.Id}/finalize", null);
+            Assert.Equal(HttpStatusCode.OK, finalized.StatusCode);
+            var result = (await finalized.Content.ReadFromJsonAsync<StocktakeResponse>())!;
+            return (result, result.Lines.First(l => l.LotId == lot.Id));
+        }
+        Task<HttpResponseMessage> AdjustAsync(decimal after) => logistics.PostAsJsonAsync("/api/inventory/adjust",
+            new AdjustRequest(lot.Id, ctx.MaterialLocationId, after, "数え直し"));
+
+        // −6、−4 は1回ずつも合計（−10）もしきい値以内なので、別々の棚卸ですぐに確定する
+        Assert.Equal(StocktakeStatus.Finalized, (await CountAndFinalizeAsync(94m)).Stocktake.Status);
+        var second = await CountAndFinalizeAsync(90m);
+        Assert.Equal((StocktakeStatus.Finalized, -10m), (second.Stocktake.Status, second.Line.ApprovalDayTotalDelta));
+
+        // 棚卸調整は数量調整の合計にも入る（次の −1 で −11）
+        var requested = await AdjustAsync(89m);
+        Assert.Equal(HttpStatusCode.Accepted, requested.StatusCode);
+        var request = (await requested.Content.ReadFromJsonAsync<InventoryAdjustmentRequestResponse>())!;
+        Assert.Equal(-11m, request.DayTotalDelta);
+        (await logistics.PostAsJsonAsync($"/api/inventory/adjustment-requests/{request.Id}/withdraw",
+            new AdjustmentDecisionRequest("棚卸で直す"))).EnsureSuccessStatusCode();
+
+        // 3つ目の棚卸は明細の差が −1 でも、合計 −11 がしきい値を超えるので承認待ち
+        var third = await CountAndFinalizeAsync(89m);
+        Assert.Equal((StocktakeStatus.PendingApproval, -11m), (third.Stocktake.Status, third.Line.ApprovalDayTotalDelta));
+        Assert.Equal(90m, await Phase3TestData.GetStockQuantityAsync(admin, lot.Id, ctx.MaterialLocationId));
+
+        // 承認すると、そこまでの合計（承認した棚卸の差も含む）は承認者が認めたので数え直す
+        Assert.Equal(HttpStatusCode.OK, (await manager.PostAsync($"/api/stocktakes/{third.Stocktake.Id}/approve", null)).StatusCode);
+        Assert.Equal(89m, await Phase3TestData.GetStockQuantityAsync(admin, lot.Id, ctx.MaterialLocationId));
+        var fourth = await CountAndFinalizeAsync(88m);
+        Assert.Equal((StocktakeStatus.Finalized, -1m), (fourth.Stocktake.Status, fourth.Line.ApprovalDayTotalDelta));
+        // 承認の後からの合計は −1（棚卸）−9 = −10 でまだ超えず、次の −1 で超える
+        Assert.Equal(HttpStatusCode.NoContent, (await AdjustAsync(79m)).StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, (await AdjustAsync(78m)).StatusCode);
+    }
+
+    [Fact]
     public async Task 実棚数CSVの確定でしきい値を超えると取込が成功し承認待ちとして伝言で返る()
     {
         using var factory = new ApiFactory();

@@ -115,7 +115,8 @@ public class StocktakesController(
                     l.Id, l.ProductId, l.Product!.Code, l.Product!.Name,
                     l.LotId, l.Lot!.LotNumber, l.LocationId, l.Location!.Code,
                     l.TheoreticalQuantity, l.CountedQuantity,
-                    l.CountedQuantity - l.TheoreticalQuantity, l.IsAdjusted, l.Product!.AdjustApprovalThreshold))
+                    l.CountedQuantity - l.TheoreticalQuantity, l.IsAdjusted, l.Product!.AdjustApprovalThreshold,
+                    l.ApprovalDayTotalDelta))
                 .ToList(),
             s.ApprovalRequestedByUserId, s.ApprovalRequestedAt, s.RejectionReason);
 }

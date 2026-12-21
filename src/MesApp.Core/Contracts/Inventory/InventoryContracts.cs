@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using MesApp.Core.Entities;
 
 namespace MesApp.Core.Contracts.Inventory;
@@ -172,7 +172,9 @@ public record StocktakeLineResponse(
     decimal? Difference,
     bool IsAdjusted,
     /// <summary>品目の調整の承認のしきい値（null なら承認しない）</summary>
-    decimal? ApprovalThreshold = null);
+    decimal? ApprovalThreshold = null,
+    /// <summary>確定の操作でしきい値と比べた、同じ製造日の調整・棚卸調整の差の合計（この明細の差を含む。未判定は null）</summary>
+    decimal? ApprovalDayTotalDelta = null);
 
 public record StocktakeResponse(
     int Id, string StocktakeNo, int? TargetLocationId, StocktakeStatus Status,

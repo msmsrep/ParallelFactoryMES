@@ -1,4 +1,4 @@
-namespace MesApp.Core.Entities;
+﻿namespace MesApp.Core.Entities;
 
 /// <summary>
 /// 在庫（Spec.md 5.3 InventoryStock。ロット×ロケーション単位の現在数量。
@@ -208,6 +208,13 @@ public class StocktakeLine
 
     /// <summary>差異調整済みか（確定時に設定）</summary>
     public bool IsAdjusted { get; set; }
+
+    /// <summary>
+    /// 確定の操作で承認のしきい値と比べた、同じ製造日にこのロット×ロケーションへした調整・棚卸調整の差の合計
+    /// （この明細の差を含む。docs-dev/InventoryApprovalTasks.md 決定事項1-2）。
+    /// しきい値の無い品目・差の無い明細・確定の操作の前は null
+    /// </summary>
+    public decimal? ApprovalDayTotalDelta { get; set; }
 }
 
 /// <summary>

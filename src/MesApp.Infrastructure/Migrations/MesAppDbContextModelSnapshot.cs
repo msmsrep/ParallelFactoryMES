@@ -2915,6 +2915,9 @@ namespace MesApp.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<decimal?>("ApprovalDayTotalDelta")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal?>("CountedQuantity")
                         .HasColumnType("TEXT");
 
