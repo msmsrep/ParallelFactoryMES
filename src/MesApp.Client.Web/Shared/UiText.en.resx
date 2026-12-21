@@ -4791,4 +4791,82 @@
   <data name="在庫調整・棚卸差異の差がしきい値を超えると承認待ちになる。空欄なら承認せずにすぐ反映する。" xml:space="preserve">
     <value>If the variance of an inventory adjustment or stocktaking exceeds the threshold, it waits for approval. If blank, it is applied immediately without approval.</value>
   </data>
+  <data name="調整の承認待ち" xml:space="preserve">
+    <value>Adjustments Pending Approval</value>
+  </data>
+  <data name="差が品目の「調整の承認のしきい値」を超えると承認待ちになり、承認されるまで在庫は変わらない。" xml:space="preserve">
+    <value>If the variance exceeds the item's "Adjustment approval threshold", it waits for approval, and the stock does not change until it is approved.</value>
+  </data>
+  <data name="差が品目のしきい値を超えて承認待ちになった数量調整。承認すると在庫へ反映する（申請の後に在庫が変わっていると承認できない）。申請した本人は承認・却下できず、取り下げだけができる。" xml:space="preserve">
+    <value>Quantity adjustments whose variance exceeded the item's threshold and are pending approval. Approving applies them to the stock (they cannot be approved if the stock changed after the request). The person who made the request cannot approve or reject it, and can only withdraw it.</value>
+  </data>
+  <data name="却下・取下げの理由（却下するとき必須）" xml:space="preserve">
+    <value>Reason for rejection or withdrawal (required to reject)</value>
+  </data>
+  <data name="承認待ちの調整はありません。" xml:space="preserve">
+    <value>There are no adjustments pending approval.</value>
+  </data>
+  <data name="申請時の数量" xml:space="preserve">
+    <value>Quantity at request</value>
+  </data>
+  <data name="調整後の数量" xml:space="preserve">
+    <value>Quantity after adjustment</value>
+  </data>
+  <data name="今の数量" xml:space="preserve">
+    <value>Current quantity</value>
+  </data>
+  <data name="承認のしきい値" xml:space="preserve">
+    <value>Approval threshold</value>
+  </data>
+  <data name="申請者" xml:space="preserve">
+    <value>Requested by</value>
+  </data>
+  <data name="申請日時" xml:space="preserve">
+    <value>Requested at</value>
+  </data>
+  <data name="却下" xml:space="preserve">
+    <value>Reject</value>
+  </data>
+  <data name="取下げ" xml:space="preserve">
+    <value>Withdraw</value>
+  </data>
+  <data name="却下の理由を入力してください。" xml:space="preserve">
+    <value>Enter the reason for rejection.</value>
+  </data>
+  <data name="承認し、在庫へ反映しました。" xml:space="preserve">
+    <value>Approved and applied to the stock.</value>
+  </data>
+  <data name="却下しました。在庫は変わっていません。" xml:space="preserve">
+    <value>Rejected. The stock has not changed.</value>
+  </data>
+  <data name="取り下げました。在庫は変わっていません。" xml:space="preserve">
+    <value>Withdrawn. The stock has not changed.</value>
+  </data>
+  <data name="差がしきい値を超えたので承認待ちにしました。承認されるまで在庫は変わりません。" xml:space="preserve">
+    <value>The variance exceeded the threshold, so it now waits for approval. The stock does not change until it is approved.</value>
+  </data>
+  <data name="承認者が却下しました（理由：{0}）。実棚を直して確定し直してください。" xml:space="preserve">
+    <value>The approver rejected it (reason: {0}). Correct the counted quantities and finalize again.</value>
+  </data>
+  <data name="差がしきい値を超えた明細があるので承認待ちです。承認されると、承認の時点の在庫と実棚の差で在庫へ反映します。" xml:space="preserve">
+    <value>This is pending approval because some lines have a variance that exceeds the threshold. When approved, the difference between the stock at the time of approval and the counted quantity is applied to the stock.</value>
+  </data>
+  <data name="却下の理由（却下するとき必須）" xml:space="preserve">
+    <value>Reason for rejection (required to reject)</value>
+  </data>
+  <data name="承認（差異を棚卸調整）" xml:space="preserve">
+    <value>Approve (adjust variances)</value>
+  </data>
+  <data name="却下（指示に戻す）" xml:space="preserve">
+    <value>Reject (return to Instructed)</value>
+  </data>
+  <data name="差がしきい値を超えた明細があるので承認待ちにしました。在庫はまだ変わっていません。" xml:space="preserve">
+    <value>Some lines have a variance that exceeds the threshold, so it now waits for approval. The stock has not changed yet.</value>
+  </data>
+  <data name="承認し、差異を棚卸調整しました。" xml:space="preserve">
+    <value>Approved, and the variances were adjusted.</value>
+  </data>
+  <data name="却下し、指示に戻しました。" xml:space="preserve">
+    <value>Rejected and returned to Instructed.</value>
+  </data>
 </root>

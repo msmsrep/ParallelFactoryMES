@@ -62,6 +62,7 @@ Register finished products, semi-finished products and components all as "produc
 | Product type | Product / Semi-finished / intermediate / Component |
 | Specification | Any specification information |
 | Standard defect rate (%) | When a manufacturing order is released, the planned materials are increased by this rate (0–99.99) |
+| Adjustment approval threshold | If the variance of a quantity adjustment or stocktake exceeds this quantity, it waits for approval. If empty, no approval is needed ([Adjustment approval](logistics.html#adjust-approval)) |
 
 Registered products are shown in the list. Use **Edit** to change them and **Deactivate** to remove them from future choices
 (past actuals are kept).

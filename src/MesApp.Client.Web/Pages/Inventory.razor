@@ -14,6 +14,7 @@
     <button class="@TabClass("ops")" @onclick='() => SetTab("ops")'>@L["在庫操作"]</button>
     <button class="@TabClass("expiring")" @onclick='() => SetTab("expiring")'>@L["期限アラート"]</button>
     <button class="@TabClass("transactions")" @onclick='() => SetTab("transactions")'>@L["入出庫履歴"]</button>
+    <button class="@TabClass("approvals")" @onclick='() => SetTab("approvals")'>@L["調整の承認待ち"]</button>
 </div>
 
 @if (_tab == "stocks")
@@ -132,6 +133,7 @@ else if (_tab == "ops")
             </div>
         </div>
         <button class="btn" disabled="@_busy" @onclick="AdjustAsync">@L["数量を調整"]</button>
+        <p class="text-muted">@L["差が品目の「調整の承認のしきい値」を超えると承認待ちになり、承認されるまで在庫は変わらない。"]</p>
     </div>
 
     <div class="card">
@@ -186,6 +188,64 @@ else if (_tab == "ops")
         </div>
     </div>
     </AuthorizeView>
+}
+else if (_tab == "approvals")
+{
+    <div class="card">
+        <p class="text-muted">@L["差が品目のしきい値を超えて承認待ちになった数量調整。承認すると在庫へ反映する（申請の後に在庫が変わっていると承認できない）。申請した本人は承認・却下できず、取り下げだけができる。"]</p>
+        <AuthorizeView Roles="@MesRoleGroups.InventoryManage">
+            <div class="form-grid">
+                <div class="form-field">
+                    <label>@L["却下・取下げの理由（却下するとき必須）"]</label>
+                    <input @bind="_decisionReason" maxlength="500" />
+                </div>
+            </div>
+        </AuthorizeView>
+        @if (_requests is null)
+        {
+            <p class="text-muted">@L["読み込み中..."]</p>
+        }
+        else if (_requests.Count == 0)
+        {
+            <p class="text-muted">@L["承認待ちの調整はありません。"]</p>
+        }
+        else
+        {
+            <div style="overflow-x:auto;">
+            <table class="table">
+                <thead>
+                    <tr><th>@L["ロット"]</th><th>@L["品目"]</th><th>@L["ロケーション"]</th><th>@L["申請時の数量"]</th><th>@L["調整後の数量"]</th><th>@L["今の数量"]</th><th>@L["承認のしきい値"]</th><th>@L["理由"]</th><th>@L["申請者"]</th><th>@L["申請日時"]</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var request in _requests)
+                    {
+                        <tr>
+                            <td>@request.LotNumber</td>
+                            <td>@request.ProductCode @request.ProductName</td>
+                            <td>@request.LocationCode</td>
+                            <td>@request.BeforeQuantity @request.Unit</td>
+                            <td>@request.AfterQuantity @request.Unit</td>
+                            <td class="@(request.CurrentQuantity != request.BeforeQuantity ? "text-danger" : "")">@request.CurrentQuantity @request.Unit</td>
+                            <td>@(request.Threshold?.ToString() ?? "-")</td>
+                            <td>@request.Reason</td>
+                            <td>@request.RequestedByName</td>
+                            <td>@request.RequestedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="actions">
+                                <AuthorizeView Roles="@MesRoleGroups.InventoryApprove">
+                                    <button class="btn btn-sm" disabled="@_busy" @onclick='() => DecideAsync(request, "approve")'>@L["承認"]</button>
+                                    <button class="btn btn-danger btn-sm" disabled="@_busy" @onclick='() => DecideAsync(request, "reject")'>@L["却下"]</button>
+                                </AuthorizeView>
+                                <AuthorizeView Roles="@MesRoleGroups.InventoryManage">
+                                    <button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick='() => DecideAsync(request, "withdraw")'>@L["取下げ"]</button>
+                                </AuthorizeView>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div>
+        }
+    </div>
 }
 else if (_tab == "expiring")
 {
@@ -290,6 +350,8 @@ else
     private string _tab = "stocks";
     private PagedResult<StockResponse>? _stocks;
     private List<StockResponse>? _expiring;
+    private List<InventoryAdjustmentRequestResponse>? _requests;
+    private string? _decisionReason;
     private PagedResult<TransactionResponse>? _transactions;
     private List<LocationResponse> _locations = [];
     private readonly OpForm _op = new();
@@ -332,6 +394,10 @@ else
         {
             await LoadTransactionsAsync(1);
         }
+        else if (tab == "approvals")
+        {
+            await LoadRequestsAsync();
+        }
         else
         {
             await LoadStocksAsync();
@@ -343,6 +409,46 @@ else
             $"api/inventory/transactions?page={page}");
 
     private Task LoadStocksAsync() => LoadStocksPageAsync(1);
+
+    private async Task LoadRequestsAsync() =>
+        _requests = await Http.GetFromJsonAsync<List<InventoryAdjustmentRequestResponse>>("api/inventory/adjustment-requests");
+
+    /// <summary>調整の申請の承認・却下・取下げ（action は API の末尾の語）</summary>
+    private async Task DecideAsync(InventoryAdjustmentRequestResponse request, string action)
+    {
+        if (action == "reject" && string.IsNullOrWhiteSpace(_decisionReason))
+        {
+            _error = L["却下の理由を入力してください。"];
+            return;
+        }
+        _busy = true;
+        _error = null;
+        _message = null;
+        try
+        {
+            var url = $"api/inventory/adjustment-requests/{request.Id}/{action}";
+            var response = action == "approve"
+                ? await Http.PostAsync(url, null)
+                : await Http.PostAsJsonAsync(url, new AdjustmentDecisionRequest(_decisionReason));
+            if (await response.ReadErrorAsync(L["操作に失敗しました。"]) is { } error)
+            {
+                _error = error;
+                return;
+            }
+            _message = action switch
+            {
+                "approve" => L["承認し、在庫へ反映しました。"],
+                "reject" => L["却下しました。在庫は変わっていません。"],
+                _ => L["取り下げました。在庫は変わっていません。"],
+            };
+            _decisionReason = null;
+            await LoadRequestsAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
 
     private async Task LoadStocksPageAsync(int page)
     {
@@ -394,7 +500,8 @@ else
         new MoveRequest(_op.LotId, _op.LocationId, _op.ToLocationId, _op.Quantity), L["在庫を移動しました。"]);
 
     private Task AdjustAsync() => PostAsync("api/inventory/adjust",
-        new AdjustRequest(_op.LotId, _op.LocationId, _op.NewQuantity, _op.Reason ?? "実棚差異"), L["数量を調整しました。"]); // 理由の既定値は在庫トランザクションの備考として保存されるので訳さない
+        new AdjustRequest(_op.LotId, _op.LocationId, _op.NewQuantity, _op.Reason ?? "実棚差異"), L["数量を調整しました。"], // 理由の既定値は在庫トランザクションの備考として保存されるので訳さない
+        acceptedMessage: L["差がしきい値を超えたので承認待ちにしました。承認されるまで在庫は変わりません。"]);
 
     private Task ChangeStatusAsync() => PostAsync("api/inventory/status",
         new LotStatusRequest(_op.LotId, _op.Status, _op.Reason), L["在庫ステータスを変更しました。"]);
@@ -420,7 +527,8 @@ else
     private Task IssueReturnAsync() => PostAsync("api/inventory/issue-return",
         new IssueReturnRequest(_op.LotId, _op.LocationId, _op.Quantity, null), L["払出戻しを登録しました。"]);
 
-    private async Task PostAsync<T>(string url, T body, string successMessage)
+    /// <summary>在庫操作を送る。acceptedMessage は 202（承認待ちにした）のときに出す文言</summary>
+    private async Task PostAsync<T>(string url, T body, string successMessage, string? acceptedMessage = null)
     {
         if (_busy)
         {
@@ -442,7 +550,9 @@ else
                 _error = error;
                 return;
             }
-            _message = successMessage;
+            _message = response.StatusCode == System.Net.HttpStatusCode.Accepted && acceptedMessage is not null
+                ? acceptedMessage
+                : successMessage;
             await LoadStocksAsync();
         }
         finally
