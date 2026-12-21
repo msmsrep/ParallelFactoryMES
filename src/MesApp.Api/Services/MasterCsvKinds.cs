@@ -45,6 +45,7 @@ public static class MasterCsvKinds
             new("StandardDefectRate", "標準不良率(%)", false, "0〜99.99。指図の予定材料をこの率ぶん割り増す"),
             new("DefaultLocationCode", "既定ロケーション", false, "推奨ロケーションの第一候補。空欄で解除"),
             new("IsActive", "有効", false, "true / false。falseで無効化"),
+            new("AdjustApprovalThreshold", "調整の承認のしきい値", false, "在庫調整・棚卸差異の差がこの数量を超えると承認待ちにする。空欄で承認しない"),
         ]),
         new(Processes, "工程", false,
         [

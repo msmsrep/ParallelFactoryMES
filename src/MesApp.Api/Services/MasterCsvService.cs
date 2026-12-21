@@ -65,6 +65,7 @@ public sealed partial class MasterCsvService(
         {
             p.Code, p.Name, p.Unit, p.Specification, p.Type.ToString(), Num(p.StandardDefectRate),
             p.DefaultLocation?.Code, Bool(p.IsActive),
+            p.AdjustApprovalThreshold is { } threshold ? Num(threshold) : null,
         })];
     }
 

@@ -14,12 +14,15 @@ public record ProductRequest(
     /// <summary>標準不良率（%）。予定材料の数量を割り増す（÷(1－率)）ため100%は受け付けない</summary>
     [Range(0, 99.99)] decimal StandardDefectRate,
     /// <summary>既定の入庫先ロケーション（推奨ロケーション指示の第一候補。D-10-30-03、D-40-40-03）</summary>
-    int? DefaultLocationId = null);
+    int? DefaultLocationId = null,
+    /// <summary>在庫調整・棚卸差異の承認のしきい値（数量）。null なら承認しない</summary>
+    [Range(0.000001, double.MaxValue)] decimal? AdjustApprovalThreshold = null);
 
 public record ProductResponse(
     int Id, string Code, string Name, string Unit, string? Specification,
     ProductType Type, decimal StandardDefectRate, bool IsActive,
-    int? DefaultLocationId = null, string? DefaultLocationCode = null);
+    int? DefaultLocationId = null, string? DefaultLocationCode = null,
+    decimal? AdjustApprovalThreshold = null);
 
 // ---- MBOM（BomItem）----
 

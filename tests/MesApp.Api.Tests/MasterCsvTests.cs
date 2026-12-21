@@ -47,9 +47,46 @@ public class MasterCsvTests
         var bytes = await export.Content.ReadAsByteArrayAsync();
         Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, bytes.Take(3));
         var text = Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3);
-        Assert.StartsWith("Code,Name,Unit,Specification,Type,StandardDefectRate,DefaultLocationCode,IsActive\r\n", text);
+        Assert.StartsWith("Code,Name,Unit,Specification,Type,StandardDefectRate,DefaultLocationCode,IsActive,AdjustApprovalThreshold\r\n", text);
         Assert.Contains("P-001,テスト製品,個,規格A,Product,1.5,,true", text);
         Assert.Contains("\"カンマ, と \"\"引用符\"\" を含む名前\"", text);
+    }
+
+    [Fact]
+    public async Task 調整の承認のしきい値は単票APIとCSVで登録でき_列を省くと保たれ空欄で外れる()
+    {
+        using var factory = new ApiFactory();
+        using var client = await TestAuth.CreateAdminClientAsync(factory);
+
+        // 単票API：0以下は入力不正、正の数は保存される
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/products",
+            new ProductRequest("P-000", "不正", "個", null, ProductType.Material, 0m, AdjustApprovalThreshold: 0m))).StatusCode);
+        var created = await client.PostAsJsonAsync("/api/products",
+            new ProductRequest("P-API", "単票", "個", null, ProductType.Material, 0m, AdjustApprovalThreshold: 5m));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.Equal(5m, (await created.Content.ReadFromJsonAsync<ProductResponse>())!.AdjustApprovalThreshold);
+
+        // CSV：0 は入力不正
+        var invalid = await ImportAsync(client, "products", "Code,Name,Unit,AdjustApprovalThreshold\nP-001,部材,kg,0\n");
+        Assert.False(invalid.Succeeded);
+        Assert.Contains(invalid.Errors, e => e.Line == 2 && e.Message.Contains("AdjustApprovalThreshold"));
+
+        Assert.True((await ImportAsync(client, "products", "Code,Name,Unit,AdjustApprovalThreshold\nP-001,部材,kg,2.5\n")).Succeeded);
+        async Task<decimal?> ThresholdAsync() =>
+            (await client.GetFromJsonAsync<List<ProductResponse>>("/api/products"))!.Single(p => p.Code == "P-001").AdjustApprovalThreshold;
+        Assert.Equal(2.5m, await ThresholdAsync());
+
+        // 出力して取り込み直すと値が戻る
+        var text = await client.GetStringAsync("/api/masters/csv/products");
+        Assert.EndsWith(",true,2.5", text.Split("\r\n").Single(l => l.StartsWith("P-001,")));
+        Assert.True((await ImportAsync(client, "products", text.TrimStart('\uFEFF'))).Succeeded);
+        Assert.Equal(2.5m, await ThresholdAsync());
+
+        // 列を省くと今の値のまま、空欄で承認しない（null）
+        Assert.True((await ImportAsync(client, "products", "Code,Name,Unit\nP-001,部材,kg\n")).Succeeded);
+        Assert.Equal(2.5m, await ThresholdAsync());
+        Assert.True((await ImportAsync(client, "products", "Code,Name,Unit,AdjustApprovalThreshold\nP-001,部材,kg,\n")).Succeeded);
+        Assert.Null(await ThresholdAsync());
     }
 
     [Fact]

@@ -2180,6 +2180,10 @@ namespace MesApp.Migrations.SqlServer.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("AdjustApprovalThreshold")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(50)

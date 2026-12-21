@@ -46,7 +46,14 @@
                     }
                 </select>
             </div>
+            <div class="form-field">
+                <label>@L["調整の承認のしきい値"]</label>
+                <input type="number" step="any" min="0" @bind="_adjustThreshold" placeholder="@L["承認しない"]" />
+            </div>
         </div>
+        <p class="text-muted">
+            @L["在庫調整・棚卸差異の差がしきい値を超えると承認待ちになる。空欄なら承認せずにすぐ反映する。"]
+        </p>
         <p class="text-muted">
             @L["既定ロケーションを決めておくと、受入・完成品入庫でそこを第一候補として推奨する。"]
             @L["未指定でも、同じ品目の在庫がある場所と品目区分の既定エリアから推奨を出す。"]
@@ -134,6 +141,7 @@
     private ProductType _type = ProductType.Product;
     private decimal _defectRate;
     private int _defaultLocationId;
+    private decimal? _adjustThreshold;
 
     private string? _error;
     private string? _message;
@@ -158,6 +166,7 @@
         _type = product.Type;
         _defectRate = product.StandardDefectRate;
         _defaultLocationId = product.DefaultLocationId ?? 0;
+        _adjustThreshold = product.AdjustApprovalThreshold;
     }
 
     private void ResetForm()
@@ -170,6 +179,7 @@
         _type = ProductType.Product;
         _defectRate = 0;
         _defaultLocationId = 0;
+        _adjustThreshold = null;
     }
 
     private async Task SaveAsync()
@@ -185,7 +195,7 @@
         try
         {
             var request = new ProductRequest(_code, _name, _unit, _specification, _type, _defectRate,
-                _defaultLocationId == 0 ? null : _defaultLocationId);
+                _defaultLocationId == 0 ? null : _defaultLocationId, _adjustThreshold);
             var response = _editingId is null
                 ? await Http.PostAsJsonAsync("api/products", request)
                 : await Http.PutAsJsonAsync($"api/products/{_editingId}", request);

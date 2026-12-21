@@ -2178,6 +2178,10 @@ namespace MesApp.Migrations.PostgreSql.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("AdjustApprovalThreshold")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(50)

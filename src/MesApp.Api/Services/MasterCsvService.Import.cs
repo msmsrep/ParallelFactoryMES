@@ -222,6 +222,8 @@ public sealed partial class MasterCsvService
             var defaultLocationId = reader.Reference(
                 "DefaultLocationCode", product.DefaultLocationId, locationIds, "ロケーション");
             var isActive = reader.Bool("IsActive", product.IsActive);
+            // 列を省けば今の値のまま、空欄なら承認しない（null）
+            var threshold = reader.NumberOrNull("AdjustApprovalThreshold", product.AdjustApprovalThreshold, 0.000001m);
             if (reader.Failed)
             {
                 continue;
@@ -234,6 +236,7 @@ public sealed partial class MasterCsvService
             product.StandardDefectRate = defectRate;
             product.DefaultLocationId = defaultLocationId;
             product.IsActive = isActive;
+            product.AdjustApprovalThreshold = threshold;
             product.UpdatedAt = DateTimeOffset.UtcNow;
 
             if (isNew)

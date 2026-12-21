@@ -87,6 +87,7 @@ public class ProductsController(
             Type = request.Type,
             StandardDefectRate = request.StandardDefectRate,
             DefaultLocationId = request.DefaultLocationId,
+            AdjustApprovalThreshold = request.AdjustApprovalThreshold,
         };
         db.Products.Add(product);
         await db.SaveChangesAsync(ct);
@@ -120,6 +121,7 @@ public class ProductsController(
         product.Type = request.Type;
         product.StandardDefectRate = request.StandardDefectRate;
         product.DefaultLocationId = request.DefaultLocationId;
+        product.AdjustApprovalThreshold = request.AdjustApprovalThreshold;
         product.UpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(ct);
         await auditLogger.LogAsync("Master", "Update", nameof(Product), id.ToString(),
@@ -251,5 +253,6 @@ public class ProductsController(
     private static readonly Expression<Func<Product, ProductResponse>> Projection =
         p => new ProductResponse(
             p.Id, p.Code, p.Name, p.Unit, p.Specification, p.Type, p.StandardDefectRate, p.IsActive,
-            p.DefaultLocationId, p.DefaultLocation == null ? null : p.DefaultLocation.Code);
+            p.DefaultLocationId, p.DefaultLocation == null ? null : p.DefaultLocation.Code,
+            p.AdjustApprovalThreshold);
 }

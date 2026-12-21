@@ -33,6 +33,13 @@ public class Product : IDeactivatableMaster
     public int? DefaultLocationId { get; set; }
     public Location? DefaultLocation { get; set; }
 
+    /// <summary>
+    /// 在庫の数量調整・棚卸差異の承認のしきい値（品目の単位の数量。D-10-30-04、D-50-10-04）。
+    /// 調整前後の差の絶対値がこれを超えると承認待ちにする。null なら承認しない（今までどおりすぐに反映）。
+    /// 単価を持たないので金額ではなく数量で決める（docs-dev/InventoryApprovalTasks.md 決定事項1）
+    /// </summary>
+    public decimal? AdjustApprovalThreshold { get; set; }
+
     public bool IsActive { get; set; } = true;
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;

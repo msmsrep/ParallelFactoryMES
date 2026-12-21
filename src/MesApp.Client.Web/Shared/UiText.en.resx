@@ -4782,4 +4782,13 @@
   <data name="設備の状態の変化" xml:space="preserve">
     <value>Equipment status changes</value>
   </data>
+  <data name="調整の承認のしきい値" xml:space="preserve">
+    <value>Adjustment approval threshold</value>
+  </data>
+  <data name="承認しない" xml:space="preserve">
+    <value>No approval</value>
+  </data>
+  <data name="在庫調整・棚卸差異の差がしきい値を超えると承認待ちになる。空欄なら承認せずにすぐ反映する。" xml:space="preserve">
+    <value>If the variance of an inventory adjustment or stocktaking exceeds the threshold, it waits for approval. If blank, it is applied immediately without approval.</value>
+  </data>
 </root>

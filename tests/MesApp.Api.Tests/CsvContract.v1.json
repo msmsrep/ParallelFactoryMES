@@ -44,6 +44,11 @@
           "name": "IsActive",
           "required": false,
           "aliases": []
+        },
+        {
+          "name": "AdjustApprovalThreshold",
+          "required": false,
+          "aliases": []
         }
       ]
     },

@@ -2811,4 +2811,10 @@
   <data name="from は to 以前の日付にしてください。" xml:space="preserve">
     <value>Specify a from date on or before the to date.</value>
   </data>
+  <data name="調整の承認のしきい値" xml:space="preserve">
+    <value>Adjustment approval threshold</value>
+  </data>
+  <data name="在庫調整・棚卸差異の差がこの数量を超えると承認待ちにする。空欄で承認しない" xml:space="preserve">
+    <value>If the variance of an inventory adjustment or stocktaking exceeds this quantity, it waits for approval. Leave blank for no approval</value>
+  </data>
 </root>
