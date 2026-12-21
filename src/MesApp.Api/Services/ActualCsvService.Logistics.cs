@@ -243,8 +243,9 @@ public sealed partial class ActualCsvService
             if (outcome.Value!.Status == StocktakeStatus.PendingApproval)
             {
                 // 差がしきい値を超えた棚卸はエラーにせず承認待ちにし、取込結果で知らせる（決定事項4）
-                _warnings.Add(new CsvImportError(head.Line, ApiText.T(
-                    "棚卸 '{0}' は差がしきい値を超えた明細があるので承認待ちにしました。在庫はまだ変わっていません。", stocktakeNo)));
+                _warnings.Add(new CsvImportError(head.Line, _dryRun
+                    ? ApiText.T("棚卸 '{0}' は差がしきい値を超えた明細があるので、取り込むと承認待ちになります（在庫は承認されるまで変わりません）。", stocktakeNo)
+                    : ApiText.T("棚卸 '{0}' は差がしきい値を超えた明細があるので承認待ちにしました。在庫はまだ変わっていません。", stocktakeNo)));
             }
             created++;
         }

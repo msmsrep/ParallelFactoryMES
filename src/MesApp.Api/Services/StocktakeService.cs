@@ -158,6 +158,9 @@ public sealed class StocktakeService(
                 detail: new { stocktakeNo = stocktake.StocktakeNo, exceeded }, ct: ct);
             return Outcome<Stocktake>.Ok(stocktake);
         }
+        // 却下のあと、しきい値以内に直して確定し直したときは承認を経ていないので、前回の申請者を残さない
+        stocktake.ApprovalRequestedByUserId = null;
+        stocktake.ApprovalRequestedAt = null;
         return await ApplyAsync(stocktake, userId, "StocktakeFinalize", ct);
     }
 

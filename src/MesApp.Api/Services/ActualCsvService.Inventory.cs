@@ -102,9 +102,11 @@ public sealed partial class ActualCsvService
                 }
                 if (adjusted.Value!.Pending is { } pending)
                 {
-                    _warnings.Add(new CsvImportError(reader.Line, ApiText.T(
-                        "ロット '{0}' の調整は差がしきい値を超えたので承認待ちにしました（申請 {1}）。在庫はまだ変わっていません。",
-                        lotNumber, pending.Id)));
+                    // 検証だけのときは申請も取り消すので、申請の番号は出さない
+                    _warnings.Add(new CsvImportError(reader.Line, _dryRun
+                        ? ApiText.T("ロット '{0}' の調整は差がしきい値を超えるので、取り込むと承認待ちになります（在庫は承認されるまで変わりません）。", lotNumber)
+                        : ApiText.T("ロット '{0}' の調整は差がしきい値を超えたので承認待ちにしました（申請 {1}）。在庫はまだ変わっていません。",
+                            lotNumber, pending.Id)));
                 }
                 created++;
                 continue;

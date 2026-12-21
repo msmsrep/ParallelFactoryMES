@@ -195,7 +195,8 @@
         try
         {
             var request = new ProductRequest(_code, _name, _unit, _specification, _type, _defectRate,
-                _defaultLocationId == 0 ? null : _defaultLocationId, _adjustThreshold);
+                _defaultLocationId == 0 ? null : _defaultLocationId, _adjustThreshold,
+                ClearAdjustApprovalThreshold: _editingId is not null && _adjustThreshold is null);
             var response = _editingId is null
                 ? await Http.PostAsJsonAsync("api/products", request)
                 : await Http.PutAsJsonAsync($"api/products/{_editingId}", request);

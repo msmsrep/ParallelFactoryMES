@@ -64,7 +64,21 @@ public class MasterCsvTests
         var created = await client.PostAsJsonAsync("/api/products",
             new ProductRequest("P-API", "単票", "個", null, ProductType.Material, 0m, AdjustApprovalThreshold: 5m));
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        Assert.Equal(5m, (await created.Content.ReadFromJsonAsync<ProductResponse>())!.AdjustApprovalThreshold);
+        var apiProduct = (await created.Content.ReadFromJsonAsync<ProductResponse>())!;
+        Assert.Equal(5m, apiProduct.AdjustApprovalThreshold);
+
+        // 単票APIの更新：省くと今の値のまま、Clear で外れる（この項目を知らない連携先の更新で承認が外れない）
+        async Task<decimal?> PutAsync(decimal? threshold, bool clear)
+        {
+            var put = await client.PutAsJsonAsync($"/api/products/{apiProduct.Id}", new ProductRequest(
+                "P-API", "単票", "個", null, ProductType.Material, 0m,
+                AdjustApprovalThreshold: threshold, ClearAdjustApprovalThreshold: clear));
+            put.EnsureSuccessStatusCode();
+            return (await put.Content.ReadFromJsonAsync<ProductResponse>())!.AdjustApprovalThreshold;
+        }
+        Assert.Equal(5m, await PutAsync(null, clear: false));
+        Assert.Equal(7m, await PutAsync(7m, clear: false));
+        Assert.Null(await PutAsync(null, clear: true));
 
         // CSV：0 は入力不正
         var invalid = await ImportAsync(client, "products", "Code,Name,Unit,AdjustApprovalThreshold\nP-001,部材,kg,0\n");

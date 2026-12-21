@@ -113,16 +113,24 @@
         {
             <p class="text-muted">@L["差がしきい値を超えた明細があるので承認待ちです。承認されると、承認の時点の在庫と実棚の差で在庫へ反映します。"]</p>
             <AuthorizeView Roles="@MesRoleGroups.InventoryApprove">
-                <div class="form-grid">
-                    <div class="form-field">
-                        <label>@L["却下の理由（却下するとき必須）"]</label>
-                        <input @bind="_rejectReason" maxlength="500" />
+                @if (UserIdOf(context) == _selected.ApprovalRequestedByUserId)
+                {
+                    @* 確定の操作をした本人は承認・却下できない（API と同じ。押しても断られるボタンを出さない） *@
+                    <p class="text-muted">@L["確定の操作をした本人は承認・却下できません。別の承認者に依頼してください。"]</p>
+                }
+                else
+                {
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label>@L["却下の理由（却下するとき必須）"]</label>
+                            <input @bind="_rejectReason" maxlength="500" />
+                        </div>
                     </div>
-                </div>
-                <div class="actions mt-2">
-                    <button class="btn" disabled="@_busy" @onclick="ApproveAsync">@L["承認（差異を棚卸調整）"]</button>
-                    <button class="btn btn-danger" disabled="@_busy" @onclick="RejectAsync">@L["却下（指示に戻す）"]</button>
-                </div>
+                    <div class="actions mt-2">
+                        <button class="btn" disabled="@_busy" @onclick="ApproveAsync">@L["承認（差異を棚卸調整）"]</button>
+                        <button class="btn btn-danger" disabled="@_busy" @onclick="RejectAsync">@L["却下（指示に戻す）"]</button>
+                    </div>
+                }
             </AuthorizeView>
         }
         @if (_selected.Status == StocktakeStatus.Instructed)
@@ -145,6 +153,10 @@
     private readonly Dictionary<int, decimal> _counts = [];
     private int _targetLocationId;
     private string? _rejectReason;
+
+    /// <summary>ログインしている利用者の ID（確定の操作をした本人かどうかで承認・却下を出し分ける）</summary>
+    private static string? UserIdOf(AuthenticationState state) =>
+        state.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
     private string? _error;
     private string? _message;
     private bool _busy;
@@ -263,15 +275,19 @@
             _error = L["却下の理由を入力してください。"];
             return;
         }
-        await PostAsync($"api/stocktakes/{_selected!.Id}/reject", L["却下し、指示に戻しました。"],
-            new AdjustmentDecisionRequest(_rejectReason));
-        _rejectReason = null;
+        // 失敗したときは理由を残し、直して押し直せるようにする
+        if (await PostAsync($"api/stocktakes/{_selected!.Id}/reject", L["却下し、指示に戻しました。"],
+                new AdjustmentDecisionRequest(_rejectReason)))
+        {
+            _rejectReason = null;
+        }
     }
 
     private async Task CancelAsync() =>
         await PostAsync($"api/stocktakes/{_selected!.Id}/cancel", L["棚卸を取消しました。"]);
 
-    private async Task PostAsync(string url, string successMessage, object? body = null)
+    /// <summary>棚卸の操作を送り、成功したかを返す</summary>
+    private async Task<bool> PostAsync(string url, string successMessage, object? body = null)
     {
         _busy = true;
         _error = null;
@@ -282,11 +298,12 @@
             if (await response.ReadErrorAsync(L["操作に失敗しました。"]) is { } error)
             {
                 _error = error;
-                return;
+                return false;
             }
             _selected = await response.Content.ReadFromJsonAsync<StocktakeResponse>();
             _message = successMessage;
             await LoadAsync();
+            return true;
         }
         finally
         {

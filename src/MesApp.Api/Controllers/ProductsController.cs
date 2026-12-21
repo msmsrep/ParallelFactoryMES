@@ -121,11 +121,24 @@ public class ProductsController(
         product.Type = request.Type;
         product.StandardDefectRate = request.StandardDefectRate;
         product.DefaultLocationId = request.DefaultLocationId;
-        product.AdjustApprovalThreshold = request.AdjustApprovalThreshold;
+        // 省けば今の値のまま、外すのは明示したときだけ（承認の統制が連携先の更新で黙って外れないように）
+        var beforeThreshold = product.AdjustApprovalThreshold;
+        product.AdjustApprovalThreshold = request.ClearAdjustApprovalThreshold
+            ? null
+            : request.AdjustApprovalThreshold ?? product.AdjustApprovalThreshold;
         product.UpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(ct);
+        // しきい値は承認の統制なので、変えたときは前後を残す
+        object detail = beforeThreshold == product.AdjustApprovalThreshold
+            ? $"code={product.Code}"
+            : new
+            {
+                code = product.Code,
+                before = new { adjustApprovalThreshold = beforeThreshold },
+                after = new { adjustApprovalThreshold = product.AdjustApprovalThreshold },
+            };
         await auditLogger.LogAsync("Master", "Update", nameof(Product), id.ToString(),
-            detail: $"code={product.Code}", ct: ct);
+            detail: detail, ct: ct);
         return await LoadAsync(id, ct);
     }
 

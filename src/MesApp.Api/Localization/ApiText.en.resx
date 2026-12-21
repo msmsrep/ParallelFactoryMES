@@ -2847,4 +2847,10 @@
   <data name="棚卸 '{0}' は差がしきい値を超えた明細があるので承認待ちにしました。在庫はまだ変わっていません。" xml:space="preserve">
     <value>Stocktaking '{0}' has lines whose variance exceeds the threshold, so it now waits for approval. The stock has not changed yet.</value>
   </data>
+  <data name="ロット '{0}' の調整は差がしきい値を超えるので、取り込むと承認待ちになります（在庫は承認されるまで変わりません）。" xml:space="preserve">
+    <value>The adjustment of lot '{0}' exceeds the threshold, so importing it will make it wait for approval (the stock does not change until it is approved).</value>
+  </data>
+  <data name="棚卸 '{0}' は差がしきい値を超えた明細があるので、取り込むと承認待ちになります（在庫は承認されるまで変わりません）。" xml:space="preserve">
+    <value>Stocktaking '{0}' has lines whose variance exceeds the threshold, so importing it will make it wait for approval (the stock does not change until it is approved).</value>
+  </data>
 </root>

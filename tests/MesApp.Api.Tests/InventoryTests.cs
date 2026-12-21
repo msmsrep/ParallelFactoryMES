@@ -160,7 +160,8 @@ public class InventoryTests
     {
         var p = (await admin.GetFromJsonAsync<ProductResponse>($"/api/products/{productId}"))!;
         (await admin.PutAsJsonAsync($"/api/products/{productId}", new ProductRequest(
-            p.Code, p.Name, p.Unit, p.Specification, p.Type, p.StandardDefectRate, p.DefaultLocationId, threshold)))
+            p.Code, p.Name, p.Unit, p.Specification, p.Type, p.StandardDefectRate, p.DefaultLocationId, threshold,
+            ClearAdjustApprovalThreshold: threshold is null)))
             .EnsureSuccessStatusCode();
     }
 
@@ -281,10 +282,17 @@ public class InventoryTests
         var lot = await Phase3TestData.ReceiveAsync(admin, ctx.MaterialId, 100m, ctx.MaterialLocationId);
         await SetAdjustThresholdAsync(admin, ctx.MaterialId, 10m);
 
-        var result = await Phase3TestData.ImportCsvAsync(admin, "actuals/csv/inventory-operations",
-            "Operation,LotNumber,LocationCode,Quantity,Reason\n" +
+        var csv = "Operation,LotNumber,LocationCode,Quantity,Reason\n" +
             $"Adjust,{lot.LotNumber},LOC-M,97,数え直し\n" +
-            $"Adjust,{lot.LotNumber},LOC-M,50,実棚差異\n");
+            $"Adjust,{lot.LotNumber},LOC-M,50,実棚差異\n";
+
+        // 検証だけのときは申請も取り消すので、「取り込むと承認待ちになる」と伝え、申請は残らない
+        var dry = await Phase3TestData.ImportCsvAsync(admin, "actuals/csv/inventory-operations", csv, dryRun: true);
+        Assert.True(dry.Succeeded);
+        Assert.Contains("取り込むと承認待ちになります", Assert.Single(dry.Warnings).Message);
+        Assert.Empty((await admin.GetFromJsonAsync<List<InventoryAdjustmentRequestResponse>>("/api/inventory/adjustment-requests"))!);
+
+        var result = await Phase3TestData.ImportCsvAsync(admin, "actuals/csv/inventory-operations", csv);
 
         Assert.True(result.Succeeded, string.Join(" / ", result.Errors.Select(e => $"{e.Line}行目 {e.Message}")));
         var warning = Assert.Single(result.Warnings);

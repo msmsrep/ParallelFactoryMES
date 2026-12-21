@@ -4869,4 +4869,7 @@
   <data name="却下し、指示に戻しました。" xml:space="preserve">
     <value>Rejected and returned to Instructed.</value>
   </data>
+  <data name="確定の操作をした本人は承認・却下できません。別の承認者に依頼してください。" xml:space="preserve">
+    <value>The person who finalized it cannot approve or reject it. Ask another approver.</value>
+  </data>
 </root>

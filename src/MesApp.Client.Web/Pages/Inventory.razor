@@ -231,12 +231,19 @@ else if (_tab == "approvals")
                             <td>@request.RequestedByName</td>
                             <td>@request.RequestedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
                             <td class="actions">
+                                @* 申請者本人は取下げだけ、それ以外の人は承認・却下だけ（API と同じ分け方。押しても断られるボタンを出さない） *@
                                 <AuthorizeView Roles="@MesRoleGroups.InventoryApprove">
-                                    <button class="btn btn-sm" disabled="@_busy" @onclick='() => DecideAsync(request, "approve")'>@L["承認"]</button>
-                                    <button class="btn btn-danger btn-sm" disabled="@_busy" @onclick='() => DecideAsync(request, "reject")'>@L["却下"]</button>
+                                    @if (UserIdOf(context) != request.RequestedByUserId)
+                                    {
+                                        <button class="btn btn-sm" disabled="@_busy" @onclick='() => DecideAsync(request, "approve")'>@L["承認"]</button>
+                                        <button class="btn btn-danger btn-sm" disabled="@_busy" @onclick='() => DecideAsync(request, "reject")'>@L["却下"]</button>
+                                    }
                                 </AuthorizeView>
                                 <AuthorizeView Roles="@MesRoleGroups.InventoryManage">
-                                    <button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick='() => DecideAsync(request, "withdraw")'>@L["取下げ"]</button>
+                                    @if (UserIdOf(context) == request.RequestedByUserId)
+                                    {
+                                        <button class="btn btn-secondary btn-sm" disabled="@_busy" @onclick='() => DecideAsync(request, "withdraw")'>@L["取下げ"]</button>
+                                    }
                                 </AuthorizeView>
                             </td>
                         </tr>
@@ -351,6 +358,10 @@ else
     private PagedResult<StockResponse>? _stocks;
     private List<StockResponse>? _expiring;
     private List<InventoryAdjustmentRequestResponse>? _requests;
+
+    /// <summary>ログインしている利用者の ID（申請者本人かどうかでボタンを出し分ける）</summary>
+    private static string? UserIdOf(AuthenticationState state) =>
+        state.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
     private string? _decisionReason;
     private PagedResult<TransactionResponse>? _transactions;
     private List<LocationResponse> _locations = [];
