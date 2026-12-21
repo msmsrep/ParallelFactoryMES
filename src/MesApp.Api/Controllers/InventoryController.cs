@@ -252,7 +252,7 @@ public class InventoryController(
             r.Lot.Product.AdjustApprovalThreshold,
             r.Reason, r.Status,
             r.RequestedByUserId, NameOf(r.RequestedByUserId), r.RequestedAt,
-            NameOf(r.ProcessedByUserId), r.ProcessedAt, r.ProcessNote))];
+            NameOf(r.ProcessedByUserId), r.ProcessedAt, r.ProcessNote, r.DayTotalDelta))];
     }
 
     /// <summary>在庫ステータス変更（保留・検査待ち・不良・廃棄予定等。D-10-30-08。ロット単位）</summary>

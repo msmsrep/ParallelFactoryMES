@@ -22,6 +22,7 @@ public sealed class LotOperationService(
     InventoryService inventory,
     LotStatusService lotStatus,
     NumberingService numbering,
+    IBusinessDateService businessDate,
     IAuditLogger auditLogger)
 {
     /// <summary>在庫移動（D-10-30-02）</summary>
@@ -59,7 +60,8 @@ public sealed class LotOperationService(
 
     /// <summary>
     /// 数量調整（実在庫との差異訂正 D-10-30-04。理由必須・変更前後を監査ログに残す）。
-    /// 差の絶対値が品目の <see cref="Product.AdjustApprovalThreshold"/> を超えると在庫は動かさず、承認待ちの申請を作る
+    /// 同じ製造日にこのロット×ロケーションへした調整の差の合計（今回を含む。決定事項1-2）の絶対値が
+    /// 品目の <see cref="Product.AdjustApprovalThreshold"/> を超えると在庫は動かさず、承認待ちの申請を作る
     /// （docs-dev/InventoryApprovalTasks.md 決定事項1・2）。同じロット×ロケーションに承認待ちがあれば調整させない（決定事項3-1）
     /// </summary>
     public async Task<Outcome<AdjustResult>> AdjustAsync(
@@ -91,7 +93,11 @@ public sealed class LotOperationService(
                 ApiText.T("ロット '{0}' のこのロケーションの在庫には承認待ちの調整があります。承認か却下を待ってください。", lot.LotNumber));
         }
 
-        if (lot.Product!.AdjustApprovalThreshold is { } threshold && Math.Abs(delta) > threshold)
+        // しきい値以下の調整を繰り返して承認を避けられないよう、同じ製造日の調整を合計して判定する（決定事項1-2）
+        var dayTotal = lot.Product!.AdjustApprovalThreshold is null
+            ? delta
+            : await DayTotalDeltaAsync(lotId, locationId, ct) + delta;
+        if (lot.Product.AdjustApprovalThreshold is { } threshold && Math.Abs(dayTotal) > threshold)
         {
             var request = new InventoryAdjustmentRequest
             {
@@ -99,13 +105,14 @@ public sealed class LotOperationService(
                 LocationId = locationId,
                 BeforeQuantity = current,
                 AfterQuantity = newQuantity,
+                DayTotalDelta = dayTotal,
                 Reason = reason ?? string.Empty,
                 RequestedByUserId = userId,
             };
             db.InventoryAdjustmentRequests.Add(request);
             await db.SaveChangesAsync(ct);
             await auditLogger.LogAsync("Inventory", "AdjustRequest", nameof(InventoryAdjustmentRequest), request.Id.ToString(),
-                detail: new { lot = lot.LotNumber, locationId, before = current, after = newQuantity, reason, threshold }, ct: ct);
+                detail: new { lot = lot.LotNumber, locationId, before = current, after = newQuantity, dayTotal, reason, threshold }, ct: ct);
             return Outcome<AdjustResult>.Ok(new AdjustResult(lot, request));
         }
 
@@ -114,6 +121,36 @@ public sealed class LotOperationService(
             return Outcome<AdjustResult>.Invalid(error);
         }
         return Outcome<AdjustResult>.Ok(new AdjustResult(lot, null));
+    }
+
+    /// <summary>
+    /// 今の製造日に、このロット×ロケーションへすぐに反映した調整（在庫トランザクション Adjust）の差の合計。
+    /// 承認があった日は、直近の承認より後の調整だけを数える（承認者は申請に出た合計を見て認めているので、
+    /// そこまでの分を数え直すと承認の後の小さな訂正まで承認待ちになる。承認した調整そのものも除く）。
+    /// 棚卸調整（StocktakeAdjust）は棚卸の確定で別に判定するので含めない
+    /// </summary>
+    private async Task<decimal> DayTotalDeltaAsync(int lotId, int locationId, CancellationToken ct)
+    {
+        var (start, end) = businessDate.GetRange(businessDate.Today);
+        // SQLite は DateTimeOffset の比較を SQL にできないので、日時の絞り込みはメモリで行う（半開区間）
+        var approved = (await db.InventoryAdjustmentRequests.AsNoTracking()
+                .Where(r => r.LotId == lotId && r.LocationId == locationId
+                    && r.Status == InventoryAdjustmentRequestStatus.Approved)
+                .Select(r => new { r.ProcessedAt, r.BeforeQuantity, r.AfterQuantity })
+                .ToListAsync(ct))
+            .Where(r => r.ProcessedAt >= start && r.ProcessedAt < end)
+            .ToList();
+        // 承認した調整の在庫トランザクションは承認の日時（ProcessedAt）の後に作られるので、ここから数えて差し引く
+        var from = approved.Count == 0 ? start : approved.Max(r => r.ProcessedAt!.Value);
+        var applied = (await db.InventoryTransactions.AsNoTracking()
+                .Where(t => t.LotId == lotId && t.Type == InventoryTransactionType.Adjust
+                    && (t.ToLocationId == locationId || t.FromLocationId == locationId))
+                .Select(t => new { t.Timestamp, t.Quantity, t.ToLocationId })
+                .ToListAsync(ct))
+            .Where(t => t.Timestamp >= from && t.Timestamp < end)
+            .Sum(t => t.ToLocationId == locationId ? t.Quantity : -t.Quantity);
+        var approvedSinceFrom = approved.Where(r => r.ProcessedAt >= from).Sum(r => r.AfterQuantity - r.BeforeQuantity);
+        return applied - approvedSinceFrom;
     }
 
     /// <summary>調整の申請の承認。今の在庫が申請時と同じときだけ反映する（決定事項2-1）。申請者本人は承認できない（決定事項5-1）</summary>

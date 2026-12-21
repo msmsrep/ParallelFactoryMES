@@ -282,6 +282,13 @@ public class InventoryAdjustmentRequest
     /// <summary>調整後の数量</summary>
     public decimal AfterQuantity { get; set; }
 
+    /// <summary>
+    /// 同じ製造日にこのロット×ロケーションへした調整の差の合計（この申請を含む。承認を経た調整は除く）。
+    /// しきい値はこの合計の絶対値で判定するので、1回の差がしきい値以下でも承認待ちになることがある（Spec.md 改訂185）。
+    /// 改訂185より前の申請は null
+    /// </summary>
+    public decimal? DayTotalDelta { get; set; }
+
     /// <summary>調整の理由（承認したときの在庫トランザクションの備考になる）</summary>
     public string Reason { get; set; } = string.Empty;
 

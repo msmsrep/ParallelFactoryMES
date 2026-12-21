@@ -1135,6 +1135,9 @@ namespace MesApp.Infrastructure.Migrations
                     b.Property<decimal>("BeforeQuantity")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("DayTotalDelta")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("LocationId")
                         .HasColumnType("INTEGER");
 

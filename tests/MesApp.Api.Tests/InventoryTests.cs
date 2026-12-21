@@ -222,6 +222,45 @@ public class InventoryTests
     }
 
     [Fact]
+    public async Task しきい値以下の調整も同じ製造日の合計が超えると承認待ちになり_承認の後は数え直す()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        var lot = await Phase3TestData.ReceiveAsync(admin, ctx.MaterialId, 100m, ctx.MaterialLocationId);
+        await SetAdjustThresholdAsync(admin, ctx.MaterialId, 10m);
+        using var logistics = await TestAuth.CreateUserClientAsync(factory, admin, "logi1", "Passw0rd123", MesRoles.Logistics);
+        using var manager = await TestAuth.CreateUserClientAsync(factory, admin, "pm1", "Passw0rd123", MesRoles.ProductionManager);
+        Task<HttpResponseMessage> AdjustAsync(decimal after) => logistics.PostAsJsonAsync("/api/inventory/adjust",
+            new AdjustRequest(lot.Id, ctx.MaterialLocationId, after, "数え直し"));
+
+        // −6、+2、−6 は合計 −10 でしきい値ちょうど（超えない）なので、すぐに反映する
+        Assert.Equal(HttpStatusCode.NoContent, (await AdjustAsync(94m)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await AdjustAsync(96m)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await AdjustAsync(90m)).StatusCode);
+
+        // 次の −1 は1回の差はしきい値以下でも、合計 −11 で超えるので承認待ち。申請に合計が載る
+        var requested = await AdjustAsync(89m);
+        Assert.Equal(HttpStatusCode.Accepted, requested.StatusCode);
+        var pending = (await requested.Content.ReadFromJsonAsync<InventoryAdjustmentRequestResponse>())!;
+        Assert.Equal((90m, 89m, -11m), (pending.BeforeQuantity, pending.AfterQuantity, pending.DayTotalDelta));
+        Assert.Equal(90m, await Phase3TestData.GetStockQuantityAsync(admin, lot.Id, ctx.MaterialLocationId));
+
+        // 承認すると、そこまでの合計は承認者が認めたので数え直す（次の −1 はすぐに反映する）
+        Assert.Equal(HttpStatusCode.OK, (await manager.PostAsync($"/api/inventory/adjustment-requests/{pending.Id}/approve", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await AdjustAsync(88m)).StatusCode);
+        // 承認の後からの合計（−1 −10 = −11）が超えると、また承認待ち
+        var again = await AdjustAsync(78m);
+        Assert.Equal(HttpStatusCode.Accepted, again.StatusCode);
+        Assert.Equal(-11m, (await again.Content.ReadFromJsonAsync<InventoryAdjustmentRequestResponse>())!.DayTotalDelta);
+
+        // 別のロットの調整は合計に入らない（ロット×ロケーションごと）
+        var other = await Phase3TestData.ReceiveAsync(admin, ctx.MaterialId, 100m, ctx.MaterialLocationId);
+        Assert.Equal(HttpStatusCode.NoContent, (await logistics.PostAsJsonAsync("/api/inventory/adjust",
+            new AdjustRequest(other.Id, ctx.MaterialLocationId, 91m, "数え直し"))).StatusCode);
+    }
+
+    [Fact]
     public async Task 申請の後に在庫が動くと承認できず_却下と取下げでは在庫が変わらない()
     {
         using var factory = new ApiFactory();

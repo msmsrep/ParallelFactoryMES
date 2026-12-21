@@ -4794,11 +4794,11 @@
   <data name="調整の承認待ち" xml:space="preserve">
     <value>Adjustments Pending Approval</value>
   </data>
-  <data name="差が品目の「調整の承認のしきい値」を超えると承認待ちになり、承認されるまで在庫は変わらない。" xml:space="preserve">
-    <value>If the variance exceeds the item's "Adjustment approval threshold", it waits for approval, and the stock does not change until it is approved.</value>
+  <data name="同じ製造日にこのロット・ロケーションへした調整の差の合計が品目の「調整の承認のしきい値」を超えると承認待ちになり、承認されるまで在庫は変わらない。" xml:space="preserve">
+    <value>If the total variance of the adjustments made to this lot and location on the same production date exceeds the item's "Adjustment approval threshold", it waits for approval, and the stock does not change until it is approved.</value>
   </data>
-  <data name="差が品目のしきい値を超えて承認待ちになった数量調整。承認すると在庫へ反映する（申請の後に在庫が変わっていると承認できない）。申請した本人は承認・却下できず、取り下げだけができる。" xml:space="preserve">
-    <value>Quantity adjustments whose variance exceeded the item's threshold and are pending approval. Approving applies them to the stock (they cannot be approved if the stock changed after the request). The person who made the request cannot approve or reject it, and can only withdraw it.</value>
+  <data name="同じ製造日の調整の差の合計が品目のしきい値を超えて承認待ちになった数量調整。承認すると在庫へ反映する（申請の後に在庫が変わっていると承認できない）。申請した本人は承認・却下できず、取り下げだけができる。" xml:space="preserve">
+    <value>Quantity adjustments whose total variance on the same production date exceeded the item's threshold and are pending approval. Approving applies them to the stock (they cannot be approved if the stock changed after the request). The person who made the request cannot approve or reject it, and can only withdraw it.</value>
   </data>
   <data name="却下・取下げの理由（却下するとき必須）" xml:space="preserve">
     <value>Reason for rejection or withdrawal (required to reject)</value>
@@ -4871,5 +4871,8 @@
   </data>
   <data name="確定の操作をした本人は承認・却下できません。別の承認者に依頼してください。" xml:space="preserve">
     <value>The person who finalized it cannot approve or reject it. Ask another approver.</value>
+  </data>
+  <data name="同じ製造日の調整の合計" xml:space="preserve">
+    <value>Total adjustments on the production date</value>
   </data>
 </root>

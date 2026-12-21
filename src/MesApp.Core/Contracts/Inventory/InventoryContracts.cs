@@ -46,7 +46,8 @@ public record AdjustRequest(
 
 /// <summary>
 /// 在庫の数量調整の申請（差がしきい値を超えて承認待ちになった調整。D-10-30-04）。
-/// CurrentQuantity は今の在庫数量で、BeforeQuantity と違えば承認しても反映できない
+/// CurrentQuantity は今の在庫数量で、BeforeQuantity と違えば承認しても反映できない。
+/// DayTotalDelta は同じ製造日の調整の差の合計（この申請を含む）で、しきい値はこれで判定する（改訂185より前の申請は null）
 /// </summary>
 public record InventoryAdjustmentRequestResponse(
     int Id, int LotId, string LotNumber, int ProductId, string ProductCode, string ProductName, string Unit,
@@ -54,7 +55,8 @@ public record InventoryAdjustmentRequestResponse(
     decimal BeforeQuantity, decimal AfterQuantity, decimal CurrentQuantity, decimal? Threshold,
     string Reason, InventoryAdjustmentRequestStatus Status,
     string? RequestedByUserId, string? RequestedByName, DateTimeOffset RequestedAt,
-    string? ProcessedByName, DateTimeOffset? ProcessedAt, string? ProcessNote);
+    string? ProcessedByName, DateTimeOffset? ProcessedAt, string? ProcessNote,
+    decimal? DayTotalDelta = null);
 
 /// <summary>申請の却下・取下げ（却下は理由が必須。取下げは任意）</summary>
 public record AdjustmentDecisionRequest([MaxLength(500)] string? Reason);
