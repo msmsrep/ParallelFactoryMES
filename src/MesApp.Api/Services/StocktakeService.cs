@@ -110,6 +110,7 @@ public sealed class StocktakeService(
             });
             line.CountedQuantity = count.CountedQuantity;
         }
+        Touch(stocktake);
         await db.SaveChangesAsync(ct);
         await auditLogger.LogAsync("Inventory", "StocktakeCount", nameof(Stocktake), id.ToString(),
             detail: new { stocktakeNo = stocktake.StocktakeNo, counts = changes }, ct: ct);
@@ -167,6 +168,7 @@ public sealed class StocktakeService(
             stocktake.ApprovalRequestedByUserId = userId;
             stocktake.ApprovalRequestedAt = DateTimeOffset.UtcNow;
             stocktake.RejectionReason = null;
+            Touch(stocktake);
             await db.SaveChangesAsync(ct);
             await auditLogger.LogAsync("Inventory", "StocktakeApprovalRequest", nameof(Stocktake), id.ToString(),
                 detail: new { stocktakeNo = stocktake.StocktakeNo, exceeded }, ct: ct);
@@ -178,11 +180,12 @@ public sealed class StocktakeService(
         return await ApplyAsync(stocktake, userId, "StocktakeFinalize", ct);
     }
 
-    /// <summary>承認待ちの棚卸の承認。承認の時点の現在庫と実棚の差で反映して確定する（決定事項2-2）。確定の操作をした本人は承認できない</summary>
-    public async Task<Outcome<Stocktake>> ApproveAsync(int id, string? userId, CancellationToken ct)
+    /// <summary>承認待ちの棚卸の承認。承認の時点の現在庫と実棚の差で反映して確定する（決定事項2-2）。確定の操作をした本人は承認できない。
+    /// concurrencyStamp は承認者が見ていた棚卸の版で、今と違えば承認しない（決定事項2-3）</summary>
+    public async Task<Outcome<Stocktake>> ApproveAsync(int id, string concurrencyStamp, string? userId, CancellationToken ct)
     {
         var stocktake = await LoadWithLinesAsync(id, ct);
-        if (CheckDecision(stocktake, userId) is { } failure)
+        if (CheckDecision(stocktake, concurrencyStamp, userId) is { } failure)
         {
             return failure;
         }
@@ -190,19 +193,21 @@ public sealed class StocktakeService(
     }
 
     /// <summary>承認待ちの棚卸の却下（理由必須）。指示に戻し、実棚を直して確定し直せるようにする。在庫は変わらない</summary>
-    public async Task<Outcome<Stocktake>> RejectAsync(int id, string? reason, string? userId, CancellationToken ct)
+    public async Task<Outcome<Stocktake>> RejectAsync(
+        int id, string? reason, string concurrencyStamp, string? userId, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(reason))
         {
             return Outcome<Stocktake>.Invalid(ApiText.T("却下の理由を入力してください。"));
         }
         var stocktake = await LoadWithLinesAsync(id, ct);
-        if (CheckDecision(stocktake, userId) is { } failure)
+        if (CheckDecision(stocktake, concurrencyStamp, userId) is { } failure)
         {
             return failure;
         }
         stocktake!.Status = StocktakeStatus.Instructed;
         stocktake.RejectionReason = reason.Trim();
+        Touch(stocktake);
         await db.SaveChangesAsync(ct);
         await auditLogger.LogAsync("Inventory", "StocktakeReject", nameof(Stocktake), id.ToString(),
             detail: new
@@ -239,6 +244,7 @@ public sealed class StocktakeService(
         stocktake.ApprovalRequestedByUserId = null;
         stocktake.ApprovalRequestedAt = null;
         stocktake.RejectionReason = null;
+        Touch(stocktake);
         await db.SaveChangesAsync(ct);
         await auditLogger.LogAsync("Inventory", "StocktakeWithdraw", nameof(Stocktake), id.ToString(),
             detail: new
@@ -251,7 +257,7 @@ public sealed class StocktakeService(
         return Outcome<Stocktake>.Ok(stocktake);
     }
 
-    private static Outcome<Stocktake>? CheckDecision(Stocktake? stocktake, string? userId)
+    private static Outcome<Stocktake>? CheckDecision(Stocktake? stocktake, string concurrencyStamp, string? userId)
     {
         if (stocktake is null)
         {
@@ -266,8 +272,17 @@ public sealed class StocktakeService(
         {
             return Outcome<Stocktake>.Conflict(ApiText.T("申請した本人は承認・却下できません。"));
         }
+        if (stocktake.ConcurrencyStamp != concurrencyStamp)
+        {
+            // 承認者が画面を開いた後に、取り下げて実棚を直し、確定し直した。見ていない実棚を承認させない
+            return Outcome<Stocktake>.Conflict(
+                ApiText.T("棚卸の内容が、開いた後に変わりました。今の実棚を確認してから、もう一度実行してください。"));
+        }
         return null;
     }
+
+    /// <summary>棚卸か明細を変えたら版を書き換える（同時の操作は保存のときに競合になる。決定事項2-3）</summary>
+    private static void Touch(Stocktake stocktake) => stocktake.ConcurrencyStamp = Guid.NewGuid().ToString("N");
 
     private Task<Stocktake?> LoadWithLinesAsync(int id, CancellationToken ct) =>
         db.Stocktakes
@@ -314,6 +329,7 @@ public sealed class StocktakeService(
         stocktake.Status = StocktakeStatus.Finalized;
         stocktake.FinalizedAt = finalizedAt;
         stocktake.FinalizedByUserId = userId;
+        Touch(stocktake);
         await db.SaveChangesAsync(ct);
         await auditLogger.LogAsync("Inventory", action, nameof(Stocktake), stocktake.Id.ToString(),
             detail: $"stocktakeNo={stocktake.StocktakeNo}, " +
@@ -335,6 +351,7 @@ public sealed class StocktakeService(
         }
         var before = stocktake.Status;
         stocktake.Status = StocktakeStatus.Canceled;
+        Touch(stocktake);
         await db.SaveChangesAsync(ct);
         await auditLogger.LogAsync("Inventory", "StocktakeCancel", nameof(Stocktake), id.ToString(),
             detail: new { stocktakeNo = stocktake.StocktakeNo, before, after = stocktake.Status }, ct: ct);

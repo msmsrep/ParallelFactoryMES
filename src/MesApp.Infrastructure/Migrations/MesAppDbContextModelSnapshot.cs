@@ -1135,6 +1135,12 @@ namespace MesApp.Infrastructure.Migrations
                     b.Property<decimal>("BeforeQuantity")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal?>("DayTotalDelta")
                         .HasColumnType("TEXT");
 
@@ -2874,6 +2880,12 @@ namespace MesApp.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ApprovalRequestedByUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(32)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTimeOffset>("CreatedAt")

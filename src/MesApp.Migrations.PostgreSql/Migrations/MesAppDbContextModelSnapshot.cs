@@ -1202,6 +1202,12 @@ namespace MesApp.Migrations.PostgreSql.Migrations
                         .HasPrecision(18, 6)
                         .HasColumnType("numeric(18,6)");
 
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<decimal?>("DayTotalDelta")
                         .HasPrecision(18, 6)
                         .HasColumnType("numeric(18,6)");
@@ -3047,6 +3053,12 @@ namespace MesApp.Migrations.PostgreSql.Migrations
 
                     b.Property<string>("ApprovalRequestedByUserId")
                         .HasColumnType("text");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");

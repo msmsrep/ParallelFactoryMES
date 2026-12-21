@@ -2841,6 +2841,9 @@
   <data name="ロット '{0}' の調整は差がしきい値を超えたので承認待ちにしました（申請 {1}）。在庫はまだ変わっていません。" xml:space="preserve">
     <value>The adjustment of lot '{0}' exceeded the threshold, so it now waits for approval (request {1}). The stock has not changed yet.</value>
   </data>
+  <data name="棚卸の内容が、開いた後に変わりました。今の実棚を確認してから、もう一度実行してください。" xml:space="preserve">
+    <value>The stocktaking changed after you opened it. Check the current counted quantities, then try again.</value>
+  </data>
   <data name="状態 '{0}' の棚卸は取り下げられません（承認待ちのみ）。" xml:space="preserve">
     <value>A stocktaking with status '{0}' cannot be withdrawn (only pending approval).</value>
   </data>

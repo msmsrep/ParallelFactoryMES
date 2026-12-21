@@ -181,6 +181,13 @@ public class Stocktake
     /// <summary>直近の却下の理由（却下すると指示に戻り、実棚を直して確定し直せる）</summary>
     public string? RejectionReason { get; set; }
 
+    /// <summary>
+    /// 楽観的同時実行制御トークン（在庫と同じく GUID 文字列を毎更新で書き換える。明細の実棚を変えたときも書き換える）。
+    /// 承認と取下げが重なって在庫だけ動くことと、承認者が見た内容と違う実棚を承認することを防ぐ
+    /// （docs-dev/InventoryApprovalTasks.md 決定事項2-3）。列の追加前からある棚卸は空文字
+    /// </summary>
+    public string ConcurrencyStamp { get; set; } = Guid.NewGuid().ToString("N");
+
     public List<StocktakeLine> Lines { get; set; } = [];
 }
 
@@ -317,4 +324,10 @@ public class InventoryAdjustmentRequest
 
     /// <summary>却下・取下げの理由</summary>
     public string? ProcessNote { get; set; }
+
+    /// <summary>
+    /// 楽観的同時実行制御トークン（状態を変えるたびに書き換える）。承認と取下げ・却下が重なって在庫だけ動くことを防ぐ
+    /// （docs-dev/InventoryApprovalTasks.md 決定事項2-3）。列の追加前からある申請は空文字
+    /// </summary>
+    public string ConcurrencyStamp { get; set; } = Guid.NewGuid().ToString("N");
 }

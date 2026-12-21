@@ -278,7 +278,8 @@
     }
 
     private async Task ApproveAsync() =>
-        await PostAsync($"api/stocktakes/{_selected!.Id}/approve", L["承認し、差異を棚卸調整しました。"]);
+        await PostAsync($"api/stocktakes/{_selected!.Id}/approve", L["承認し、差異を棚卸調整しました。"],
+            new StocktakeApproveRequest(_selected.ConcurrencyStamp));
 
     private async Task RejectAsync()
     {
@@ -289,7 +290,7 @@
         }
         // 失敗したときは理由を残し、直して押し直せるようにする
         if (await PostAsync($"api/stocktakes/{_selected!.Id}/reject", L["却下し、指示に戻しました。"],
-                new AdjustmentDecisionRequest(_rejectReason)))
+                new StocktakeRejectRequest(_rejectReason, _selected.ConcurrencyStamp)))
         {
             _rejectReason = null;
         }
@@ -314,6 +315,11 @@
             if (await response.ReadErrorAsync(L["操作に失敗しました。"]) is { } error)
             {
                 _error = error;
+                if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+                {
+                    // 開いた後に別の人が変えた。今の内容を見せてから操作し直してもらう
+                    await LoadPageAsync(_stocktakes?.Page ?? 1);
+                }
                 return false;
             }
             _selected = await response.Content.ReadFromJsonAsync<StocktakeResponse>();

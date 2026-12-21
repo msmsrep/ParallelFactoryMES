@@ -180,7 +180,20 @@ public record StocktakeResponse(
     int Id, string StocktakeNo, int? TargetLocationId, StocktakeStatus Status,
     DateTimeOffset CreatedAt, DateTimeOffset? FinalizedAt,
     List<StocktakeLineResponse> Lines,
-    string? ApprovalRequestedByUserId = null, DateTimeOffset? ApprovalRequestedAt = null, string? RejectionReason = null);
+    string? ApprovalRequestedByUserId = null, DateTimeOffset? ApprovalRequestedAt = null, string? RejectionReason = null,
+    /// <summary>この内容の版。承認・却下のときにそのまま送り返す</summary>
+    string ConcurrencyStamp = "");
+
+/// <summary>
+/// 承認待ちの棚卸の承認。ConcurrencyStamp は承認者が見ていた棚卸の版で、今の版と違えば（取り下げて実棚を直した等）承認しない。
+/// 版の列の追加前からある棚卸は空文字なので、空も受け付ける
+/// </summary>
+public record StocktakeApproveRequest([Required(AllowEmptyStrings = true)] string ConcurrencyStamp);
+
+/// <summary>承認待ちの棚卸の却下（理由必須）。ConcurrencyStamp は承認と同じ</summary>
+public record StocktakeRejectRequest(
+    [MaxLength(500)] string? Reason,
+    [Required(AllowEmptyStrings = true)] string ConcurrencyStamp);
 
 // ---- サンプル品保管（D-40-50-01）----
 

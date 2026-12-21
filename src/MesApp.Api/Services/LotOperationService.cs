@@ -159,6 +159,8 @@ public sealed class LotOperationService(
 
         request.Status = InventoryAdjustmentRequestStatus.Approved;
         request.PendingLotId = null;
+        // 承認と取下げ・却下が重なったら、後から保存した方を競合にする（在庫だけ動くのを防ぐ。決定事項2-3）
+        request.ConcurrencyStamp = Guid.NewGuid().ToString("N");
         request.ProcessedByUserId = userId;
         request.ProcessedAt = DateTimeOffset.UtcNow;
         if (await ApplyAdjustmentAsync(request.Lot!, request.LocationId, current, request.AfterQuantity,
@@ -227,6 +229,8 @@ public sealed class LotOperationService(
     {
         request.Status = status;
         request.PendingLotId = null;
+        // 承認と取下げ・却下が重なったら、後から保存した方を競合にする（在庫だけ動くのを防ぐ。決定事項2-3）
+        request.ConcurrencyStamp = Guid.NewGuid().ToString("N");
         request.ProcessedByUserId = userId;
         request.ProcessedAt = DateTimeOffset.UtcNow;
         request.ProcessNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();

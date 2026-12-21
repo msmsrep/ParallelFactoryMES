@@ -1204,6 +1204,12 @@ namespace MesApp.Migrations.SqlServer.Migrations
                         .HasPrecision(18, 6)
                         .HasColumnType("decimal(18,6)");
 
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<decimal?>("DayTotalDelta")
                         .HasPrecision(18, 6)
                         .HasColumnType("decimal(18,6)");
@@ -3051,6 +3057,12 @@ namespace MesApp.Migrations.SqlServer.Migrations
 
                     b.Property<string>("ApprovalRequestedByUserId")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");

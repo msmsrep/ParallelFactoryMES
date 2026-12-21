@@ -731,13 +731,14 @@ public class InventoryTests
         Assert.Equal(HttpStatusCode.Conflict, (await logistics.PutAsJsonAsync($"/api/stocktakes/{stocktake.Id}/counts",
             new StocktakeCountRequest([new(line2.Id, 31m)]))).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await logistics.PostAsync($"/api/stocktakes/{stocktake.Id}/cancel", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await logistics.PostAsync($"/api/stocktakes/{stocktake.Id}/approve", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await logistics.PostAsJsonAsync($"/api/stocktakes/{stocktake.Id}/approve",
+            new StocktakeApproveRequest(pending.ConcurrencyStamp))).StatusCode);
 
         // 却下は理由が必須。却下すると指示に戻り、実棚を直して確定し直せる
         Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsJsonAsync($"/api/stocktakes/{stocktake.Id}/reject",
-            new AdjustmentDecisionRequest(" "))).StatusCode);
+            new StocktakeRejectRequest(" ", pending.ConcurrencyStamp))).StatusCode);
         var rejected = await manager.PostAsJsonAsync($"/api/stocktakes/{stocktake.Id}/reject",
-            new AdjustmentDecisionRequest("lot2 を数え直す"));
+            new StocktakeRejectRequest("lot2 を数え直す", pending.ConcurrencyStamp));
         var back = (await rejected.Content.ReadFromJsonAsync<StocktakeResponse>())!;
         Assert.Equal((StocktakeStatus.Instructed, "lot2 を数え直す"), (back.Status, back.RejectionReason));
         Assert.Equal(50m, await Phase3TestData.GetStockQuantityAsync(admin, lot2.Id));
@@ -749,12 +750,14 @@ public class InventoryTests
         // 承認待ちの間に lot2 を 5 移しても、承認すると実棚（35）に合わせる
         (await admin.PostAsJsonAsync("/api/inventory/move",
             new MoveRequest(lot2.Id, ctx.MaterialLocationId, ctx.ProductLocationId, 5m))).EnsureSuccessStatusCode();
-        var approved = await manager.PostAsync($"/api/stocktakes/{stocktake.Id}/approve", null);
+        var approved = await manager.PostAsJsonAsync($"/api/stocktakes/{stocktake.Id}/approve",
+            new StocktakeApproveRequest(again.ConcurrencyStamp));
         Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
         Assert.Equal(StocktakeStatus.Finalized, (await approved.Content.ReadFromJsonAsync<StocktakeResponse>())!.Status);
         Assert.Equal(95m, await Phase3TestData.GetStockQuantityAsync(admin, lot1.Id));
         Assert.Equal(35m, await Phase3TestData.GetStockQuantityAsync(admin, lot2.Id, ctx.MaterialLocationId));
-        Assert.Equal(HttpStatusCode.Conflict, (await manager.PostAsync($"/api/stocktakes/{stocktake.Id}/approve", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await manager.PostAsJsonAsync($"/api/stocktakes/{stocktake.Id}/approve",
+            new StocktakeApproveRequest(again.ConcurrencyStamp))).StatusCode);
     }
 
     [Fact]
@@ -803,6 +806,94 @@ public class InventoryTests
     }
 
     [Fact]
+    public async Task 承認者が見た後に取り下げて直した棚卸は承認できず_承認と重なった取下げは競合になる()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        var lot = await Phase3TestData.ReceiveAsync(admin, ctx.MaterialId, 100m, ctx.MaterialLocationId);
+        await SetAdjustThresholdAsync(admin, ctx.MaterialId, 10m);
+        using var logistics = await TestAuth.CreateUserClientAsync(factory, admin, "logi1", "Passw0rd123", MesRoles.Logistics);
+        using var manager = await TestAuth.CreateUserClientAsync(factory, admin, "pm1", "Passw0rd123", MesRoles.ProductionManager);
+        var stocktake = (await (await logistics.PostAsJsonAsync("/api/stocktakes",
+            new StocktakeCreateRequest(ctx.MaterialLocationId))).Content.ReadFromJsonAsync<StocktakeResponse>())!;
+        var line = stocktake.Lines.First(l => l.LotId == lot.Id);
+        async Task<StocktakeResponse> CountAndFinalizeAsync(decimal counted)
+        {
+            (await logistics.PutAsJsonAsync($"/api/stocktakes/{stocktake.Id}/counts",
+                new StocktakeCountRequest([new(line.Id, counted)]))).EnsureSuccessStatusCode();
+            return (await (await logistics.PostAsync($"/api/stocktakes/{stocktake.Id}/finalize", null))
+                .Content.ReadFromJsonAsync<StocktakeResponse>())!;
+        }
+        Task<HttpResponseMessage> ApproveAsync(string stamp) => manager.PostAsJsonAsync(
+            $"/api/stocktakes/{stocktake.Id}/approve", new StocktakeApproveRequest(stamp));
+        Task<decimal> StockAsync() => Phase3TestData.GetStockQuantityAsync(admin, lot.Id, ctx.MaterialLocationId);
+
+        // 承認者が実棚70を見た後に、取り下げて60に直して確定し直した：見ていた版では承認も却下もできない
+        var seen = await CountAndFinalizeAsync(70m);
+        (await logistics.PostAsJsonAsync($"/api/stocktakes/{stocktake.Id}/withdraw",
+            new AdjustmentDecisionRequest(null))).EnsureSuccessStatusCode();
+        var current = await CountAndFinalizeAsync(60m);
+        Assert.Equal(StocktakeStatus.PendingApproval, current.Status);
+        Assert.Equal(HttpStatusCode.Conflict, (await ApproveAsync(seen.ConcurrencyStamp)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await manager.PostAsJsonAsync($"/api/stocktakes/{stocktake.Id}/reject",
+            new StocktakeRejectRequest("数え直す", seen.ConcurrencyStamp))).StatusCode);
+        // 版を送らない要求は入力不正
+        Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsJsonAsync(
+            $"/api/stocktakes/{stocktake.Id}/approve", new { })).StatusCode);
+        Assert.Equal(100m, await StockAsync());
+
+        // 取下げが読み込んだ後に承認が保存された：取下げは保存のときに競合になり、確定のまま変わらない
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MesApp.Infrastructure.MesAppDbContext>();
+            var loaded = await db.Stocktakes.Include(s => s.Lines).FirstAsync(s => s.Id == stocktake.Id);
+            Assert.Equal(HttpStatusCode.OK, (await ApproveAsync(current.ConcurrencyStamp)).StatusCode);
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() =>
+                scope.ServiceProvider.GetRequiredService<MesApp.Api.Services.StocktakeService>()
+                    .WithdrawAsync(stocktake.Id, null, loaded.ApprovalRequestedByUserId, CancellationToken.None));
+        }
+        Assert.Equal(StocktakeStatus.Finalized,
+            (await admin.GetFromJsonAsync<StocktakeResponse>($"/api/stocktakes/{stocktake.Id}"))!.Status);
+        Assert.Equal(60m, await StockAsync());
+
+        // 調整の申請も同じ。逆順（承認が読み込んだ後に取下げが保存された）では在庫も動かない
+        async Task<InventoryAdjustmentRequestResponse> RequestAsync(decimal after) =>
+            (await (await logistics.PostAsJsonAsync("/api/inventory/adjust",
+                new AdjustRequest(lot.Id, ctx.MaterialLocationId, after, "数え直し")))
+                .Content.ReadFromJsonAsync<InventoryAdjustmentRequestResponse>())!;
+        async Task<InventoryAdjustmentRequestStatus> StatusAsync(int id)
+        {
+            using var scope = factory.Services.CreateScope();
+            return (await scope.ServiceProvider.GetRequiredService<MesApp.Infrastructure.MesAppDbContext>()
+                .InventoryAdjustmentRequests.AsNoTracking().FirstAsync(r => r.Id == id)).Status;
+        }
+        var first = await RequestAsync(30m);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MesApp.Infrastructure.MesAppDbContext>();
+            var loaded = await db.InventoryAdjustmentRequests.FirstAsync(r => r.Id == first.Id);
+            (await manager.PostAsync($"/api/inventory/adjustment-requests/{first.Id}/approve", null)).EnsureSuccessStatusCode();
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() =>
+                scope.ServiceProvider.GetRequiredService<MesApp.Api.Services.LotOperationService>()
+                    .WithdrawAdjustmentAsync(first.Id, null, loaded.RequestedByUserId, CancellationToken.None));
+        }
+        Assert.Equal((InventoryAdjustmentRequestStatus.Approved, 30m), (await StatusAsync(first.Id), await StockAsync()));
+        var second = await RequestAsync(5m);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MesApp.Infrastructure.MesAppDbContext>();
+            await db.InventoryAdjustmentRequests.FirstAsync(r => r.Id == second.Id);
+            (await logistics.PostAsJsonAsync($"/api/inventory/adjustment-requests/{second.Id}/withdraw",
+                new AdjustmentDecisionRequest(null))).EnsureSuccessStatusCode();
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() =>
+                scope.ServiceProvider.GetRequiredService<MesApp.Api.Services.LotOperationService>()
+                    .ApproveAdjustmentAsync(second.Id, "approver", CancellationToken.None));
+        }
+        Assert.Equal((InventoryAdjustmentRequestStatus.Withdrawn, 30m), (await StatusAsync(second.Id), await StockAsync()));
+    }
+
+    [Fact]
     public async Task 棚卸を作り直してしきい値以下の差を繰り返しても_調整と合わせた同じ製造日の合計で承認待ちになる()
     {
         using var factory = new ApiFactory();
@@ -846,7 +937,8 @@ public class InventoryTests
         Assert.Equal(90m, await Phase3TestData.GetStockQuantityAsync(admin, lot.Id, ctx.MaterialLocationId));
 
         // 承認すると、そこまでの合計（承認した棚卸の差も含む）は承認者が認めたので数え直す
-        Assert.Equal(HttpStatusCode.OK, (await manager.PostAsync($"/api/stocktakes/{third.Stocktake.Id}/approve", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await manager.PostAsJsonAsync($"/api/stocktakes/{third.Stocktake.Id}/approve",
+            new StocktakeApproveRequest(third.Stocktake.ConcurrencyStamp))).StatusCode);
         Assert.Equal(89m, await Phase3TestData.GetStockQuantityAsync(admin, lot.Id, ctx.MaterialLocationId));
         var fourth = await CountAndFinalizeAsync(88m);
         Assert.Equal((StocktakeStatus.Finalized, -1m), (fourth.Stocktake.Status, fourth.Line.ApprovalDayTotalDelta));

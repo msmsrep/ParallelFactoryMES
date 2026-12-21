@@ -124,6 +124,7 @@ internal sealed class InventoryAdjustmentRequestConfiguration : IEntityTypeConfi
         e.HasIndex(x => new { x.PendingLotId, x.LocationId }).IsUnique();
         e.Property(x => x.Reason).HasMaxLength(500);
         e.Property(x => x.ProcessNote).HasMaxLength(500);
+        e.Property(x => x.ConcurrencyStamp).HasMaxLength(32).IsConcurrencyToken();
         e.HasOne(x => x.Lot).WithMany().HasForeignKey(x => x.LotId)
             .OnDelete(DeleteBehavior.Restrict);
         e.HasOne(x => x.Location).WithMany().HasForeignKey(x => x.LocationId)
@@ -138,6 +139,7 @@ internal sealed class StocktakeConfiguration : IEntityTypeConfiguration<Stocktak
         e.HasIndex(x => x.StocktakeNo).IsUnique();
         e.Property(x => x.StocktakeNo).HasMaxLength(50);
         e.Property(x => x.RejectionReason).HasMaxLength(500);
+        e.Property(x => x.ConcurrencyStamp).HasMaxLength(32).IsConcurrencyToken();
         e.HasOne(x => x.TargetLocation).WithMany().HasForeignKey(x => x.TargetLocationId)
             .OnDelete(DeleteBehavior.Restrict);
         e.HasMany(x => x.Lines).WithOne().HasForeignKey(x => x.StocktakeId)

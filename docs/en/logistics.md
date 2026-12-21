@@ -256,6 +256,7 @@ Even if the variance of a single line is within the threshold, the stocktake can
 Pressing <strong>Reject (return to Instructed)</strong> (a reason is required) returns the status to "Instructed" and shows the reason for rejection. Correct the counted quantities and finalize again.
 While it is pending approval, counts cannot be registered and the stocktake cannot be canceled.
 If you notice a mistake in the counted quantities, the person who pressed Finalize can press <strong>Withdraw (return to Instructed)</strong> to return the status to "Instructed" without waiting for approval (the stock does not change).</p>
+<p>If the stocktake was withdrawn and its counted quantities were corrected after the approver opened the lines, approving or rejecting fails with an error and the screen changes to the current contents. Check the counted quantities, then press the button again.</p>
 </div>
 
 With the **Count sheet** button, you can print a count sheet to fill in on the floor.
