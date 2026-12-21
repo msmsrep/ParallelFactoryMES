@@ -1238,6 +1238,9 @@ namespace MesApp.Infrastructure.Migrations
                     b.Property<int?>("FromLocationId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsQuantityAdjustment")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("LotId")
                         .HasColumnType("INTEGER");
 

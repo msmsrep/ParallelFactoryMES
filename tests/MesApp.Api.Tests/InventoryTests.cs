@@ -894,6 +894,63 @@ public class InventoryTests
     }
 
     [Fact]
+    public async Task 同じ製造日の合計は数量調整と棚卸調整だけを数え_受入取消や実績訂正は数えない()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        var canceled = await Phase3TestData.ReceiveAsync(admin, ctx.MaterialId, 100m, ctx.MaterialLocationId);
+        var corrected = await Phase3TestData.ReceiveAsync(admin, ctx.MaterialId, 100m, ctx.MaterialLocationId);
+        await SetAdjustThresholdAsync(admin, ctx.MaterialId, 10m);
+        using var logistics = await TestAuth.CreateUserClientAsync(factory, admin, "logi1", "Passw0rd123", MesRoles.Logistics);
+        Task<HttpResponseMessage> AdjustAsync(int lotId, decimal after) => logistics.PostAsJsonAsync("/api/inventory/adjust",
+            new AdjustRequest(lotId, ctx.MaterialLocationId, after, "数え直し"));
+
+        // 受入取消（−100。区分は調整）の後の +5 は、合計に取消が入らないのですぐに反映する
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"/api/receiving/{canceled.Id}/cancel", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await AdjustAsync(canceled.Id, 5m)).StatusCode);
+
+        // 製造実績の訂正と同じ形の +50（区分は調整、数量調整の印なし）は、−55 の調整を打ち消さない
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MesApp.Infrastructure.MesAppDbContext>();
+            var lot = await db.Lots.FirstAsync(l => l.Id == corrected.Id);
+            await scope.ServiceProvider.GetRequiredService<MesApp.Api.Services.InventoryService>().AddAsync(
+                lot, ctx.MaterialLocationId, 50m, InventoryTransactionType.Adjust, null, note: "履歴訂正: 数え違い");
+            await db.SaveChangesAsync();
+        }
+        var requested = await AdjustAsync(corrected.Id, 95m);
+        Assert.Equal(HttpStatusCode.Accepted, requested.StatusCode);
+        Assert.Equal(-55m, (await requested.Content.ReadFromJsonAsync<InventoryAdjustmentRequestResponse>())!.DayTotalDelta);
+
+        // 数量調整で反映した在庫トランザクションには印が付く
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MesApp.Infrastructure.MesAppDbContext>();
+            var adjusts = await db.InventoryTransactions.AsNoTracking()
+                .Where(t => t.Type == InventoryTransactionType.Adjust).OrderBy(t => t.Id)
+                .Select(t => new { t.LotId, t.IsQuantityAdjustment }).ToListAsync();
+            Assert.Equal([(canceled.Id, false), (canceled.Id, true), (corrected.Id, false)],
+                adjusts.Select(t => (t.LotId, t.IsQuantityAdjustment)));
+        }
+    }
+
+    [Fact]
+    public async Task 調整の理由が500文字を超えると入力不正で_承認待ちがあるとは言わない()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        var lot = await Phase3TestData.ReceiveAsync(admin, ctx.MaterialId, 100m, ctx.MaterialLocationId);
+        await SetAdjustThresholdAsync(admin, ctx.MaterialId, 10m);
+
+        var response = await admin.PostAsJsonAsync("/api/inventory/adjust",
+            new AdjustRequest(lot.Id, ctx.MaterialLocationId, 50m, new string('a', 501)));
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(100m, await Phase3TestData.GetStockQuantityAsync(admin, lot.Id, ctx.MaterialLocationId));
+    }
+
+    [Fact]
     public async Task 棚卸を作り直してしきい値以下の差を繰り返しても_調整と合わせた同じ製造日の合計で承認待ちになる()
     {
         using var factory = new ApiFactory();

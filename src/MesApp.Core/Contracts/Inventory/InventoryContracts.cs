@@ -42,7 +42,7 @@ public record MoveRequest(
 public record AdjustRequest(
     int LotId, int LocationId,
     [Range(0, double.MaxValue)] decimal NewQuantity,
-    [Required] string Reason);
+    [Required, MaxLength(500)] string Reason);
 
 /// <summary>
 /// 在庫の数量調整の申請（差がしきい値を超えて承認待ちになった調整。D-10-30-04）。

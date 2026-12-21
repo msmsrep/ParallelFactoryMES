@@ -62,6 +62,13 @@ public class InventoryTransaction
     public string? PerformedByUserId { get; set; }
 
     public string? Note { get; set; }
+
+    /// <summary>
+    /// 数量調整（D-10-30-04。<c>LotOperationService.AdjustAsync</c> と申請の承認）で反映したか。
+    /// 区分は同じ「調整」でも、受入取消・製造実績の訂正は false。承認のしきい値と比べる同じ製造日の合計は、
+    /// これと棚卸調整だけを数える（docs-dev/InventoryApprovalTasks.md 決定事項1-2。列の追加前の調整は false）
+    /// </summary>
+    public bool IsQuantityAdjustment { get; set; }
 }
 
 /// <summary>出庫・ピッキング指示（Spec.md 5.3 PickingOrder。D-20、D-40-20）</summary>

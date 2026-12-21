@@ -100,6 +100,7 @@ Products with no threshold are adjusted without approval, as before.
 The variance is not compared one adjustment at a time but as the **total variance of the adjustments made to the same lot and location on the same production date** (including this adjustment, and also the variances applied by finalizing a [stocktake](#stocktake-approval)).
 For example, with a threshold of 10, −6 and −4 are applied right away, but a further −1 on the same day makes the total −11 and the adjustment becomes pending approval.
 Increasing and decreasing adjustments cancel each other out (−5 followed by +5 totals 0).
+Stock changes from canceling a receipt or correcting a production record are not included in the total.
 If an adjustment was approved that day (or a stocktake was finalized through approval), the total is counted again from the adjustments after that approval.
 A pending request shows the **Total adjustments on the production date**, so the approver can judge by the day's total, not only by the single variance and the threshold.
 

@@ -1314,6 +1314,9 @@ namespace MesApp.Migrations.SqlServer.Migrations
                     b.Property<int?>("FromLocationId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsQuantityAdjustment")
+                        .HasColumnType("bit");
+
                     b.Property<int>("LotId")
                         .HasColumnType("int");
 

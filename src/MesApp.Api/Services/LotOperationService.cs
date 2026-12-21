@@ -117,9 +117,14 @@ public sealed class LotOperationService(
             }
             catch (DbUpdateException)
             {
-                // 同じ在庫への申請が同時に来て、向こうが先に承認待ちを入れた（PendingLotId の一意索引。決定事項3-1）
                 db.Entry(request).State = EntityState.Detached;
-                return PendingExists(lot);
+                // 同じ在庫への申請が同時に来て、向こうが先に承認待ちを入れた（PendingLotId の一意索引。決定事項3-1）。
+                // ほかの理由で保存できなかったときまで「承認待ちがある」と言わないよう、実際にあるかを確かめる
+                if (await db.InventoryAdjustmentRequests.AnyAsync(r => r.PendingLotId == lotId && r.LocationId == locationId, ct))
+                {
+                    return PendingExists(lot);
+                }
+                throw;
             }
             await auditLogger.LogAsync("Inventory", "AdjustRequest", nameof(InventoryAdjustmentRequest), request.Id.ToString(),
                 detail: new { lot = lot.LotNumber, locationId, before = current, after = newQuantity, dayTotal, reason, threshold }, ct: ct);
@@ -257,12 +262,14 @@ public sealed class LotOperationService(
             if (delta > 0)
             {
                 await inventory.AddAsync(lot, locationId, delta,
-                    InventoryTransactionType.Adjust, userId, note: reason, ct: ct);
+                    InventoryTransactionType.Adjust, userId, note: reason, ct: ct,
+                    quantityAdjustment: true);
             }
             else
             {
                 await inventory.RemoveAsync(lot, locationId, -delta,
-                    InventoryTransactionType.Adjust, userId, note: reason, ct: ct);
+                    InventoryTransactionType.Adjust, userId, note: reason, ct: ct,
+                    quantityAdjustment: true);
             }
         }
         catch (InventoryException ex)

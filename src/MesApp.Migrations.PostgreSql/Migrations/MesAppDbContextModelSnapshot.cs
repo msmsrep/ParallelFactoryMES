@@ -1311,6 +1311,9 @@ namespace MesApp.Migrations.PostgreSql.Migrations
                     b.Property<int?>("FromLocationId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsQuantityAdjustment")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("LotId")
                         .HasColumnType("integer");
 

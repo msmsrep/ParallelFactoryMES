@@ -10,8 +10,10 @@ namespace MesApp.Api.Services;
 /// 今の製造日にロット×ロケーションへすぐに反映した差の合計。数量調整と棚卸の確定の両方がこれで判定する。
 /// </summary>
 /// <remarks>
-/// 数量調整（Adjust）と棚卸調整（StocktakeAdjust）の両方を数える。片方だけを数えると、
+/// 数量調整（<see cref="InventoryTransaction.IsQuantityAdjustment"/>）と棚卸調整（StocktakeAdjust）の両方を数える。片方だけを数えると、
 /// しきい値以下の調整と棚卸を交互に、または棚卸を作り直して繰り返すことで承認を避けられるため。
+/// 区分が同じ「調整」でも受入取消・製造実績の訂正は数えない（別の業務の操作で、数えると打ち消して承認を避けられたり、
+/// 取消の後の小さな調整まで承認待ちになったりする）。
 /// その日に承認（調整の申請の承認・承認待ちを経た棚卸の確定）があったら、直近の承認より後の分だけを数え、
 /// 承認した分そのものも除く（承認者は申請に出た差を見て認めているので、そこまでを数え直すと
 /// 承認の後の小さな訂正まで承認待ちになる）。承認の日時は、その在庫トランザクションより前に記録する。
@@ -43,7 +45,8 @@ public sealed class AdjustmentDayTotalService(MesAppDbContext db, IBusinessDateS
 
         var applied = (await db.InventoryTransactions.AsNoTracking()
                 .Where(t => t.LotId == lotId
-                    && (t.Type == InventoryTransactionType.Adjust || t.Type == InventoryTransactionType.StocktakeAdjust)
+                    && ((t.Type == InventoryTransactionType.Adjust && t.IsQuantityAdjustment)
+                        || t.Type == InventoryTransactionType.StocktakeAdjust)
                     && (t.ToLocationId == locationId || t.FromLocationId == locationId))
                 .Select(t => new { t.Timestamp, t.Quantity, t.ToLocationId, t.Type, t.Note })
                 .ToListAsync(ct))
