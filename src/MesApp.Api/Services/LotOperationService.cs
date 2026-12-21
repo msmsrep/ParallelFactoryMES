@@ -86,11 +86,11 @@ public sealed class LotOperationService(
         {
             return Outcome<AdjustResult>.Invalid(ApiText.T("現在数量と同じため調整は不要です。"));
         }
+        // 同時の申請は保存のときに一意索引で断る（下の catch）。ここは普段の場合に、在庫を動かす前に断るため
         if (await db.InventoryAdjustmentRequests.AnyAsync(r => r.LotId == lotId && r.LocationId == locationId
                 && r.Status == InventoryAdjustmentRequestStatus.Pending, ct))
         {
-            return Outcome<AdjustResult>.Conflict(
-                ApiText.T("ロット '{0}' のこのロケーションの在庫には承認待ちの調整があります。承認か却下を待ってください。", lot.LotNumber));
+            return PendingExists(lot);
         }
 
         // しきい値以下の調整を繰り返して承認を避けられないよう、同じ製造日の調整・棚卸調整を合計して判定する（決定事項1-2）
@@ -108,9 +108,19 @@ public sealed class LotOperationService(
                 DayTotalDelta = dayTotal,
                 Reason = reason ?? string.Empty,
                 RequestedByUserId = userId,
+                PendingLotId = lotId,
             };
             db.InventoryAdjustmentRequests.Add(request);
-            await db.SaveChangesAsync(ct);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException)
+            {
+                // 同じ在庫への申請が同時に来て、向こうが先に承認待ちを入れた（PendingLotId の一意索引。決定事項3-1）
+                db.Entry(request).State = EntityState.Detached;
+                return PendingExists(lot);
+            }
             await auditLogger.LogAsync("Inventory", "AdjustRequest", nameof(InventoryAdjustmentRequest), request.Id.ToString(),
                 detail: new { lot = lot.LotNumber, locationId, before = current, after = newQuantity, dayTotal, reason, threshold }, ct: ct);
             return Outcome<AdjustResult>.Ok(new AdjustResult(lot, request));
@@ -122,6 +132,9 @@ public sealed class LotOperationService(
         }
         return Outcome<AdjustResult>.Ok(new AdjustResult(lot, null));
     }
+
+    private static Outcome<AdjustResult> PendingExists(Lot lot) => Outcome<AdjustResult>.Conflict(
+        ApiText.T("ロット '{0}' のこのロケーションの在庫には承認待ちの調整があります。承認か却下を待ってください。", lot.LotNumber));
 
     /// <summary>調整の申請の承認。今の在庫が申請時と同じときだけ反映する（決定事項2-1）。申請者本人は承認できない（決定事項5-1）</summary>
     public async Task<Outcome<InventoryAdjustmentRequest>> ApproveAdjustmentAsync(int requestId, string? userId, CancellationToken ct)
@@ -145,6 +158,7 @@ public sealed class LotOperationService(
         }
 
         request.Status = InventoryAdjustmentRequestStatus.Approved;
+        request.PendingLotId = null;
         request.ProcessedByUserId = userId;
         request.ProcessedAt = DateTimeOffset.UtcNow;
         if (await ApplyAdjustmentAsync(request.Lot!, request.LocationId, current, request.AfterQuantity,
@@ -212,6 +226,7 @@ public sealed class LotOperationService(
         InventoryAdjustmentRequestStatus status, string? note, string? userId, string action, CancellationToken ct)
     {
         request.Status = status;
+        request.PendingLotId = null;
         request.ProcessedByUserId = userId;
         request.ProcessedAt = DateTimeOffset.UtcNow;
         request.ProcessNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();

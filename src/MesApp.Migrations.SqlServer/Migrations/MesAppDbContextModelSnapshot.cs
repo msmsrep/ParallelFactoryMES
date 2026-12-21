@@ -1214,6 +1214,9 @@ namespace MesApp.Migrations.SqlServer.Migrations
                     b.Property<int>("LotId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("PendingLotId")
+                        .HasColumnType("int");
+
                     b.Property<string>("ProcessNote")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -1245,6 +1248,10 @@ namespace MesApp.Migrations.SqlServer.Migrations
                     b.HasIndex("LocationId");
 
                     b.HasIndex("LotId", "LocationId");
+
+                    b.HasIndex("PendingLotId", "LocationId")
+                        .IsUnique()
+                        .HasFilter("[PendingLotId] IS NOT NULL");
 
                     b.HasIndex("Status", "RequestedAt");
 

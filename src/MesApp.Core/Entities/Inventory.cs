@@ -301,6 +301,13 @@ public class InventoryAdjustmentRequest
 
     public InventoryAdjustmentRequestStatus Status { get; set; } = InventoryAdjustmentRequestStatus.Pending;
 
+    /// <summary>
+    /// 承認待ちの間だけ <see cref="LotId"/> と同じ値を持ち、承認・却下・取下げで null にする。
+    /// （この列, <see cref="LocationId"/>）の一意索引で、同じロット×ロケーションの承認待ちを同時の申請でも1件に限る
+    /// （docs-dev/InventoryApprovalTasks.md 決定事項3-1。状態に条件を付けた一意索引は3プロバイダーで書き方が違う SQL になるので使わない）
+    /// </summary>
+    public int? PendingLotId { get; set; }
+
     public string? RequestedByUserId { get; set; }
     public DateTimeOffset RequestedAt { get; set; } = DateTimeOffset.UtcNow;
 

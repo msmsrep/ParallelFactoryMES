@@ -1212,6 +1212,9 @@ namespace MesApp.Migrations.PostgreSql.Migrations
                     b.Property<int>("LotId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("PendingLotId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ProcessNote")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -1243,6 +1246,9 @@ namespace MesApp.Migrations.PostgreSql.Migrations
                     b.HasIndex("LocationId");
 
                     b.HasIndex("LotId", "LocationId");
+
+                    b.HasIndex("PendingLotId", "LocationId")
+                        .IsUnique();
 
                     b.HasIndex("Status", "RequestedAt");
 

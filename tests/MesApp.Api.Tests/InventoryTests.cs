@@ -222,6 +222,60 @@ public class InventoryTests
     }
 
     [Fact]
+    public async Task 同じ在庫の承認待ちは一意索引で1件に限られ_同時の申請は競合で断られる()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        var lot = await Phase3TestData.ReceiveAsync(admin, ctx.MaterialId, 100m, ctx.MaterialLocationId);
+        await SetAdjustThresholdAsync(admin, ctx.MaterialId, 10m);
+        using var logistics = await TestAuth.CreateUserClientAsync(factory, admin, "logi1", "Passw0rd123", MesRoles.Logistics);
+        async Task<InventoryAdjustmentRequestResponse> RequestAsync()
+        {
+            var requested = await logistics.PostAsJsonAsync("/api/inventory/adjust",
+                new AdjustRequest(lot.Id, ctx.MaterialLocationId, 50m, "数え直し"));
+            Assert.Equal(HttpStatusCode.Accepted, requested.StatusCode);
+            return (await requested.Content.ReadFromJsonAsync<InventoryAdjustmentRequestResponse>())!;
+        }
+        InventoryAdjustmentRequest NewPending() => new()
+        {
+            LotId = lot.Id, LocationId = ctx.MaterialLocationId, BeforeQuantity = 100m, AfterQuantity = 40m,
+            Reason = "同時の申請", PendingLotId = lot.Id,
+        };
+
+        // 承認待ちがある在庫へもう1件の承認待ちは、状態の判定を通り抜けても DB が拒む
+        var first = await RequestAsync();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MesApp.Infrastructure.MesAppDbContext>();
+            db.InventoryAdjustmentRequests.Add(NewPending());
+            await Assert.ThrowsAnyAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        }
+
+        // 取り下げると鍵が外れ、同じ在庫へまた申請できる（閉じた申請は何件あっても索引に掛からない）
+        (await logistics.PostAsJsonAsync($"/api/inventory/adjustment-requests/{first.Id}/withdraw",
+            new AdjustmentDecisionRequest(null))).EnsureSuccessStatusCode();
+        var second = await RequestAsync();
+        (await logistics.PostAsJsonAsync($"/api/inventory/adjustment-requests/{second.Id}/withdraw",
+            new AdjustmentDecisionRequest(null))).EnsureSuccessStatusCode();
+
+        // 状態の判定の後に別の申請が先に保存された場合（同時の申請）を再現する：鍵だけが残った行を入れておく
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MesApp.Infrastructure.MesAppDbContext>();
+            Assert.All(await db.InventoryAdjustmentRequests.ToListAsync(), r => Assert.Null(r.PendingLotId));
+            var racing = NewPending();
+            racing.Status = InventoryAdjustmentRequestStatus.Withdrawn;
+            db.InventoryAdjustmentRequests.Add(racing);
+            await db.SaveChangesAsync();
+        }
+        var conflicted = await logistics.PostAsJsonAsync("/api/inventory/adjust",
+            new AdjustRequest(lot.Id, ctx.MaterialLocationId, 50m, "数え直し"));
+        Assert.Equal(HttpStatusCode.Conflict, conflicted.StatusCode);
+        Assert.Equal(100m, await Phase3TestData.GetStockQuantityAsync(admin, lot.Id, ctx.MaterialLocationId));
+    }
+
+    [Fact]
     public async Task しきい値以下の調整も同じ製造日の合計が超えると承認待ちになり_承認の後は数え直す()
     {
         using var factory = new ApiFactory();

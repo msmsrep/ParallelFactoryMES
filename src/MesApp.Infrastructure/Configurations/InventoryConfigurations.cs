@@ -119,6 +119,9 @@ internal sealed class InventoryAdjustmentRequestConfiguration : IEntityTypeConfi
         // 承認待ちの一覧と、同じ在庫への二重の申請の判定で引く
         e.HasIndex(x => new { x.Status, x.RequestedAt });
         e.HasIndex(x => new { x.LotId, x.LocationId });
+        // 承認待ちは同じロット×ロケーションに1件（PendingLotId は承認待ちの間だけ値を持つ。
+        // NULL は重複に数えない。SQL Server は EF Core が IS NOT NULL の条件を付ける）
+        e.HasIndex(x => new { x.PendingLotId, x.LocationId }).IsUnique();
         e.Property(x => x.Reason).HasMaxLength(500);
         e.Property(x => x.ProcessNote).HasMaxLength(500);
         e.HasOne(x => x.Lot).WithMany().HasForeignKey(x => x.LotId)

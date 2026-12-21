@@ -1,4 +1,5 @@
 ﻿using MesApp.Core.Abstractions;
+using MesApp.Core.Entities;
 using MesApp.Infrastructure.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -76,11 +77,41 @@ public static class DependencyInjection
         using var scope = serviceProvider.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<MesAppDbContext>();
         await db.Database.MigrateAsync();
+        await BackfillPendingAdjustmentKeysAsync(db);
 
         if (db.Database.IsSqlite())
         {
             await InitializeSqliteAsync(db);
         }
+    }
+
+    /// <summary>
+    /// <c>InventoryAdjustmentRequest.PendingLotId</c>（承認待ちを同じロット×ロケーションに1件に限る一意索引の列）を、
+    /// 列の追加前からある承認待ちへ埋める（docs-dev/InventoryApprovalTasks.md 決定事項3-1）。3プロバイダーで同じに動くよう LINQ で行う。
+    /// </summary>
+    /// <remarks>
+    /// 列の追加前に同じ在庫へ承認待ちが2件以上できていたら、古い1件にだけ埋める（残りに埋めると一意索引に反して起動できない。
+    /// 残りは今までどおり状態での判定で守られ、承認・却下・取下げで閉じられる）。埋めた後は対象が0件になる。
+    /// </remarks>
+    private static async Task BackfillPendingAdjustmentKeysAsync(MesAppDbContext db)
+    {
+        var pending = await db.InventoryAdjustmentRequests
+            .Where(r => r.Status == InventoryAdjustmentRequestStatus.Pending)
+            .OrderBy(r => r.Id)
+            .ToListAsync();
+        var taken = pending.Where(r => r.PendingLotId is not null).Select(r => (r.LotId, r.LocationId)).ToHashSet();
+        foreach (var request in pending.Where(r => r.PendingLotId is null))
+        {
+            if (taken.Add((request.LotId, request.LocationId)))
+            {
+                request.PendingLotId = request.LotId;
+            }
+        }
+        if (db.ChangeTracker.HasChanges())
+        {
+            await db.SaveChangesAsync();
+        }
+        db.ChangeTracker.Clear();
     }
 
     /// <summary>

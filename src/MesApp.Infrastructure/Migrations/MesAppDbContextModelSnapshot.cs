@@ -1144,6 +1144,9 @@ namespace MesApp.Infrastructure.Migrations
                     b.Property<int>("LotId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("PendingLotId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("ProcessNote")
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
@@ -1175,6 +1178,9 @@ namespace MesApp.Infrastructure.Migrations
                     b.HasIndex("LocationId");
 
                     b.HasIndex("LotId", "LocationId");
+
+                    b.HasIndex("PendingLotId", "LocationId")
+                        .IsUnique();
 
                     b.HasIndex("Status", "RequestedAt");
 
