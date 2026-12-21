@@ -450,4 +450,13 @@
   <data name="保全実績" xml:space="preserve">
     <value>Maintenance record</value>
   </data>
+  <data name="承認待ち" xml:space="preserve">
+    <value>Pending approval</value>
+  </data>
+  <data name="却下" xml:space="preserve">
+    <value>Rejected</value>
+  </data>
+  <data name="取下げ" xml:space="preserve">
+    <value>Withdrawn</value>
+  </data>
 </root>

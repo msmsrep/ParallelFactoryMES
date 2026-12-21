@@ -112,6 +112,22 @@ internal sealed class ShippingLineConfiguration : IEntityTypeConfiguration<Shipp
     }
 }
 
+internal sealed class InventoryAdjustmentRequestConfiguration : IEntityTypeConfiguration<InventoryAdjustmentRequest>
+{
+    public void Configure(EntityTypeBuilder<InventoryAdjustmentRequest> e)
+    {
+        // 承認待ちの一覧と、同じ在庫への二重の申請の判定で引く
+        e.HasIndex(x => new { x.Status, x.RequestedAt });
+        e.HasIndex(x => new { x.LotId, x.LocationId });
+        e.Property(x => x.Reason).HasMaxLength(500);
+        e.Property(x => x.ProcessNote).HasMaxLength(500);
+        e.HasOne(x => x.Lot).WithMany().HasForeignKey(x => x.LotId)
+            .OnDelete(DeleteBehavior.Restrict);
+        e.HasOne(x => x.Location).WithMany().HasForeignKey(x => x.LocationId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 internal sealed class StocktakeConfiguration : IEntityTypeConfiguration<Stocktake>
 {
     public void Configure(EntityTypeBuilder<Stocktake> e)

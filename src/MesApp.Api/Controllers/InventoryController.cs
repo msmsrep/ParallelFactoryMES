@@ -165,12 +165,95 @@ public class InventoryController(
         ToResult(await lotOperations.MoveAsync(request.LotId, request.FromLocationId,
             request.ToLocationId, request.Quantity, CurrentUserId, ct));
 
-    /// <summary>数量調整（実在庫との差異訂正 D-10-30-04。理由必須・監査ログ記録）</summary>
+    /// <summary>
+    /// 数量調整（実在庫との差異訂正 D-10-30-04。理由必須・監査ログ記録）。すぐに反映したときは 204。
+    /// 差が品目のしきい値を超えたときは在庫を動かさず、承認待ちの申請を 202 で返す
+    /// </summary>
     [HttpPost("adjust")]
     [Authorize(Roles = MesRoleGroups.InventoryManage)]
-    public async Task<IActionResult> Adjust(AdjustRequest request, CancellationToken ct) =>
-        ToResult(await lotOperations.AdjustAsync(request.LotId, request.LocationId,
-            request.NewQuantity, request.Reason, CurrentUserId, ct));
+    public async Task<IActionResult> Adjust(AdjustRequest request, CancellationToken ct)
+    {
+        var outcome = await lotOperations.AdjustAsync(request.LotId, request.LocationId,
+            request.NewQuantity, request.Reason, CurrentUserId, ct);
+        if (outcome.Failed)
+        {
+            return ToProblem(outcome);
+        }
+        if (outcome.Value!.Pending is { } pending)
+        {
+            return Accepted(await LoadAdjustmentRequestAsync(pending.Id, ct));
+        }
+        return NoContent();
+    }
+
+    // ---- 数量調整の申請（しきい値を超えた調整の承認。docs-dev/InventoryApprovalTasks.md）----
+
+    /// <summary>調整の申請の一覧（既定は承認待ち。新しい順に最大500件）</summary>
+    [HttpGet("adjustment-requests")]
+    public async Task<ActionResult<List<InventoryAdjustmentRequestResponse>>> AdjustmentRequests(
+        [FromQuery] InventoryAdjustmentRequestStatus? status = InventoryAdjustmentRequestStatus.Pending,
+        CancellationToken ct = default)
+    {
+        var ids = await db.InventoryAdjustmentRequests.AsNoTracking()
+            .Where(r => status == null || r.Status == status)
+            .OrderByDescending(r => r.Id).Take(500)
+            .Select(r => r.Id).ToListAsync(ct);
+        return await LoadAdjustmentRequestsAsync(ids, ct);
+    }
+
+    /// <summary>調整の申請の承認（今の在庫が申請時と同じときだけ反映する。申請者本人は承認できない）</summary>
+    [HttpPost("adjustment-requests/{id:int}/approve")]
+    [Authorize(Roles = MesRoleGroups.InventoryApprove)]
+    public async Task<ActionResult<InventoryAdjustmentRequestResponse>> ApproveAdjustment(int id, CancellationToken ct) =>
+        await ToRequestResultAsync(await lotOperations.ApproveAdjustmentAsync(id, CurrentUserId, ct), ct);
+
+    /// <summary>調整の申請の却下（理由必須。在庫は変わらない）</summary>
+    [HttpPost("adjustment-requests/{id:int}/reject")]
+    [Authorize(Roles = MesRoleGroups.InventoryApprove)]
+    public async Task<ActionResult<InventoryAdjustmentRequestResponse>> RejectAdjustment(
+        int id, AdjustmentDecisionRequest request, CancellationToken ct) =>
+        await ToRequestResultAsync(await lotOperations.RejectAdjustmentAsync(id, request.Reason, CurrentUserId, ct), ct);
+
+    /// <summary>調整の申請の取下げ（申請者本人だけ。在庫は変わらない）</summary>
+    [HttpPost("adjustment-requests/{id:int}/withdraw")]
+    [Authorize(Roles = MesRoleGroups.InventoryManage)]
+    public async Task<ActionResult<InventoryAdjustmentRequestResponse>> WithdrawAdjustment(
+        int id, AdjustmentDecisionRequest request, CancellationToken ct) =>
+        await ToRequestResultAsync(await lotOperations.WithdrawAdjustmentAsync(id, request.Reason, CurrentUserId, ct), ct);
+
+    private async Task<ActionResult<InventoryAdjustmentRequestResponse>> ToRequestResultAsync(
+        Outcome<InventoryAdjustmentRequest> outcome, CancellationToken ct) =>
+        outcome.Failed ? ToProblem(outcome) : await LoadAdjustmentRequestAsync(outcome.Value!.Id, ct);
+
+    private async Task<InventoryAdjustmentRequestResponse> LoadAdjustmentRequestAsync(int id, CancellationToken ct) =>
+        (await LoadAdjustmentRequestsAsync([id], ct)).Single();
+
+    /// <summary>申請を応答の形にする（利用者名と今の在庫数量を添える）</summary>
+    private async Task<List<InventoryAdjustmentRequestResponse>> LoadAdjustmentRequestsAsync(List<int> ids, CancellationToken ct)
+    {
+        var requests = await db.InventoryAdjustmentRequests.AsNoTracking()
+            .Include(r => r.Lot!).ThenInclude(l => l.Product)
+            .Include(r => r.Location)
+            .Where(r => ids.Contains(r.Id))
+            .ToListAsync(ct);
+        var userIds = requests.SelectMany(r => new[] { r.RequestedByUserId, r.ProcessedByUserId })
+            .OfType<string>().Distinct().ToList();
+        var names = await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
+        var lotIds = requests.Select(r => r.LotId).Distinct().ToList();
+        var stocks = await db.InventoryStocks.AsNoTracking().Where(s => lotIds.Contains(s.LotId))
+            .Select(s => new { s.LotId, s.LocationId, s.Quantity }).ToListAsync(ct);
+        string? NameOf(string? userId) => userId is not null && names.TryGetValue(userId, out var name) ? name : null;
+        return [.. requests.OrderByDescending(r => r.Id).Select(r => new InventoryAdjustmentRequestResponse(
+            r.Id, r.LotId, r.Lot!.LotNumber, r.Lot.ProductId, r.Lot.Product!.Code, r.Lot.Product.Name, r.Lot.Product.Unit,
+            r.LocationId, r.Location!.Code,
+            r.BeforeQuantity, r.AfterQuantity,
+            stocks.FirstOrDefault(s => s.LotId == r.LotId && s.LocationId == r.LocationId)?.Quantity ?? 0,
+            r.Lot.Product.AdjustApprovalThreshold,
+            r.Reason, r.Status,
+            r.RequestedByUserId, NameOf(r.RequestedByUserId), r.RequestedAt,
+            NameOf(r.ProcessedByUserId), r.ProcessedAt, r.ProcessNote))];
+    }
 
     /// <summary>在庫ステータス変更（保留・検査待ち・不良・廃棄予定等。D-10-30-08。ロット単位）</summary>
     [HttpPost("status")]
@@ -236,9 +319,9 @@ public class InventoryController(
             lot.ManufacturedOn, lot.ExpiresOn, lot.Grade, lot.ParentLotId);
     }
 
-    private ActionResult ToProblem(Outcome<Lot> outcome) => outcome.Kind switch
+    private ActionResult ToProblem<T>(Outcome<T> outcome) => outcome.Kind switch
     {
-        OutcomeError.NotFound => NotFound(),
+        OutcomeError.NotFound => outcome.Error is null ? NotFound() : this.NotFoundProblem(outcome.Error),
         OutcomeError.Conflict => this.ConflictProblem(outcome.Error),
         _ => this.BadRequestProblem(outcome.Error),
     };

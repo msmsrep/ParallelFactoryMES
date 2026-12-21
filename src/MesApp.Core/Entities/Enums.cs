@@ -322,6 +322,19 @@ public enum TransferOrderStatus
     Canceled,
 }
 
+/// <summary>在庫の数量調整の申請の状態（Spec.md 5.3 InventoryAdjustmentRequest）</summary>
+public enum InventoryAdjustmentRequestStatus
+{
+    /// <summary>承認待ち</summary>
+    Pending,
+    /// <summary>承認済（在庫へ反映した）</summary>
+    Approved,
+    /// <summary>却下（承認者が認めなかった）</summary>
+    Rejected,
+    /// <summary>取下げ（申請者が取り下げた）</summary>
+    Withdrawn,
+}
+
 /// <summary>在庫トランザクション区分（Spec.md 5.3 InventoryTransaction）</summary>
 public enum InventoryTransactionType
 {

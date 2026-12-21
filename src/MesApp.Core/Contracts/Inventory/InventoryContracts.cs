@@ -44,6 +44,21 @@ public record AdjustRequest(
     [Range(0, double.MaxValue)] decimal NewQuantity,
     [Required] string Reason);
 
+/// <summary>
+/// 在庫の数量調整の申請（差がしきい値を超えて承認待ちになった調整。D-10-30-04）。
+/// CurrentQuantity は今の在庫数量で、BeforeQuantity と違えば承認しても反映できない
+/// </summary>
+public record InventoryAdjustmentRequestResponse(
+    int Id, int LotId, string LotNumber, int ProductId, string ProductCode, string ProductName, string Unit,
+    int LocationId, string LocationCode,
+    decimal BeforeQuantity, decimal AfterQuantity, decimal CurrentQuantity, decimal? Threshold,
+    string Reason, InventoryAdjustmentRequestStatus Status,
+    string? RequestedByUserId, string? RequestedByName, DateTimeOffset RequestedAt,
+    string? ProcessedByName, DateTimeOffset? ProcessedAt, string? ProcessNote);
+
+/// <summary>申請の却下・取下げ（却下は理由が必須。取下げは任意）</summary>
+public record AdjustmentDecisionRequest([MaxLength(500)] string? Reason);
+
 /// <summary>在庫ステータス変更（保留・廃棄予定・不良・検査待ち等。D-10-30-08）</summary>
 public record LotStatusRequest(int LotId, LotStockStatus Status, string? Reason);
 

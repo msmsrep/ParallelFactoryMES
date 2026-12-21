@@ -35,6 +35,12 @@ public static class MesRoleGroups
     public const string InventoryManage =
         $"{MesRoles.SystemAdmin},{MesRoles.ProductionManager},{MesRoles.Logistics}";
 
+    /// <summary>
+    /// しきい値を超えた在庫調整・棚卸差異の承認（docs-dev/InventoryApprovalTasks.md 決定事項5）。
+    /// 申請するのは主に物流担当者なので、承認できるロールから物流担当者を外す
+    /// </summary>
+    public const string InventoryApprove = $"{MesRoles.SystemAdmin},{MesRoles.ProductionManager}";
+
     /// <summary>品質管理（検査指示・実績・判定・承認、不適合対応指示・承認）</summary>
     public const string QualityManage = $"{MesRoles.SystemAdmin},{MesRoles.QualityControl}";
 

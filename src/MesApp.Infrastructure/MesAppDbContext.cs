@@ -70,6 +70,7 @@ public class MesAppDbContext(DbContextOptions<MesAppDbContext> options)
     public DbSet<PickingOrder> PickingOrders => Set<PickingOrder>();
     public DbSet<ShippingOrder> ShippingOrders => Set<ShippingOrder>();
     public DbSet<Stocktake> Stocktakes => Set<Stocktake>();
+    public DbSet<InventoryAdjustmentRequest> InventoryAdjustmentRequests => Set<InventoryAdjustmentRequest>();
     public DbSet<SampleStorage> SampleStorages => Set<SampleStorage>();
 
     // 品質系（Spec.md 5.4）
@@ -111,6 +112,7 @@ public class MesAppDbContext(DbContextOptions<MesAppDbContext> options)
         builder.Properties<PickingOrderStatus>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<ShippingOrderStatus>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<StocktakeStatus>().HaveConversion<string>().HaveMaxLength(30);
+        builder.Properties<InventoryAdjustmentRequestStatus>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<InspectionOrderType>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<InspectionOrderStatus>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<InspectionJudgment>().HaveConversion<string>().HaveMaxLength(30);

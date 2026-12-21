@@ -91,12 +91,28 @@ public sealed partial class ActualCsvService
             }
 
             var lot = lotId!.Value;
+            if (operation == InventoryOperation.Adjust)
+            {
+                // 差がしきい値を超えた調整はエラーにせず承認待ちにし、取込結果で知らせる（決定事項4。連携の流れを止めない）
+                var adjusted = await lotOperations.AdjustAsync(lot, locationId!.Value, quantity!.Value, reason, userId, ct);
+                if (adjusted.Failed)
+                {
+                    FailRow(reader, adjusted.Error!);
+                    continue;
+                }
+                if (adjusted.Value!.Pending is { } pending)
+                {
+                    _warnings.Add(new CsvImportError(reader.Line, ApiText.T(
+                        "ロット '{0}' の調整は差がしきい値を超えたので承認待ちにしました（申請 {1}）。在庫はまだ変わっていません。",
+                        lotNumber, pending.Id)));
+                }
+                created++;
+                continue;
+            }
             var outcome = operation switch
             {
                 InventoryOperation.Move => await lotOperations.MoveAsync(
                     lot, locationId!.Value, toLocationId!.Value, quantity!.Value, userId, ct),
-                InventoryOperation.Adjust => await lotOperations.AdjustAsync(
-                    lot, locationId!.Value, quantity!.Value, reason, userId, ct),
                 InventoryOperation.Status => await lotOperations.ChangeStatusAsync(lot, status, reason, userId, ct),
                 InventoryOperation.Split => await lotOperations.SplitAsync(
                     lot, locationId!.Value, quantity!.Value, newLotNumber, userId, ct),

@@ -153,6 +153,148 @@ public class InventoryTests
         Assert.Equal(65m, await Phase3TestData.GetStockQuantityAsync(admin, lot.Id, ctx.MaterialLocationId));
     }
 
+    // ---- しきい値つきの在庫調整の承認（docs-dev/InventoryApprovalTasks.md INVAPV-03） ----
+
+    /// <summary>品目に調整の承認のしきい値を設定する（品目の他の項目はそのまま）</summary>
+    internal static async Task SetAdjustThresholdAsync(HttpClient admin, int productId, decimal? threshold)
+    {
+        var p = (await admin.GetFromJsonAsync<ProductResponse>($"/api/products/{productId}"))!;
+        (await admin.PutAsJsonAsync($"/api/products/{productId}", new ProductRequest(
+            p.Code, p.Name, p.Unit, p.Specification, p.Type, p.StandardDefectRate, p.DefaultLocationId, threshold)))
+            .EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task しきい値を超える調整は承認待ちになり_承認すると反映し_本人と物流担当者は承認できない()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        var lot = await Phase3TestData.ReceiveAsync(admin, ctx.MaterialId, 100m, ctx.MaterialLocationId);
+        await SetAdjustThresholdAsync(admin, ctx.MaterialId, 10m);
+        using var logistics = await TestAuth.CreateUserClientAsync(factory, admin, "logi1", "Passw0rd123", MesRoles.Logistics);
+        using var manager = await TestAuth.CreateUserClientAsync(factory, admin, "pm1", "Passw0rd123", MesRoles.ProductionManager);
+
+        // しきい値以下（差 5）はすぐに反映する
+        Assert.Equal(HttpStatusCode.NoContent, (await logistics.PostAsJsonAsync("/api/inventory/adjust",
+            new AdjustRequest(lot.Id, ctx.MaterialLocationId, 95m, "数え直し"))).StatusCode);
+        Assert.Equal(95m, await Phase3TestData.GetStockQuantityAsync(admin, lot.Id, ctx.MaterialLocationId));
+
+        // 超える（差 15）と 202 で申請が返り、在庫は動かない
+        var requested = await logistics.PostAsJsonAsync("/api/inventory/adjust",
+            new AdjustRequest(lot.Id, ctx.MaterialLocationId, 80m, "棚の奥に破損品"));
+        Assert.Equal(HttpStatusCode.Accepted, requested.StatusCode);
+        var pending = (await requested.Content.ReadFromJsonAsync<InventoryAdjustmentRequestResponse>())!;
+        Assert.Equal(InventoryAdjustmentRequestStatus.Pending, pending.Status);
+        Assert.Equal((95m, 80m, 95m, 10m), (pending.BeforeQuantity, pending.AfterQuantity, pending.CurrentQuantity, pending.Threshold));
+        Assert.Equal("logi1", pending.RequestedByName);
+        Assert.Equal(95m, await Phase3TestData.GetStockQuantityAsync(admin, lot.Id, ctx.MaterialLocationId));
+
+        // 承認待ちがある在庫は、しきい値以下でも調整させない
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync("/api/inventory/adjust",
+            new AdjustRequest(lot.Id, ctx.MaterialLocationId, 94m, "数え直し"))).StatusCode);
+
+        // 物流担当者は承認できず、申請した本人も承認できない
+        Assert.Equal(HttpStatusCode.Forbidden, (await logistics.PostAsync($"/api/inventory/adjustment-requests/{pending.Id}/approve", null)).StatusCode);
+        var listed = (await admin.GetFromJsonAsync<List<InventoryAdjustmentRequestResponse>>("/api/inventory/adjustment-requests"))!;
+        Assert.Equal(pending.Id, Assert.Single(listed).Id);
+
+        var approved = await manager.PostAsync($"/api/inventory/adjustment-requests/{pending.Id}/approve", null);
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
+        var body = (await approved.Content.ReadFromJsonAsync<InventoryAdjustmentRequestResponse>())!;
+        Assert.Equal(InventoryAdjustmentRequestStatus.Approved, body.Status);
+        Assert.Equal("pm1", body.ProcessedByName);
+        Assert.Equal(80m, await Phase3TestData.GetStockQuantityAsync(admin, lot.Id, ctx.MaterialLocationId));
+        Assert.Empty((await admin.GetFromJsonAsync<List<InventoryAdjustmentRequestResponse>>("/api/inventory/adjustment-requests"))!);
+
+        // 承認済みは処理し直せない。在庫トランザクションの備考は申請の理由、監査ログに申請と反映が残る
+        Assert.Equal(HttpStatusCode.Conflict, (await manager.PostAsync($"/api/inventory/adjustment-requests/{pending.Id}/approve", null)).StatusCode);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<MesApp.Infrastructure.MesAppDbContext>();
+        var adjustments = await db.InventoryTransactions.Where(t => t.LotId == lot.Id && t.Type == InventoryTransactionType.Adjust)
+            .OrderBy(t => t.Id).ToListAsync();
+        Assert.Equal([5m, 15m], adjustments.Select(t => t.Quantity));
+        Assert.Equal("棚の奥に破損品", adjustments[1].Note);
+        var actions = await db.AuditLogs.Where(l => l.Category == "Inventory").Select(l => l.Action).ToListAsync();
+        Assert.Contains("AdjustRequest", actions);
+        Assert.Equal(2, actions.Count(a => a == "Adjust"));
+    }
+
+    [Fact]
+    public async Task 申請の後に在庫が動くと承認できず_却下と取下げでは在庫が変わらない()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        var lot = await Phase3TestData.ReceiveAsync(admin, ctx.MaterialId, 100m, ctx.MaterialLocationId);
+        await SetAdjustThresholdAsync(admin, ctx.MaterialId, 10m);
+        using var logistics = await TestAuth.CreateUserClientAsync(factory, admin, "logi1", "Passw0rd123", MesRoles.Logistics);
+        using var manager = await TestAuth.CreateUserClientAsync(factory, admin, "pm1", "Passw0rd123", MesRoles.ProductionManager);
+
+        async Task<InventoryAdjustmentRequestResponse> RequestAsync(decimal after)
+        {
+            var response = await logistics.PostAsJsonAsync("/api/inventory/adjust",
+                new AdjustRequest(lot.Id, ctx.MaterialLocationId, after, "実棚差異"));
+            Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+            return (await response.Content.ReadFromJsonAsync<InventoryAdjustmentRequestResponse>())!;
+        }
+
+        // 申請の後に移動で在庫が 100 → 95 になると、承認しても反映しない
+        var first = await RequestAsync(50m);
+        (await admin.PostAsJsonAsync("/api/inventory/move",
+            new MoveRequest(lot.Id, ctx.MaterialLocationId, ctx.ProductLocationId, 5m))).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await manager.PostAsync($"/api/inventory/adjustment-requests/{first.Id}/approve", null)).StatusCode);
+
+        // 却下は理由が必須で、在庫は変わらない
+        Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsJsonAsync($"/api/inventory/adjustment-requests/{first.Id}/reject",
+            new AdjustmentDecisionRequest(null))).StatusCode);
+        var rejected = await manager.PostAsJsonAsync($"/api/inventory/adjustment-requests/{first.Id}/reject",
+            new AdjustmentDecisionRequest("在庫が動いたので数え直す"));
+        Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
+        Assert.Equal(InventoryAdjustmentRequestStatus.Rejected, (await rejected.Content.ReadFromJsonAsync<InventoryAdjustmentRequestResponse>())!.Status);
+        Assert.Equal(95m, await Phase3TestData.GetStockQuantityAsync(admin, lot.Id, ctx.MaterialLocationId));
+
+        // 取下げは申請した本人だけ
+        var second = await RequestAsync(60m);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync($"/api/inventory/adjustment-requests/{second.Id}/withdraw",
+            new AdjustmentDecisionRequest(null))).StatusCode);
+        var withdrawn = await logistics.PostAsJsonAsync($"/api/inventory/adjustment-requests/{second.Id}/withdraw",
+            new AdjustmentDecisionRequest("入力の誤り"));
+        Assert.Equal(InventoryAdjustmentRequestStatus.Withdrawn, (await withdrawn.Content.ReadFromJsonAsync<InventoryAdjustmentRequestResponse>())!.Status);
+        Assert.Equal(95m, await Phase3TestData.GetStockQuantityAsync(admin, lot.Id, ctx.MaterialLocationId));
+
+        var history = (await admin.GetFromJsonAsync<List<InventoryAdjustmentRequestResponse>>("/api/inventory/adjustment-requests?status=Rejected"))!;
+        Assert.Equal("在庫が動いたので数え直す", Assert.Single(history).ProcessNote);
+
+        // しきい値を外すと、また今までどおりすぐに反映する
+        await SetAdjustThresholdAsync(admin, ctx.MaterialId, null);
+        Assert.Equal(HttpStatusCode.NoContent, (await logistics.PostAsJsonAsync("/api/inventory/adjust",
+            new AdjustRequest(lot.Id, ctx.MaterialLocationId, 10m, "実棚差異"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task 実績CSVでしきい値を超えた調整は取込が成功し承認待ちとして伝言で返る()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        var lot = await Phase3TestData.ReceiveAsync(admin, ctx.MaterialId, 100m, ctx.MaterialLocationId);
+        await SetAdjustThresholdAsync(admin, ctx.MaterialId, 10m);
+
+        var result = await Phase3TestData.ImportCsvAsync(admin, "actuals/csv/inventory-operations",
+            "Operation,LotNumber,LocationCode,Quantity,Reason\n" +
+            $"Adjust,{lot.LotNumber},LOC-M,97,数え直し\n" +
+            $"Adjust,{lot.LotNumber},LOC-M,50,実棚差異\n");
+
+        Assert.True(result.Succeeded, string.Join(" / ", result.Errors.Select(e => $"{e.Line}行目 {e.Message}")));
+        var warning = Assert.Single(result.Warnings);
+        Assert.Equal(3, warning.Line);
+        Assert.Contains("承認待ち", warning.Message);
+        Assert.Equal(97m, await Phase3TestData.GetStockQuantityAsync(admin, lot.Id, ctx.MaterialLocationId));
+        var pending = Assert.Single((await admin.GetFromJsonAsync<List<InventoryAdjustmentRequestResponse>>("/api/inventory/adjustment-requests"))!);
+        Assert.Equal((97m, 50m), (pending.BeforeQuantity, pending.AfterQuantity));
+    }
+
     [Fact]
     public async Task ロットの分割と品目振替とステータス変更ができる()
     {

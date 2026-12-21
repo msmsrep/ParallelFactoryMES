@@ -63,6 +63,7 @@ public sealed partial class ActualCsvService(
     private async Task<CsvFileImportCount> ImportOneAsync(
         ActualCsvKind kind, CsvTable table, List<CsvImportError> errors, string? userId, CancellationToken ct)
     {
+        _warnings = [];
         var created = kind.Info.Kind switch
         {
             ActualCsvKinds.Receiving => await ImportReceivingAsync(table, errors, userId, ct),
@@ -99,8 +100,14 @@ public sealed partial class ActualCsvService(
             await auditLogger.LogAsync("Actual", "CsvImport", kind.Info.Kind, null,
                 detail: $"rows={table.Rows.Count}, created={created}", ct: ct);
         }
-        return new CsvFileImportCount(created, 0);
+        return new CsvFileImportCount(created, 0) { Warnings = _warnings };
     }
+
+    /// <summary>
+    /// 1ファイル分の、取り込めたが伝えたいこと（承認待ちにした在庫調整など。<see cref="CsvImportResult.Warnings"/>）。
+    /// エラーと違いロールバックしない。ファイルごとに <see cref="ImportOneAsync"/> の頭で空にする
+    /// </summary>
+    private List<CsvImportError> _warnings = [];
 
     // ---- 共通 ----
 

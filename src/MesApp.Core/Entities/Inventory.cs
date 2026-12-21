@@ -252,3 +252,40 @@ public class SampleStorage
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
+
+/// <summary>
+/// 在庫の数量調整の申請（Spec.md 5.3。D-10-30-04）。差が品目の <see cref="Product.AdjustApprovalThreshold"/> を超える調整は、
+/// 在庫を動かさずにこれを作り、承認したときに反映する（docs-dev/InventoryApprovalTasks.md 決定事項2）。
+/// 承認するまで在庫も在庫トランザクションも変えないので、在庫の集計・トレースは申請を意識しなくてよい
+/// </summary>
+public class InventoryAdjustmentRequest
+{
+    public int Id { get; set; }
+
+    public int LotId { get; set; }
+    public Lot? Lot { get; set; }
+
+    public int LocationId { get; set; }
+    public Location? Location { get; set; }
+
+    /// <summary>申請した時点の在庫数量。承認の時点の在庫がこれと違えば反映しない（決定事項2-1）</summary>
+    public decimal BeforeQuantity { get; set; }
+
+    /// <summary>調整後の数量</summary>
+    public decimal AfterQuantity { get; set; }
+
+    /// <summary>調整の理由（承認したときの在庫トランザクションの備考になる）</summary>
+    public string Reason { get; set; } = string.Empty;
+
+    public InventoryAdjustmentRequestStatus Status { get; set; } = InventoryAdjustmentRequestStatus.Pending;
+
+    public string? RequestedByUserId { get; set; }
+    public DateTimeOffset RequestedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>承認・却下・取下げをした利用者</summary>
+    public string? ProcessedByUserId { get; set; }
+    public DateTimeOffset? ProcessedAt { get; set; }
+
+    /// <summary>却下・取下げの理由</summary>
+    public string? ProcessNote { get; set; }
+}

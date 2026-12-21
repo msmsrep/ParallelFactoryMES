@@ -2817,4 +2817,28 @@
   <data name="在庫調整・棚卸差異の差がこの数量を超えると承認待ちにする。空欄で承認しない" xml:space="preserve">
     <value>If the variance of an inventory adjustment or stocktaking exceeds this quantity, it waits for approval. Leave blank for no approval</value>
   </data>
+  <data name="ロット '{0}' のこのロケーションの在庫には承認待ちの調整があります。承認か却下を待ってください。" xml:space="preserve">
+    <value>The stock of lot '{0}' at this location has an adjustment pending approval. Wait until it is approved or rejected.</value>
+  </data>
+  <data name="申請した本人は承認・却下できません。" xml:space="preserve">
+    <value>The person who made the request cannot approve or reject it.</value>
+  </data>
+  <data name="申請の後に在庫が変わりました（申請時 {0}、今 {1}）。却下して申請し直してください。" xml:space="preserve">
+    <value>The stock has changed since the request (at request {0}, now {1}). Reject it and request again.</value>
+  </data>
+  <data name="却下の理由を入力してください。" xml:space="preserve">
+    <value>Enter the reason for rejection.</value>
+  </data>
+  <data name="取り下げられるのは申請した本人だけです。" xml:space="preserve">
+    <value>Only the person who made the request can withdraw it.</value>
+  </data>
+  <data name="調整の申請が存在しません。" xml:space="preserve">
+    <value>The adjustment request does not exist.</value>
+  </data>
+  <data name="状態 '{0}' の申請は処理できません（承認待ちのみ）。" xml:space="preserve">
+    <value>A request with status '{0}' cannot be processed (only pending approval).</value>
+  </data>
+  <data name="ロット '{0}' の調整は差がしきい値を超えたので承認待ちにしました（申請 {1}）。在庫はまだ変わっていません。" xml:space="preserve">
+    <value>The adjustment of lot '{0}' exceeded the threshold, so it now waits for approval (request {1}). The stock has not changed yet.</value>
+  </data>
 </root>
