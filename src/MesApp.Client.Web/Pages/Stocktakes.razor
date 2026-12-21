@@ -135,6 +135,15 @@
                     </div>
                 }
             </AuthorizeView>
+            <AuthorizeView Roles="@MesRoleGroups.InventoryManage">
+                @if (UserIdOf(context) == _selected.ApprovalRequestedByUserId)
+                {
+                    @* 取下げは確定の操作をした本人だけ（API と同じ）。実棚の入力ミスに気づいたとき、承認者を待たずに指示へ戻せる *@
+                    <div class="actions mt-2">
+                        <button class="btn btn-secondary" disabled="@_busy" @onclick="WithdrawAsync">@L["取下げ（指示に戻す）"]</button>
+                    </div>
+                }
+            </AuthorizeView>
         }
         @if (_selected.Status == StocktakeStatus.Instructed)
         {
@@ -285,6 +294,10 @@
             _rejectReason = null;
         }
     }
+
+    private async Task WithdrawAsync() =>
+        await PostAsync($"api/stocktakes/{_selected!.Id}/withdraw", L["取り下げ、指示に戻しました。"],
+            new AdjustmentDecisionRequest(null));
 
     private async Task CancelAsync() =>
         await PostAsync($"api/stocktakes/{_selected!.Id}/cancel", L["棚卸を取消しました。"]);

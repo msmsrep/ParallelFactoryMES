@@ -82,6 +82,12 @@ public class StocktakesController(
     public async Task<ActionResult<StocktakeResponse>> Reject(int id, AdjustmentDecisionRequest request, CancellationToken ct) =>
         await ToResponseAsync(await stocktakes.RejectAsync(id, request.Reason, CurrentUserId, ct), id, ct);
 
+    /// <summary>承認待ちの棚卸の取下げ（確定の操作をした本人だけ。理由は任意。指示に戻り、実棚を直して確定し直せる）</summary>
+    [HttpPost("{id:int}/withdraw")]
+    [Authorize(Roles = MesRoleGroups.InventoryManage)]
+    public async Task<ActionResult<StocktakeResponse>> Withdraw(int id, AdjustmentDecisionRequest request, CancellationToken ct) =>
+        await ToResponseAsync(await stocktakes.WithdrawAsync(id, request.Reason, CurrentUserId, ct), id, ct);
+
     [HttpPost("{id:int}/cancel")]
     [Authorize(Roles = MesRoleGroups.InventoryManage)]
     public async Task<ActionResult<StocktakeResponse>> Cancel(int id, CancellationToken ct) =>

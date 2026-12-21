@@ -704,6 +704,51 @@ public class InventoryTests
     }
 
     [Fact]
+    public async Task 承認待ちの棚卸は確定した本人だけが取り下げられ_指示に戻って直せる()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var ctx = await Phase3TestData.SetupAsync(admin);
+        var lot = await Phase3TestData.ReceiveAsync(admin, ctx.MaterialId, 100m, ctx.MaterialLocationId);
+        await SetAdjustThresholdAsync(admin, ctx.MaterialId, 10m);
+        using var logistics = await TestAuth.CreateUserClientAsync(factory, admin, "logi1", "Passw0rd123", MesRoles.Logistics);
+        using var otherLogistics = await TestAuth.CreateUserClientAsync(factory, admin, "logi2", "Passw0rd123", MesRoles.Logistics);
+        using var manager = await TestAuth.CreateUserClientAsync(factory, admin, "pm1", "Passw0rd123", MesRoles.ProductionManager);
+        var stocktake = (await (await logistics.PostAsJsonAsync("/api/stocktakes",
+            new StocktakeCreateRequest(ctx.MaterialLocationId))).Content.ReadFromJsonAsync<StocktakeResponse>())!;
+        var line = stocktake.Lines.First(l => l.LotId == lot.Id);
+        Task<HttpResponseMessage> WithdrawAsync(HttpClient client) => client.PostAsJsonAsync(
+            $"/api/stocktakes/{stocktake.Id}/withdraw", new AdjustmentDecisionRequest("実棚の入力ミス"));
+
+        // 指示のままでは取り下げられない
+        Assert.Equal(HttpStatusCode.Conflict, (await WithdrawAsync(logistics)).StatusCode);
+        (await logistics.PutAsJsonAsync($"/api/stocktakes/{stocktake.Id}/counts",
+            new StocktakeCountRequest([new(line.Id, 70m)]))).EnsureSuccessStatusCode();
+        var pending = (await (await logistics.PostAsync($"/api/stocktakes/{stocktake.Id}/finalize", null))
+            .Content.ReadFromJsonAsync<StocktakeResponse>())!;
+        Assert.Equal(StocktakeStatus.PendingApproval, pending.Status);
+
+        // 確定の操作をした本人のほかは（承認者も）取り下げられない
+        Assert.Equal(HttpStatusCode.Conflict, (await WithdrawAsync(otherLogistics)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await WithdrawAsync(manager)).StatusCode);
+
+        // 本人が取り下げると指示に戻り、在庫は変わらない。実棚を直してしきい値以内なら確定できる
+        var withdrawn = await WithdrawAsync(logistics);
+        Assert.Equal(HttpStatusCode.OK, withdrawn.StatusCode);
+        var back = (await withdrawn.Content.ReadFromJsonAsync<StocktakeResponse>())!;
+        Assert.Equal((StocktakeStatus.Instructed, (string?)null, (string?)null),
+            (back.Status, back.ApprovalRequestedByUserId, back.RejectionReason));
+        Assert.Equal(100m, await Phase3TestData.GetStockQuantityAsync(admin, lot.Id, ctx.MaterialLocationId));
+        Assert.Equal(HttpStatusCode.Conflict, (await WithdrawAsync(logistics)).StatusCode);
+        (await logistics.PutAsJsonAsync($"/api/stocktakes/{stocktake.Id}/counts",
+            new StocktakeCountRequest([new(line.Id, 97m)]))).EnsureSuccessStatusCode();
+        var finalized = (await (await logistics.PostAsync($"/api/stocktakes/{stocktake.Id}/finalize", null))
+            .Content.ReadFromJsonAsync<StocktakeResponse>())!;
+        Assert.Equal(StocktakeStatus.Finalized, finalized.Status);
+        Assert.Equal(97m, await Phase3TestData.GetStockQuantityAsync(admin, lot.Id, ctx.MaterialLocationId));
+    }
+
+    [Fact]
     public async Task 棚卸を作り直してしきい値以下の差を繰り返しても_調整と合わせた同じ製造日の合計で承認待ちになる()
     {
         using var factory = new ApiFactory();

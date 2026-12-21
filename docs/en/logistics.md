@@ -254,7 +254,8 @@ If, for any line, the absolute value of the <strong>total variance of the adjust
 Even if the variance of a single line is within the threshold, the stocktake can wait for approval when quantity adjustments or other stocktakes applied variances on the same day.</p>
 <p>When a system administrator or production manager (other than the person who pressed Finalize) presses <strong>Approve (adjust variances)</strong>, <strong>the difference between the stock at the time of approval and the counted quantity</strong> is applied to the stock, and the stocktake is finalized.
 Pressing <strong>Reject (return to Instructed)</strong> (a reason is required) returns the status to "Instructed" and shows the reason for rejection. Correct the counted quantities and finalize again.
-While it is pending approval, counts cannot be registered and the stocktake cannot be canceled.</p>
+While it is pending approval, counts cannot be registered and the stocktake cannot be canceled.
+If you notice a mistake in the counted quantities, the person who pressed Finalize can press <strong>Withdraw (return to Instructed)</strong> to return the status to "Instructed" without waiting for approval (the stock does not change).</p>
 </div>
 
 With the **Count sheet** button, you can print a count sheet to fill in on the floor.

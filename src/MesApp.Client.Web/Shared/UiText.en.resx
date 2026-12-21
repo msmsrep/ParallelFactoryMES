@@ -4857,6 +4857,12 @@
   <data name="承認（差異を棚卸調整）" xml:space="preserve">
     <value>Approve (adjust variances)</value>
   </data>
+  <data name="取下げ（指示に戻す）" xml:space="preserve">
+    <value>Withdraw (return to Instructed)</value>
+  </data>
+  <data name="取り下げ、指示に戻しました。" xml:space="preserve">
+    <value>Withdrawn and returned to Instructed.</value>
+  </data>
   <data name="却下（指示に戻す）" xml:space="preserve">
     <value>Reject (return to Instructed)</value>
   </data>

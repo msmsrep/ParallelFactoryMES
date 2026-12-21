@@ -215,6 +215,42 @@ public sealed class StocktakeService(
         return Outcome<Stocktake>.Ok(stocktake);
     }
 
+    /// <summary>
+    /// 承認待ちの棚卸の取下げ（確定の操作をした本人だけ。理由は任意）。指示に戻し、実棚を直して確定し直したり取り消したりできるようにする。
+    /// 在庫は変わらない（調整の申請の取下げと同じ。docs-dev/InventoryApprovalTasks.md 決定事項2-2）
+    /// </summary>
+    public async Task<Outcome<Stocktake>> WithdrawAsync(int id, string? reason, string? userId, CancellationToken ct)
+    {
+        var stocktake = await LoadWithLinesAsync(id, ct);
+        if (stocktake is null)
+        {
+            return Outcome<Stocktake>.NotFound(ApiText.T("存在しない棚卸IDです。"));
+        }
+        if (stocktake.Status != StocktakeStatus.PendingApproval)
+        {
+            return Outcome<Stocktake>.Conflict(
+                ApiText.T("状態 '{0}' の棚卸は取り下げられません（承認待ちのみ）。", EnumLabels.Of(stocktake.Status)));
+        }
+        if (stocktake.ApprovalRequestedByUserId != userId)
+        {
+            return Outcome<Stocktake>.Conflict(ApiText.T("取り下げられるのは確定の操作をした本人だけです。"));
+        }
+        stocktake.Status = StocktakeStatus.Instructed;
+        stocktake.ApprovalRequestedByUserId = null;
+        stocktake.ApprovalRequestedAt = null;
+        stocktake.RejectionReason = null;
+        await db.SaveChangesAsync(ct);
+        await auditLogger.LogAsync("Inventory", "StocktakeWithdraw", nameof(Stocktake), id.ToString(),
+            detail: new
+            {
+                stocktakeNo = stocktake.StocktakeNo,
+                before = StocktakeStatus.PendingApproval,
+                after = stocktake.Status,
+                reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(),
+            }, ct: ct);
+        return Outcome<Stocktake>.Ok(stocktake);
+    }
+
     private static Outcome<Stocktake>? CheckDecision(Stocktake? stocktake, string? userId)
     {
         if (stocktake is null)
