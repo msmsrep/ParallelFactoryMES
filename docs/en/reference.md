@@ -28,7 +28,7 @@ next_title: Troubleshooting
 | Not dispatched | Just released to processes | Dispatch, start |
 | Dispatched | A worker and equipment have been assigned | Start |
 | Started | The start of work has been recorded | Register results |
-| Completed | Results have been registered | Approve production completion |
+| Completed | Results have been registered | Approve production completion (automatic when all processes are completed, with the [auto-approval](execution.html#auto-approval) setting) |
 | Approved | Approved and finalized | — |
 | Canceled | Follows the cancellation of the order | — |
 
@@ -57,6 +57,8 @@ Instructed → Completed (/ Canceled)
 ### Stocktaking
 
 Instructed (entering counts) → Finalized (/ Canceled)
+
+When a line has a variance over the threshold: Instructed → Pending approval → Finalized (rejecting returns it to Instructed)
 
 ### Maintenance plans
 
@@ -119,7 +121,7 @@ The business date is used for numbering and for the period in quality analysis.
 | Backflushing is based on planned materials | Of the order's planned materials, the components used in that process are consumed automatically, first in first out, by unit quantity × (good qty + defect qty) (alternate parts are not deducted) |
 | Picking is first in, first out | Allocation is automatic, earliest expiry first |
 | Shipping needs a shipment judgment | A shipment cannot be carried out without an approved "Approved" or "Special acceptance" judgment |
-| Approval is single-step | Each approval is finalized with one approval operation (there is no multi-step workflow) |
+| Approval is single-step | Each approval is finalized with one approval operation (there is no multi-step workflow). Quantity adjustments and stocktakes over the threshold are also applied with one approval, and the person who requested them cannot approve them |
 | Corrections need a reason | Quantity adjustments and inspection result corrections require a reason, which is recorded in the audit log |
 | Records cannot be erased | The audit log is only ever added to; individual records cannot be changed or deleted. Only entries older than the retention period (5 years by default) can be deleted in bulk by an administrator, with a reason ([Audit log](security.html#audit-log)) |
 

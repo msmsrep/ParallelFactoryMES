@@ -252,6 +252,9 @@
   <data name="指図取消" xml:space="preserve">
     <value>Order canceled</value>
   </data>
+  <data name="自動承認" xml:space="preserve">
+    <value>Auto-approved</value>
+  </data>
   <data name="指示" xml:space="preserve">
     <value>Instructed</value>
   </data>
@@ -446,5 +449,14 @@
   </data>
   <data name="保全実績" xml:space="preserve">
     <value>Maintenance record</value>
+  </data>
+  <data name="承認待ち" xml:space="preserve">
+    <value>Pending approval</value>
+  </data>
+  <data name="却下" xml:space="preserve">
+    <value>Rejected</value>
+  </data>
+  <data name="取下げ" xml:space="preserve">
+    <value>Withdrawn</value>
   </data>
 </root>

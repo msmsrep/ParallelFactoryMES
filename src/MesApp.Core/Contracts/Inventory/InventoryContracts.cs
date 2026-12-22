@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using MesApp.Core.Entities;
 
 namespace MesApp.Core.Contracts.Inventory;
@@ -42,7 +42,24 @@ public record MoveRequest(
 public record AdjustRequest(
     int LotId, int LocationId,
     [Range(0, double.MaxValue)] decimal NewQuantity,
-    [Required] string Reason);
+    [Required, MaxLength(500)] string Reason);
+
+/// <summary>
+/// 在庫の数量調整の申請（差がしきい値を超えて承認待ちになった調整。D-10-30-04）。
+/// CurrentQuantity は今の在庫数量で、BeforeQuantity と違えば承認しても反映できない。
+/// DayTotalDelta は同じ製造日の調整の差の合計（この申請を含む）で、しきい値はこれで判定する（改訂185より前の申請は null）
+/// </summary>
+public record InventoryAdjustmentRequestResponse(
+    int Id, int LotId, string LotNumber, int ProductId, string ProductCode, string ProductName, string Unit,
+    int LocationId, string LocationCode,
+    decimal BeforeQuantity, decimal AfterQuantity, decimal CurrentQuantity, decimal? Threshold,
+    string Reason, InventoryAdjustmentRequestStatus Status,
+    string? RequestedByUserId, string? RequestedByName, DateTimeOffset RequestedAt,
+    string? ProcessedByName, DateTimeOffset? ProcessedAt, string? ProcessNote,
+    decimal? DayTotalDelta = null);
+
+/// <summary>申請の却下・取下げ（却下は理由が必須。取下げは任意）</summary>
+public record AdjustmentDecisionRequest([MaxLength(500)] string? Reason);
 
 /// <summary>在庫ステータス変更（保留・廃棄予定・不良・検査待ち等。D-10-30-08）</summary>
 public record LotStatusRequest(int LotId, LotStockStatus Status, string? Reason);
@@ -153,12 +170,30 @@ public record StocktakeLineResponse(
     decimal TheoreticalQuantity, decimal? CountedQuantity,
     /// <summary>差異（実棚−理論。未入力はnull。D-50-10-03）</summary>
     decimal? Difference,
-    bool IsAdjusted);
+    bool IsAdjusted,
+    /// <summary>品目の調整の承認のしきい値（null なら承認しない）</summary>
+    decimal? ApprovalThreshold = null,
+    /// <summary>確定の操作でしきい値と比べた、同じ製造日の調整・棚卸調整の差の合計（この明細の差を含む。未判定は null）</summary>
+    decimal? ApprovalDayTotalDelta = null);
 
 public record StocktakeResponse(
     int Id, string StocktakeNo, int? TargetLocationId, StocktakeStatus Status,
     DateTimeOffset CreatedAt, DateTimeOffset? FinalizedAt,
-    List<StocktakeLineResponse> Lines);
+    List<StocktakeLineResponse> Lines,
+    string? ApprovalRequestedByUserId = null, DateTimeOffset? ApprovalRequestedAt = null, string? RejectionReason = null,
+    /// <summary>この内容の版。承認・却下のときにそのまま送り返す</summary>
+    string ConcurrencyStamp = "");
+
+/// <summary>
+/// 承認待ちの棚卸の承認。ConcurrencyStamp は承認者が見ていた棚卸の版で、今の版と違えば（取り下げて実棚を直した等）承認しない。
+/// 版の列の追加前からある棚卸は空文字なので、空も受け付ける
+/// </summary>
+public record StocktakeApproveRequest([Required(AllowEmptyStrings = true)] string ConcurrencyStamp);
+
+/// <summary>承認待ちの棚卸の却下（理由必須）。ConcurrencyStamp は承認と同じ</summary>
+public record StocktakeRejectRequest(
+    [MaxLength(500)] string? Reason,
+    [Required(AllowEmptyStrings = true)] string ConcurrencyStamp);
 
 // ---- サンプル品保管（D-40-50-01）----
 

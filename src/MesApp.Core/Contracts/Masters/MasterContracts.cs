@@ -14,12 +14,20 @@ public record ProductRequest(
     /// <summary>標準不良率（%）。予定材料の数量を割り増す（÷(1－率)）ため100%は受け付けない</summary>
     [Range(0, 99.99)] decimal StandardDefectRate,
     /// <summary>既定の入庫先ロケーション（推奨ロケーション指示の第一候補。D-10-30-03、D-40-40-03）</summary>
-    int? DefaultLocationId = null);
+    int? DefaultLocationId = null,
+    /// <summary>
+    /// 在庫調整・棚卸差異の承認のしきい値（数量）。登録では null なら承認しない。
+    /// 更新では null（省略）なら今の値のまま（この項目を知らない連携先の更新で承認が外れないように）。外すときは <see cref="ClearAdjustApprovalThreshold"/>
+    /// </summary>
+    [Range(0.000001, double.MaxValue)] decimal? AdjustApprovalThreshold = null,
+    /// <summary>更新でしきい値を外す（承認しなくする）。true なら <see cref="AdjustApprovalThreshold"/> は見ない</summary>
+    bool ClearAdjustApprovalThreshold = false);
 
 public record ProductResponse(
     int Id, string Code, string Name, string Unit, string? Specification,
     ProductType Type, decimal StandardDefectRate, bool IsActive,
-    int? DefaultLocationId = null, string? DefaultLocationCode = null);
+    int? DefaultLocationId = null, string? DefaultLocationCode = null,
+    decimal? AdjustApprovalThreshold = null);
 
 // ---- MBOM（BomItem）----
 

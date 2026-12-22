@@ -51,6 +51,7 @@ one system administrator and a few users with the roles for their work.</p>
 | Creating and carrying out picking orders | ○ | ○ | | ○ | | | |
 | Creating shipping orders and carrying out shipments | ○ | ○ | | ○ | | | |
 | Creating stocktakes, registering counts and confirming | ○ | ○ | | ○ | | | |
+| Approving and rejecting quantity adjustments and stocktakes over the threshold ([Inventory](logistics.html#adjust-approval); not the person who requested it) | ○ | ○ | | | | | |
 | Issuing inspection orders; entering, judging, approving, correcting and canceling results | ○ | | | | ○ | | |
 | Raising nonconformances and recording their handling | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | Instructing and approving the handling of nonconformances | ○ | | | | ○ | | |

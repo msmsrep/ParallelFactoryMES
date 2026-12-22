@@ -112,12 +112,34 @@ internal sealed class ShippingLineConfiguration : IEntityTypeConfiguration<Shipp
     }
 }
 
+internal sealed class InventoryAdjustmentRequestConfiguration : IEntityTypeConfiguration<InventoryAdjustmentRequest>
+{
+    public void Configure(EntityTypeBuilder<InventoryAdjustmentRequest> e)
+    {
+        // 承認待ちの一覧と、同じ在庫への二重の申請の判定で引く
+        e.HasIndex(x => new { x.Status, x.RequestedAt });
+        e.HasIndex(x => new { x.LotId, x.LocationId });
+        // 承認待ちは同じロット×ロケーションに1件（PendingLotId は承認待ちの間だけ値を持つ。
+        // NULL は重複に数えない。SQL Server は EF Core が IS NOT NULL の条件を付ける）
+        e.HasIndex(x => new { x.PendingLotId, x.LocationId }).IsUnique();
+        e.Property(x => x.Reason).HasMaxLength(500);
+        e.Property(x => x.ProcessNote).HasMaxLength(500);
+        e.Property(x => x.ConcurrencyStamp).HasMaxLength(32).IsConcurrencyToken();
+        e.HasOne(x => x.Lot).WithMany().HasForeignKey(x => x.LotId)
+            .OnDelete(DeleteBehavior.Restrict);
+        e.HasOne(x => x.Location).WithMany().HasForeignKey(x => x.LocationId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 internal sealed class StocktakeConfiguration : IEntityTypeConfiguration<Stocktake>
 {
     public void Configure(EntityTypeBuilder<Stocktake> e)
     {
         e.HasIndex(x => x.StocktakeNo).IsUnique();
         e.Property(x => x.StocktakeNo).HasMaxLength(50);
+        e.Property(x => x.RejectionReason).HasMaxLength(500);
+        e.Property(x => x.ConcurrencyStamp).HasMaxLength(32).IsConcurrencyToken();
         e.HasOne(x => x.TargetLocation).WithMany().HasForeignKey(x => x.TargetLocationId)
             .OnDelete(DeleteBehavior.Restrict);
         e.HasMany(x => x.Lines).WithOne().HasForeignKey(x => x.StocktakeId)

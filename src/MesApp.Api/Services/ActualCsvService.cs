@@ -57,12 +57,14 @@ public sealed partial class ActualCsvService(
     public Task<CsvBundleImportResult> ImportBundleAsync(
         IReadOnlyList<CsvBundleFile<ActualCsvKind>> files, bool dryRun, string? userId, CancellationToken ct) =>
         CsvBundle.ImportAsync(db, files, kind => kind.Info, dryRun,
-            (kind, table, errors, token) => ImportOneAsync(kind, table, errors, userId, token), ct);
+            (kind, table, errors, token) => ImportOneAsync(kind, table, errors, dryRun, userId, token), ct);
 
     /// <summary>1ファイル分を取り込み、エラーが無ければ監査ログを残す（行は保存しながら進む。トランザクションは呼び出し側）</summary>
     private async Task<CsvFileImportCount> ImportOneAsync(
-        ActualCsvKind kind, CsvTable table, List<CsvImportError> errors, string? userId, CancellationToken ct)
+        ActualCsvKind kind, CsvTable table, List<CsvImportError> errors, bool dryRun, string? userId, CancellationToken ct)
     {
+        _warnings = [];
+        _dryRun = dryRun;
         var created = kind.Info.Kind switch
         {
             ActualCsvKinds.Receiving => await ImportReceivingAsync(table, errors, userId, ct),
@@ -99,8 +101,17 @@ public sealed partial class ActualCsvService(
             await auditLogger.LogAsync("Actual", "CsvImport", kind.Info.Kind, null,
                 detail: $"rows={table.Rows.Count}, created={created}", ct: ct);
         }
-        return new CsvFileImportCount(created, 0);
+        return new CsvFileImportCount(created, 0) { Warnings = _warnings };
     }
+
+    /// <summary>
+    /// 1ファイル分の、取り込めたが伝えたいこと（承認待ちにした在庫調整など。<see cref="CsvImportResult.Warnings"/>）。
+    /// エラーと違いロールバックしない。ファイルごとに <see cref="ImportOneAsync"/> の頭で空にする
+    /// </summary>
+    private List<CsvImportError> _warnings = [];
+
+    /// <summary>検証だけの取込か（最後に取り消すので、警告は「取り込むと〜になる」と書く）</summary>
+    private bool _dryRun;
 
     // ---- 共通 ----
 

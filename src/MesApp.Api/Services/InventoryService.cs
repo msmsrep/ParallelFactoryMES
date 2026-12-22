@@ -21,7 +21,8 @@ public class InventoryService(MesAppDbContext db, IBusinessDateService businessD
     public async Task<InventoryStock> AddAsync(
         Lot lot, int locationId, decimal quantity, InventoryTransactionType type,
         string? userId, int? workOrderId = null, int? pickingOrderId = null,
-        int? shippingOrderId = null, string? note = null, CancellationToken ct = default)
+        int? shippingOrderId = null, string? note = null, CancellationToken ct = default,
+        bool quantityAdjustment = false)
     {
         var stock = await FindStockAsync(lot.Id, locationId, ct);
         if (stock is null)
@@ -40,7 +41,8 @@ public class InventoryService(MesAppDbContext db, IBusinessDateService businessD
 
         AddTransaction(type, lot, quantity, userId,
             toLocationId: locationId, workOrderId: workOrderId,
-            pickingOrderId: pickingOrderId, shippingOrderId: shippingOrderId, note: note);
+            pickingOrderId: pickingOrderId, shippingOrderId: shippingOrderId, note: note,
+            quantityAdjustment: quantityAdjustment);
         return stock;
     }
 
@@ -48,7 +50,8 @@ public class InventoryService(MesAppDbContext db, IBusinessDateService businessD
     public async Task<InventoryStock> RemoveAsync(
         Lot lot, int locationId, decimal quantity, InventoryTransactionType type,
         string? userId, int? workOrderId = null, int? pickingOrderId = null,
-        int? shippingOrderId = null, string? note = null, CancellationToken ct = default)
+        int? shippingOrderId = null, string? note = null, CancellationToken ct = default,
+        bool quantityAdjustment = false)
     {
         var stock = await FindStockAsync(lot.Id, locationId, ct);
         if (stock is null || stock.Quantity < quantity)
@@ -61,7 +64,8 @@ public class InventoryService(MesAppDbContext db, IBusinessDateService businessD
 
         AddTransaction(type, lot, quantity, userId,
             fromLocationId: locationId, workOrderId: workOrderId,
-            pickingOrderId: pickingOrderId, shippingOrderId: shippingOrderId, note: note);
+            pickingOrderId: pickingOrderId, shippingOrderId: shippingOrderId, note: note,
+            quantityAdjustment: quantityAdjustment);
         return stock;
     }
 
@@ -150,7 +154,8 @@ public class InventoryService(MesAppDbContext db, IBusinessDateService businessD
     private void AddTransaction(
         InventoryTransactionType type, Lot lot, decimal quantity, string? userId,
         int? fromLocationId = null, int? toLocationId = null, int? workOrderId = null,
-        int? pickingOrderId = null, int? shippingOrderId = null, string? note = null)
+        int? pickingOrderId = null, int? shippingOrderId = null, string? note = null,
+        bool quantityAdjustment = false)
     {
         db.InventoryTransactions.Add(new InventoryTransaction
         {
@@ -165,6 +170,7 @@ public class InventoryService(MesAppDbContext db, IBusinessDateService businessD
             ShippingOrderId = shippingOrderId,
             PerformedByUserId = userId,
             Note = note,
+            IsQuantityAdjustment = quantityAdjustment,
         });
     }
 }

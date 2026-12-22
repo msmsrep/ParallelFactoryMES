@@ -185,12 +185,20 @@ public sealed class ManufacturingOrderService(
     /// 指図を完了にし、完了にしたかどうかを返す。
     /// 作業指示の承認と同じ保存で反映するため、SaveChanges は呼び出し側が行う。
     /// </summary>
+    public Task<bool> CompleteIfAllWorkOrdersDoneAsync(
+        ManufacturingOrder order, int approvedWorkOrderId, DateTimeOffset now, CancellationToken ct) =>
+        CompleteIfAllWorkOrdersDoneAsync(order, [approvedWorkOrderId], now, ct);
+
+    /// <summary>
+    /// 複数の作業指示を同じ保存で承認したとき（全工程の完了による自動承認）の指図の完了判定。
+    /// 承認した作業指示は未保存なので、DB の状態ではなく引数で除く
+    /// </summary>
     public async Task<bool> CompleteIfAllWorkOrdersDoneAsync(
-        ManufacturingOrder order, int approvedWorkOrderId, DateTimeOffset now, CancellationToken ct)
+        ManufacturingOrder order, IReadOnlyCollection<int> approvedWorkOrderIds, DateTimeOffset now, CancellationToken ct)
     {
         var allDone = !await db.WorkOrders.AnyAsync(w =>
             w.ManufacturingOrderId == order.Id
-            && w.Id != approvedWorkOrderId
+            && !approvedWorkOrderIds.Contains(w.Id)
             && w.Status != WorkOrderStatus.Approved && w.Status != WorkOrderStatus.Canceled, ct);
         if (allDone)
         {

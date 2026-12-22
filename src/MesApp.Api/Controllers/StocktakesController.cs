@@ -70,6 +70,24 @@ public class StocktakesController(
     public async Task<ActionResult<StocktakeResponse>> Finalize(int id, CancellationToken ct) =>
         await ToResponseAsync(await stocktakes.FinalizeAsync(id, CurrentUserId, ct), id, ct);
 
+    /// <summary>承認待ちの棚卸の承認（承認の時点の現在庫と実棚の差で反映して確定する。確定の操作をした本人は承認できない。見ていた版と今が違えば 409）</summary>
+    [HttpPost("{id:int}/approve")]
+    [Authorize(Roles = MesRoleGroups.InventoryApprove)]
+    public async Task<ActionResult<StocktakeResponse>> Approve(int id, StocktakeApproveRequest request, CancellationToken ct) =>
+        await ToResponseAsync(await stocktakes.ApproveAsync(id, request.ConcurrencyStamp, CurrentUserId, ct), id, ct);
+
+    /// <summary>承認待ちの棚卸の却下（理由必須。指示に戻り、実棚を直して確定し直せる）</summary>
+    [HttpPost("{id:int}/reject")]
+    [Authorize(Roles = MesRoleGroups.InventoryApprove)]
+    public async Task<ActionResult<StocktakeResponse>> Reject(int id, StocktakeRejectRequest request, CancellationToken ct) =>
+        await ToResponseAsync(await stocktakes.RejectAsync(id, request.Reason, request.ConcurrencyStamp, CurrentUserId, ct), id, ct);
+
+    /// <summary>承認待ちの棚卸の取下げ（確定の操作をした本人だけ。理由は任意。指示に戻り、実棚を直して確定し直せる）</summary>
+    [HttpPost("{id:int}/withdraw")]
+    [Authorize(Roles = MesRoleGroups.InventoryManage)]
+    public async Task<ActionResult<StocktakeResponse>> Withdraw(int id, AdjustmentDecisionRequest request, CancellationToken ct) =>
+        await ToResponseAsync(await stocktakes.WithdrawAsync(id, request.Reason, CurrentUserId, ct), id, ct);
+
     [HttpPost("{id:int}/cancel")]
     [Authorize(Roles = MesRoleGroups.InventoryManage)]
     public async Task<ActionResult<StocktakeResponse>> Cancel(int id, CancellationToken ct) =>
@@ -85,7 +103,7 @@ public class StocktakesController(
 
     private ActionResult ToProblem(Outcome<Stocktake> outcome) => outcome.Kind switch
     {
-        OutcomeError.NotFound => NotFound(),
+        OutcomeError.NotFound => outcome.Error is null ? NotFound() : this.NotFoundProblem(outcome.Error),
         OutcomeError.Conflict => this.ConflictProblem(outcome.Error),
         _ => this.BadRequestProblem(outcome.Error),
     };
@@ -103,6 +121,8 @@ public class StocktakesController(
                     l.Id, l.ProductId, l.Product!.Code, l.Product!.Name,
                     l.LotId, l.Lot!.LotNumber, l.LocationId, l.Location!.Code,
                     l.TheoreticalQuantity, l.CountedQuantity,
-                    l.CountedQuantity - l.TheoreticalQuantity, l.IsAdjusted))
-                .ToList());
+                    l.CountedQuantity - l.TheoreticalQuantity, l.IsAdjusted, l.Product!.AdjustApprovalThreshold,
+                    l.ApprovalDayTotalDelta))
+                .ToList(),
+            s.ApprovalRequestedByUserId, s.ApprovalRequestedAt, s.RejectionReason, s.ConcurrencyStamp);
 }

@@ -191,12 +191,28 @@ The correction history can also be checked on the <a href="assurance.html">Trace
 ### Status history  {#history}
 
 At the bottom of the screen, a history shows **when and what caused** each status change of the work order
-(dispatching, start, result entry, approval, order cancellation). You can see how it got there, which the current status alone does not tell you.
+(dispatching, start, result entry, approval, order cancellation, auto-approval). You can see how it got there, which the current status alone does not tell you.
 
 ### Completion approval
 
 When a work order becomes "Completed", an **Approve Production Completion** button is shown to **System administrators and Production management**.
 Pressing it changes the status to "Approved", and the work order is finalized.
+When all work orders of the order (except canceled ones) are approved, the manufacturing order also becomes "Completed".
+
+#### Approving automatically when all processes are completed  {#auto-approval}
+
+In factories where waiting for approval delays the completion of orders, you can make approval automatic by setting `Execution__AutoApproveWorkOrders` to `true` (see [Settings](operations.html#settings). The default is `false`, where a person approves).
+
+- When a result is registered and all work orders of the order (except canceled ones) are "Completed", the completed work orders are set to "Approved" together, and the manufacturing order becomes "Completed".
+- The approver is the person who registered the result. The status history records the cause "Auto-approved", so you can tell it apart from approval by a person. It is also recorded in the audit log.
+- Approval happens the same way not only for entries on the screen but also for actual-result CSV import and the integration API.
+- Only the approval of work orders becomes automatic. Approvals of nonconformances, special acceptance, and shipment judgments are still done by a person.
+
+<div class="note">
+<p><strong>You cannot add results to an approved work order.</strong>
+If you report one work order in several parts, once all processes become "Completed" partway through, you can no longer register the rest.
+Factories that report in parts should not use auto-approval.</p>
+</div>
 
 ---
 

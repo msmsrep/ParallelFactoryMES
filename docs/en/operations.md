@@ -149,6 +149,7 @@ Edit `appsettings.json` or override the values with environment variables.
 | Data folder (DB and signing key) | `MESAPP_DATA_DIR` | `%LOCALAPPDATA%\ParallelFactoryMES` (`~/.local/share/ParallelFactoryMES` on Linux, `/data` on Docker) |
 | Business date boundary hour | `BusinessDay__BoundaryHour` | `6` (6:00 a.m.) |
 | Code type printed on reports | `Printing__CodeType` | `Code128` (`QrCode` / `Both` / `Code39` are also possible. See [Barcodes and QR codes on reports](reports.html)) |
+| Approve work orders automatically when all processes are completed | `Execution__AutoApproveWorkOrders` | `false` (a person approves. See [Approving automatically when all processes are completed](execution.html#auto-approval)) |
 | Audit log retention period (years) | `Audit__RetentionYears` | `5` |
 | Access token lifetime (minutes) | `Jwt__AccessTokenLifetimeMinutes` | `60` |
 | Refresh token lifetime (hours) | `Jwt__RefreshTokenLifetimeHours` | `12` |

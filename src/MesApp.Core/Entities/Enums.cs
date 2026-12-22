@@ -232,6 +232,8 @@ public enum WorkOrderStatusChangeSource
     Approval,
     /// <summary>指図取消への連動（A-20）</summary>
     OrderCancel,
+    /// <summary>全工程の完了による自動の製造完了承認（B-40-10-10。設定 Execution:AutoApproveWorkOrders）</summary>
+    AutoApproval,
 }
 
 /// <summary>ロット系譜の関係区分（Spec.md 5.3 LotGenealogy。D-10-30-05〜07）</summary>
@@ -318,6 +320,19 @@ public enum TransferOrderStatus
     Completed,
     /// <summary>取消</summary>
     Canceled,
+}
+
+/// <summary>在庫の数量調整の申請の状態（Spec.md 5.3 InventoryAdjustmentRequest）</summary>
+public enum InventoryAdjustmentRequestStatus
+{
+    /// <summary>承認待ち</summary>
+    Pending,
+    /// <summary>承認済（在庫へ反映した）</summary>
+    Approved,
+    /// <summary>却下（承認者が認めなかった）</summary>
+    Rejected,
+    /// <summary>取下げ（申請者が取り下げた）</summary>
+    Withdrawn,
 }
 
 /// <summary>在庫トランザクション区分（Spec.md 5.3 InventoryTransaction）</summary>
@@ -413,6 +428,8 @@ public enum StocktakeStatus
     Finalized,
     /// <summary>取消</summary>
     Canceled,
+    /// <summary>承認待ち（差が品目のしきい値を超えた明細がある。承認で確定、却下で指示に戻る）</summary>
+    PendingApproval,
 }
 
 /// <summary>検査指示の検査種別（Spec.md 5.4 InspectionOrder。C-20）</summary>

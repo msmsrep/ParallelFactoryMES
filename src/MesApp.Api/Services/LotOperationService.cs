@@ -1,10 +1,16 @@
 ﻿using MesApp.Api.Localization;
 using MesApp.Core.Abstractions;
 using MesApp.Core.Entities;
+using MesApp.Core.Localization;
 using MesApp.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 namespace MesApp.Api.Services;
+
+/// <summary>
+/// 数量調整の結果。<paramref name="Pending"/> があれば差がしきい値を超えたので在庫は動かさず、承認待ちの申請を作った
+/// </summary>
+public sealed record AdjustResult(Lot Lot, InventoryAdjustmentRequest? Pending);
 
 /// <summary>
 /// ロットに対する在庫操作（D-10-30）：移動・調整・ステータス変更・分割・統合・振替・廃棄・返品・払出戻し。
@@ -16,6 +22,7 @@ public sealed class LotOperationService(
     InventoryService inventory,
     LotStatusService lotStatus,
     NumberingService numbering,
+    AdjustmentDayTotalService dayTotals,
     IAuditLogger auditLogger)
 {
     /// <summary>在庫移動（D-10-30-02）</summary>
@@ -51,14 +58,19 @@ public sealed class LotOperationService(
         return Outcome<Lot>.Ok(lot);
     }
 
-    /// <summary>数量調整（実在庫との差異訂正 D-10-30-04。理由必須・変更前後を監査ログに残す）</summary>
-    public async Task<Outcome<Lot>> AdjustAsync(
+    /// <summary>
+    /// 数量調整（実在庫との差異訂正 D-10-30-04。理由必須・変更前後を監査ログに残す）。
+    /// 同じ製造日にこのロット×ロケーションへした調整・棚卸調整の差の合計（今回を含む。決定事項1-2）の絶対値が
+    /// 品目の <see cref="Product.AdjustApprovalThreshold"/> を超えると在庫は動かさず、承認待ちの申請を作る
+    /// （docs-dev/InventoryApprovalTasks.md 決定事項1・2）。同じロット×ロケーションに承認待ちがあれば調整させない（決定事項3-1）
+    /// </summary>
+    public async Task<Outcome<AdjustResult>> AdjustAsync(
         int lotId, int locationId, decimal newQuantity, string? reason, string? userId, CancellationToken ct)
     {
-        var lot = await db.Lots.FirstOrDefaultAsync(l => l.Id == lotId, ct);
+        var lot = await db.Lots.Include(l => l.Product).FirstOrDefaultAsync(l => l.Id == lotId, ct);
         if (lot is null)
         {
-            return Outcome<Lot>.Invalid(ApiText.T("存在しないロットIDです。"));
+            return Outcome<AdjustResult>.Invalid(ApiText.T("存在しないロットIDです。"));
         }
         var stock = await db.InventoryStocks.FirstOrDefaultAsync(
             s => s.LotId == lotId && s.LocationId == locationId, ct);
@@ -66,31 +78,203 @@ public sealed class LotOperationService(
         // （既にある在庫の訂正は、ロケーションを無効化したあとでもできるようにしておく）
         if (stock is null && !await db.Locations.AnyAsync(l => l.Id == locationId && l.IsActive, ct))
         {
-            return Outcome<Lot>.Invalid(ApiText.T("存在しない（または無効な）ロケーションIDです。"));
+            return Outcome<AdjustResult>.Invalid(ApiText.T("存在しない（または無効な）ロケーションIDです。"));
         }
         var current = stock?.Quantity ?? 0;
         var delta = newQuantity - current;
         if (delta == 0)
         {
-            return Outcome<Lot>.Invalid(ApiText.T("現在数量と同じため調整は不要です。"));
+            return Outcome<AdjustResult>.Invalid(ApiText.T("現在数量と同じため調整は不要です。"));
+        }
+        // 同時の申請は保存のときに一意索引で断る（下の catch）。ここは普段の場合に、在庫を動かす前に断るため
+        if (await db.InventoryAdjustmentRequests.AnyAsync(r => r.LotId == lotId && r.LocationId == locationId
+                && r.Status == InventoryAdjustmentRequestStatus.Pending, ct))
+        {
+            return PendingExists(lot);
         }
 
+        // しきい値以下の調整を繰り返して承認を避けられないよう、同じ製造日の調整・棚卸調整を合計して判定する（決定事項1-2）
+        var dayTotal = lot.Product!.AdjustApprovalThreshold is null
+            ? delta
+            : await dayTotals.GetAsync(lotId, locationId, ct) + delta;
+        if (lot.Product.AdjustApprovalThreshold is { } threshold && Math.Abs(dayTotal) > threshold)
+        {
+            var request = new InventoryAdjustmentRequest
+            {
+                LotId = lotId,
+                LocationId = locationId,
+                BeforeQuantity = current,
+                AfterQuantity = newQuantity,
+                DayTotalDelta = dayTotal,
+                Reason = reason ?? string.Empty,
+                RequestedByUserId = userId,
+                PendingLotId = lotId,
+            };
+            db.InventoryAdjustmentRequests.Add(request);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException)
+            {
+                db.Entry(request).State = EntityState.Detached;
+                // 同じ在庫への申請が同時に来て、向こうが先に承認待ちを入れた（PendingLotId の一意索引。決定事項3-1）。
+                // ほかの理由で保存できなかったときまで「承認待ちがある」と言わないよう、実際にあるかを確かめる
+                if (await db.InventoryAdjustmentRequests.AnyAsync(r => r.PendingLotId == lotId && r.LocationId == locationId, ct))
+                {
+                    return PendingExists(lot);
+                }
+                throw;
+            }
+            await auditLogger.LogAsync("Inventory", "AdjustRequest", nameof(InventoryAdjustmentRequest), request.Id.ToString(),
+                detail: new { lot = lot.LotNumber, locationId, before = current, after = newQuantity, dayTotal, reason, threshold }, ct: ct);
+            return Outcome<AdjustResult>.Ok(new AdjustResult(lot, request));
+        }
+
+        if (await ApplyAdjustmentAsync(lot, locationId, current, newQuantity, reason, userId, ct) is { } error)
+        {
+            return Outcome<AdjustResult>.Invalid(error);
+        }
+        return Outcome<AdjustResult>.Ok(new AdjustResult(lot, null));
+    }
+
+    private static Outcome<AdjustResult> PendingExists(Lot lot) => Outcome<AdjustResult>.Conflict(
+        ApiText.T("ロット '{0}' のこのロケーションの在庫には承認待ちの調整があります。承認か却下を待ってください。", lot.LotNumber));
+
+    /// <summary>調整の申請の承認。今の在庫が申請時と同じときだけ反映する（決定事項2-1）。申請者本人は承認できない（決定事項5-1）</summary>
+    public async Task<Outcome<InventoryAdjustmentRequest>> ApproveAdjustmentAsync(int requestId, string? userId, CancellationToken ct)
+    {
+        var (request, failure) = await LoadPendingAsync(requestId, ct);
+        if (failure is not null)
+        {
+            return failure;
+        }
+        if (request!.RequestedByUserId == userId)
+        {
+            return Outcome<InventoryAdjustmentRequest>.Conflict(ApiText.T("申請した本人は承認・却下できません。"));
+        }
+        var current = await db.InventoryStocks
+            .Where(s => s.LotId == request.LotId && s.LocationId == request.LocationId)
+            .Select(s => (decimal?)s.Quantity).FirstOrDefaultAsync(ct) ?? 0;
+        if (current != request.BeforeQuantity)
+        {
+            return Outcome<InventoryAdjustmentRequest>.Conflict(ApiText.T(
+                "申請の後に在庫が変わりました（申請時 {0}、今 {1}）。却下して申請し直してください。", request.BeforeQuantity, current));
+        }
+
+        request.Status = InventoryAdjustmentRequestStatus.Approved;
+        request.PendingLotId = null;
+        // 承認と取下げ・却下が重なったら、後から保存した方を競合にする（在庫だけ動くのを防ぐ。決定事項2-3）
+        request.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+        request.ProcessedByUserId = userId;
+        request.ProcessedAt = DateTimeOffset.UtcNow;
+        if (await ApplyAdjustmentAsync(request.Lot!, request.LocationId, current, request.AfterQuantity,
+                request.Reason, userId, ct, requestId: request.Id) is { } error)
+        {
+            return Outcome<InventoryAdjustmentRequest>.Invalid(error);
+        }
+        return Outcome<InventoryAdjustmentRequest>.Ok(request);
+    }
+
+    /// <summary>調整の申請の却下（理由必須。在庫は変わらない）。申請者本人は却下できない（取り下げる）</summary>
+    public async Task<Outcome<InventoryAdjustmentRequest>> RejectAdjustmentAsync(
+        int requestId, string? reason, string? userId, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            return Outcome<InventoryAdjustmentRequest>.Invalid(ApiText.T("却下の理由を入力してください。"));
+        }
+        var (request, failure) = await LoadPendingAsync(requestId, ct);
+        if (failure is not null)
+        {
+            return failure;
+        }
+        if (request!.RequestedByUserId == userId)
+        {
+            return Outcome<InventoryAdjustmentRequest>.Conflict(ApiText.T("申請した本人は承認・却下できません。"));
+        }
+        return await CloseAsync(request, InventoryAdjustmentRequestStatus.Rejected, reason, userId, "AdjustReject", ct);
+    }
+
+    /// <summary>調整の申請の取下げ（申請者本人だけ。在庫は変わらない）</summary>
+    public async Task<Outcome<InventoryAdjustmentRequest>> WithdrawAdjustmentAsync(
+        int requestId, string? reason, string? userId, CancellationToken ct)
+    {
+        var (request, failure) = await LoadPendingAsync(requestId, ct);
+        if (failure is not null)
+        {
+            return failure;
+        }
+        if (request!.RequestedByUserId != userId)
+        {
+            return Outcome<InventoryAdjustmentRequest>.Conflict(ApiText.T("取り下げられるのは申請した本人だけです。"));
+        }
+        return await CloseAsync(request, InventoryAdjustmentRequestStatus.Withdrawn, reason, userId, "AdjustWithdraw", ct);
+    }
+
+    private async Task<(InventoryAdjustmentRequest? Request, Outcome<InventoryAdjustmentRequest>? Failure)> LoadPendingAsync(
+        int requestId, CancellationToken ct)
+    {
+        var request = await db.InventoryAdjustmentRequests.Include(r => r.Lot)
+            .FirstOrDefaultAsync(r => r.Id == requestId, ct);
+        if (request is null)
+        {
+            return (null, Outcome<InventoryAdjustmentRequest>.NotFound(ApiText.T("調整の申請が存在しません。")));
+        }
+        if (request.Status != InventoryAdjustmentRequestStatus.Pending)
+        {
+            return (null, Outcome<InventoryAdjustmentRequest>.Conflict(
+                ApiText.T("状態 '{0}' の申請は処理できません（承認待ちのみ）。", EnumLabels.Of(request.Status))));
+        }
+        return (request, null);
+    }
+
+    private async Task<Outcome<InventoryAdjustmentRequest>> CloseAsync(InventoryAdjustmentRequest request,
+        InventoryAdjustmentRequestStatus status, string? note, string? userId, string action, CancellationToken ct)
+    {
+        request.Status = status;
+        request.PendingLotId = null;
+        // 承認と取下げ・却下が重なったら、後から保存した方を競合にする（在庫だけ動くのを防ぐ。決定事項2-3）
+        request.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+        request.ProcessedByUserId = userId;
+        request.ProcessedAt = DateTimeOffset.UtcNow;
+        request.ProcessNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        await db.SaveChangesAsync(ct);
+        await auditLogger.LogAsync("Inventory", action, nameof(InventoryAdjustmentRequest), request.Id.ToString(),
+            detail: new
+            {
+                lot = request.Lot!.LotNumber,
+                locationId = request.LocationId,
+                before = request.BeforeQuantity,
+                after = request.AfterQuantity,
+                reason = request.ProcessNote,
+            }, ct: ct);
+        return Outcome<InventoryAdjustmentRequest>.Ok(request);
+    }
+
+    /// <summary>調整を在庫へ反映して保存し、監査ログを残す。在庫の不足などで反映できなければその理由を返す</summary>
+    private async Task<string?> ApplyAdjustmentAsync(Lot lot, int locationId, decimal current, decimal newQuantity,
+        string? reason, string? userId, CancellationToken ct, int? requestId = null)
+    {
+        var delta = newQuantity - current;
         try
         {
             if (delta > 0)
             {
                 await inventory.AddAsync(lot, locationId, delta,
-                    InventoryTransactionType.Adjust, userId, note: reason, ct: ct);
+                    InventoryTransactionType.Adjust, userId, note: reason, ct: ct,
+                    quantityAdjustment: true);
             }
             else
             {
                 await inventory.RemoveAsync(lot, locationId, -delta,
-                    InventoryTransactionType.Adjust, userId, note: reason, ct: ct);
+                    InventoryTransactionType.Adjust, userId, note: reason, ct: ct,
+                    quantityAdjustment: true);
             }
         }
         catch (InventoryException ex)
         {
-            return Outcome<Lot>.Invalid(ex.Message);
+            return ex.Message;
         }
         await db.SaveChangesAsync(ct);
         await auditLogger.LogAsync("Inventory", "Adjust", nameof(Lot), lot.Id.ToString(),
@@ -101,8 +285,9 @@ public sealed class LotOperationService(
                 before = current,
                 after = newQuantity,
                 reason,
+                requestId,
             }, ct: ct);
-        return Outcome<Lot>.Ok(lot);
+        return null;
     }
 
     /// <summary>在庫ステータス変更（保留・検査待ち・不良・廃棄予定等。D-10-30-08。ロット単位）</summary>

@@ -1,4 +1,4 @@
-namespace MesApp.Core.Entities;
+﻿namespace MesApp.Core.Entities;
 
 /// <summary>
 /// 在庫（Spec.md 5.3 InventoryStock。ロット×ロケーション単位の現在数量。
@@ -62,6 +62,13 @@ public class InventoryTransaction
     public string? PerformedByUserId { get; set; }
 
     public string? Note { get; set; }
+
+    /// <summary>
+    /// 数量調整（D-10-30-04。<c>LotOperationService.AdjustAsync</c> と申請の承認）で反映したか。
+    /// 区分は同じ「調整」でも、受入取消・製造実績の訂正は false。承認のしきい値と比べる同じ製造日の合計は、
+    /// これと棚卸調整だけを数える（docs-dev/InventoryApprovalTasks.md 決定事項1-2。列の追加前の調整は false）
+    /// </summary>
+    public bool IsQuantityAdjustment { get; set; }
 }
 
 /// <summary>出庫・ピッキング指示（Spec.md 5.3 PickingOrder。D-20、D-40-20）</summary>
@@ -170,8 +177,23 @@ public class Stocktake
     public string? CreatedByUserId { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
+    /// <summary>確定した利用者。承認待ちを経たときは承認した利用者</summary>
     public DateTimeOffset? FinalizedAt { get; set; }
     public string? FinalizedByUserId { get; set; }
+
+    /// <summary>差がしきい値を超えて承認待ちにした（確定の操作をした）利用者と日時（docs-dev/InventoryApprovalTasks.md 決定事項2-2）</summary>
+    public string? ApprovalRequestedByUserId { get; set; }
+    public DateTimeOffset? ApprovalRequestedAt { get; set; }
+
+    /// <summary>直近の却下の理由（却下すると指示に戻り、実棚を直して確定し直せる）</summary>
+    public string? RejectionReason { get; set; }
+
+    /// <summary>
+    /// 楽観的同時実行制御トークン（在庫と同じく GUID 文字列を毎更新で書き換える。明細の実棚を変えたときも書き換える）。
+    /// 承認と取下げが重なって在庫だけ動くことと、承認者が見た内容と違う実棚を承認することを防ぐ
+    /// （docs-dev/InventoryApprovalTasks.md 決定事項2-3）。列の追加前からある棚卸は空文字
+    /// </summary>
+    public string ConcurrencyStamp { get; set; } = Guid.NewGuid().ToString("N");
 
     public List<StocktakeLine> Lines { get; set; } = [];
 }
@@ -200,6 +222,13 @@ public class StocktakeLine
 
     /// <summary>差異調整済みか（確定時に設定）</summary>
     public bool IsAdjusted { get; set; }
+
+    /// <summary>
+    /// 確定の操作で承認のしきい値と比べた、同じ製造日にこのロット×ロケーションへした調整・棚卸調整の差の合計
+    /// （この明細の差を含む。docs-dev/InventoryApprovalTasks.md 決定事項1-2）。
+    /// しきい値の無い品目・差の無い明細・確定の操作の前は null
+    /// </summary>
+    public decimal? ApprovalDayTotalDelta { get; set; }
 }
 
 /// <summary>
@@ -251,4 +280,61 @@ public class SampleStorage
     public string? Note { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+/// <summary>
+/// 在庫の数量調整の申請（Spec.md 5.3。D-10-30-04）。差が品目の <see cref="Product.AdjustApprovalThreshold"/> を超える調整は、
+/// 在庫を動かさずにこれを作り、承認したときに反映する（docs-dev/InventoryApprovalTasks.md 決定事項2）。
+/// 承認するまで在庫も在庫トランザクションも変えないので、在庫の集計・トレースは申請を意識しなくてよい
+/// </summary>
+public class InventoryAdjustmentRequest
+{
+    public int Id { get; set; }
+
+    public int LotId { get; set; }
+    public Lot? Lot { get; set; }
+
+    public int LocationId { get; set; }
+    public Location? Location { get; set; }
+
+    /// <summary>申請した時点の在庫数量。承認の時点の在庫がこれと違えば反映しない（決定事項2-1）</summary>
+    public decimal BeforeQuantity { get; set; }
+
+    /// <summary>調整後の数量</summary>
+    public decimal AfterQuantity { get; set; }
+
+    /// <summary>
+    /// 同じ製造日にこのロット×ロケーションへした調整の差の合計（この申請を含む。承認を経た調整は除く）。
+    /// しきい値はこの合計の絶対値で判定するので、1回の差がしきい値以下でも承認待ちになることがある（Spec.md 改訂185）。
+    /// 改訂185より前の申請は null
+    /// </summary>
+    public decimal? DayTotalDelta { get; set; }
+
+    /// <summary>調整の理由（承認したときの在庫トランザクションの備考になる）</summary>
+    public string Reason { get; set; } = string.Empty;
+
+    public InventoryAdjustmentRequestStatus Status { get; set; } = InventoryAdjustmentRequestStatus.Pending;
+
+    /// <summary>
+    /// 承認待ちの間だけ <see cref="LotId"/> と同じ値を持ち、承認・却下・取下げで null にする。
+    /// （この列, <see cref="LocationId"/>）の一意索引で、同じロット×ロケーションの承認待ちを同時の申請でも1件に限る
+    /// （docs-dev/InventoryApprovalTasks.md 決定事項3-1。状態に条件を付けた一意索引は3プロバイダーで書き方が違う SQL になるので使わない）
+    /// </summary>
+    public int? PendingLotId { get; set; }
+
+    public string? RequestedByUserId { get; set; }
+    public DateTimeOffset RequestedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>承認・却下・取下げをした利用者</summary>
+    public string? ProcessedByUserId { get; set; }
+    public DateTimeOffset? ProcessedAt { get; set; }
+
+    /// <summary>却下・取下げの理由</summary>
+    public string? ProcessNote { get; set; }
+
+    /// <summary>
+    /// 楽観的同時実行制御トークン（状態を変えるたびに書き換える）。承認と取下げ・却下が重なって在庫だけ動くことを防ぐ
+    /// （docs-dev/InventoryApprovalTasks.md 決定事項2-3）。列の追加前からある申請は空文字
+    /// </summary>
+    public string ConcurrencyStamp { get; set; } = Guid.NewGuid().ToString("N");
 }

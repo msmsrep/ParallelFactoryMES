@@ -91,6 +91,33 @@ Quantity adjustments, status changes and scrapping are <strong>recorded in the a
 <p>Only inventory of <strong>the same product in the same location</strong> can be merged.</p>
 </div>
 
+### Adjustments Pending Approval tab  {#adjust-approval}
+
+For products with an **Adjustment approval threshold** set in the product master, if the absolute variance of a quantity adjustment (after − current quantity) exceeds the threshold,
+the stock is not changed right away and the adjustment becomes **Pending approval** (the message "The variance exceeded the threshold, so it now waits for approval." is shown).
+Products with no threshold are adjusted without approval, as before.
+
+The variance is not compared one adjustment at a time but as the **total variance of the adjustments made to the same lot and location on the same production date** (including this adjustment, and also the variances applied by finalizing a [stocktake](#stocktake-approval)).
+For example, with a threshold of 10, −6 and −4 are applied right away, but a further −1 on the same day makes the total −11 and the adjustment becomes pending approval.
+Increasing and decreasing adjustments cancel each other out (−5 followed by +5 totals 0).
+Stock changes from canceling a receipt or correcting a production record are not included in the total.
+If an adjustment was approved that day (or a stocktake was finalized through approval), the total is counted again from the adjustments after that approval.
+A pending request shows the **Total adjustments on the production date**, so the approver can judge by the day's total, not only by the single variance and the threshold.
+
+Adjustments pending approval are listed on the **Adjustments Pending Approval** tab.
+
+| Operation | Who can do it | Result |
+|---|---|---|
+| **Approve** | System administrators and production managers (except the person who made the request) | The stock is set to the quantity after adjustment |
+| **Reject** | System administrators and production managers (except the person who made the request) | The stock does not change. A reason is required |
+| **Withdraw** | The person who made the request | The stock does not change |
+
+<div class="warn">
+<p><strong>An adjustment cannot be approved if the stock changed after the request</strong> ("Current quantity" is shown in red).
+Reject or withdraw the request, check the current stock, and adjust again.</p>
+<p>When an adjustment imported from an actuals CSV becomes pending approval, the import does not fail; it is shown as a warning in the import result.</p>
+</div>
+
 ### Expiry alerts tab
 
 Enter a number of days in "Show expiry within (days)" to list inventory that expires within that period
@@ -221,6 +248,17 @@ You can print a slip from the **Shipping slip** button of each shipping order.
 <li>Press <strong>Save counts</strong>. The variances are calculated, and lines that are not 0 are shown in red.</li>
 <li>After checking the variances, press <strong>Finalize (adjust variances)</strong>. The variances are applied to inventory and the status becomes "Finalized".</li>
 </ol>
+
+<div class="note" id="stocktake-approval">
+<p><strong>If a line has a large variance, the stocktake waits for approval.</strong>
+If, for any line, the absolute value of the <strong>total variance of the adjustments made to that lot and location on the same production date</strong> (including the variance of this line = counted − current stock; counted the same way as for quantity adjustments) exceeds the product's <strong>Adjustment approval threshold</strong> in the product master, finalizing does not change the stock and the status becomes "Pending approval" (you can check it in the "Total adjustments on the production date" and "Approval threshold" columns of the lines).
+Even if the variance of a single line is within the threshold, the stocktake can wait for approval when quantity adjustments or other stocktakes applied variances on the same day.</p>
+<p>When a system administrator or production manager (other than the person who pressed Finalize) presses <strong>Approve (adjust variances)</strong>, <strong>the difference between the stock at the time of approval and the counted quantity</strong> is applied to the stock, and the stocktake is finalized.
+Pressing <strong>Reject (return to Instructed)</strong> (a reason is required) returns the status to "Instructed" and shows the reason for rejection. Correct the counted quantities and finalize again.
+While it is pending approval, counts cannot be registered and the stocktake cannot be canceled.
+If you notice a mistake in the counted quantities, the person who pressed Finalize can press <strong>Withdraw (return to Instructed)</strong> to return the status to "Instructed" without waiting for approval (the stock does not change).</p>
+<p>If the stocktake was withdrawn and its counted quantities were corrected after the approver opened the lines, approving or rejecting fails with an error and the screen changes to the current contents. Check the counted quantities, then press the button again.</p>
+</div>
 
 With the **Count sheet** button, you can print a count sheet to fill in on the floor.
 To abandon it, cancel the stocktake itself with **Cancel**.

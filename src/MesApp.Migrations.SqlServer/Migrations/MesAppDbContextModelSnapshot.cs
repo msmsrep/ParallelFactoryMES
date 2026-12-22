@@ -1188,6 +1188,82 @@ namespace MesApp.Migrations.SqlServer.Migrations
                     b.ToTable("IntegrationRequests");
                 });
 
+            modelBuilder.Entity("MesApp.Core.Entities.InventoryAdjustmentRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("AfterQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<decimal>("BeforeQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<decimal?>("DayTotalDelta")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<int>("LocationId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LotId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PendingLotId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProcessNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("ProcessedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ProcessedByUserId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("RequestedByUserId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LocationId");
+
+                    b.HasIndex("LotId", "LocationId");
+
+                    b.HasIndex("PendingLotId", "LocationId")
+                        .IsUnique()
+                        .HasFilter("[PendingLotId] IS NOT NULL");
+
+                    b.HasIndex("Status", "RequestedAt");
+
+                    b.ToTable("InventoryAdjustmentRequests");
+                });
+
             modelBuilder.Entity("MesApp.Core.Entities.InventoryStock", b =>
                 {
                     b.Property<int>("Id")
@@ -1237,6 +1313,9 @@ namespace MesApp.Migrations.SqlServer.Migrations
 
                     b.Property<int?>("FromLocationId")
                         .HasColumnType("int");
+
+                    b.Property<bool>("IsQuantityAdjustment")
+                        .HasColumnType("bit");
 
                     b.Property<int>("LotId")
                         .HasColumnType("int");
@@ -2180,6 +2259,10 @@ namespace MesApp.Migrations.SqlServer.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("AdjustApprovalThreshold")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -2972,6 +3055,18 @@ namespace MesApp.Migrations.SqlServer.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTimeOffset?>("ApprovalRequestedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ApprovalRequestedByUserId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
@@ -2983,6 +3078,10 @@ namespace MesApp.Migrations.SqlServer.Migrations
 
                     b.Property<string>("FinalizedByUserId")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -3014,6 +3113,10 @@ namespace MesApp.Migrations.SqlServer.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("ApprovalDayTotalDelta")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
 
                     b.Property<decimal?>("CountedQuantity")
                         .HasPrecision(18, 6)
@@ -4240,6 +4343,25 @@ namespace MesApp.Migrations.SqlServer.Migrations
                     b.Navigation("CorrectedBy");
 
                     b.Navigation("InspectionResult");
+                });
+
+            modelBuilder.Entity("MesApp.Core.Entities.InventoryAdjustmentRequest", b =>
+                {
+                    b.HasOne("MesApp.Core.Entities.Location", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MesApp.Core.Entities.Lot", "Lot")
+                        .WithMany()
+                        .HasForeignKey("LotId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Location");
+
+                    b.Navigation("Lot");
                 });
 
             modelBuilder.Entity("MesApp.Core.Entities.InventoryStock", b =>

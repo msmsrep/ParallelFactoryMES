@@ -149,6 +149,7 @@ SQLite のバックアップを戻すときは、先に今の `mesapp.db*`（`-w
 | データの保存先（DB・署名鍵） | `MESAPP_DATA_DIR` | `%LOCALAPPDATA%\ParallelFactoryMES`（Linux は `~/.local/share/ParallelFactoryMES`、Docker は `/data`） |
 | 業務日付の境界時刻 | `BusinessDay__BoundaryHour` | `6`（午前6時） |
 | 帳票に印刷するコードの種類 | `Printing__CodeType` | `Code128`（`QrCode` / `Both` / `Code39` も可。[帳票のバーコード・QRコード](reports.html)） |
+| 全工程の完了で作業指示を自動で承認する | `Execution__AutoApproveWorkOrders` | `false`（人が承認する。[全工程の完了で自動で承認する](execution.html#auto-approval)） |
 | 監査ログの保持期間（年） | `Audit__RetentionYears` | `5` |
 | アクセストークン有効期限（分） | `Jwt__AccessTokenLifetimeMinutes` | `60` |
 | リフレッシュトークン有効期限（時間） | `Jwt__RefreshTokenLifetimeHours` | `12` |

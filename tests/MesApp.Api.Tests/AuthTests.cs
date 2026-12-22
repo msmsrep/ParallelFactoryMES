@@ -718,6 +718,16 @@ public class AuthTests
         var feed = root.GetProperty("paths").GetProperty("/api/integration/v1/production-results").GetProperty("get");
         Assert.Contains("afterId", feed.GetProperty("summary").GetString());
 
+        // CSV 取込の応答の形が載る（承認待ちなどを知らせる warnings を、送り手が文書から知れるように）
+        var import = root.GetProperty("paths").GetProperty("/api/integration/v1/actuals/{kind}").GetProperty("post").GetProperty("responses");
+        foreach (var status in new[] { "200", "422" })
+        {
+            var reference = import.GetProperty(status).GetProperty("content").GetProperty("application/json")
+                .GetProperty("schema").GetProperty("$ref").GetString()!;
+            Assert.True(root.GetProperty("components").GetProperty("schemas").GetProperty(reference.Split('/')[^1])
+                .GetProperty("properties").TryGetProperty("warnings", out _));
+        }
+
         // 画面用の API を含む既定の文書は開発環境だけ
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/openapi/v1.json")).StatusCode);
     }

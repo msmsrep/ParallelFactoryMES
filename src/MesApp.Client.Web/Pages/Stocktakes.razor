@@ -1,4 +1,4 @@
-@page "/stocktakes"
+﻿@page "/stocktakes"
 @attribute [Authorize]
 @inject HttpClient Http
 
@@ -70,9 +70,10 @@
 {
     <div class="card">
         <h2 style="margin-top:0;">@L["{0} の明細（実棚入力・差異）", _selected.StocktakeNo]</h2>
+        <div style="overflow-x:auto;">
         <table class="table">
             <thead>
-                <tr><th>@L["ロット"]</th><th>@L["品目"]</th><th>@L["ロケーション"]</th><th>@L["理論数量"]</th><th>@L["実棚数量"]</th><th>@L["差異"]</th><th>@L["調整"]</th></tr>
+                <tr><th>@L["ロット"]</th><th>@L["品目"]</th><th>@L["ロケーション"]</th><th>@L["理論数量"]</th><th>@L["実棚数量"]</th><th>@L["差異"]</th><th>@L["同じ製造日の調整の合計"]</th><th>@L["承認のしきい値"]</th><th>@L["調整"]</th></tr>
             </thead>
             <tbody>
                 @foreach (var line in _selected.Lines)
@@ -96,12 +97,54 @@
                         <td class="@(line.Difference is not null and not 0 ? "text-danger" : "")">
                             @(line.Difference?.ToString() ?? "-")
                         </td>
+                        <td class="@(line.ApprovalDayTotalDelta is { } total && line.ApprovalThreshold is { } limit && Math.Abs(total) > limit ? "text-danger" : "")">
+                            @(line.ApprovalDayTotalDelta?.ToString("+0.######;-0.######;0") ?? "-")
+                        </td>
+                        <td>@(line.ApprovalThreshold?.ToString() ?? "-")</td>
                         <td>@(line.IsAdjusted ? L["調整済"] : "-")</td>
                     </tr>
                 }
             </tbody>
         </table>
+        </div>
 
+        @if (_selected.Status == StocktakeStatus.Instructed && _selected.RejectionReason is not null)
+        {
+            <p class="text-danger">@L["承認者が却下しました（理由：{0}）。実棚を直して確定し直してください。", _selected.RejectionReason]</p>
+        }
+        @if (_selected.Status == StocktakeStatus.PendingApproval)
+        {
+            <p class="text-muted">@L["同じ製造日の調整の合計がしきい値を超えた明細があるので承認待ちです。承認されると、承認の時点の在庫と実棚の差で在庫へ反映します。"]</p>
+            <AuthorizeView Roles="@MesRoleGroups.InventoryApprove">
+                @if (UserIdOf(context) == _selected.ApprovalRequestedByUserId)
+                {
+                    @* 確定の操作をした本人は承認・却下できない（API と同じ。押しても断られるボタンを出さない） *@
+                    <p class="text-muted">@L["確定の操作をした本人は承認・却下できません。別の承認者に依頼してください。"]</p>
+                }
+                else
+                {
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label>@L["却下の理由（却下するとき必須）"]</label>
+                            <input @bind="_rejectReason" maxlength="500" />
+                        </div>
+                    </div>
+                    <div class="actions mt-2">
+                        <button class="btn" disabled="@_busy" @onclick="ApproveAsync">@L["承認（差異を棚卸調整）"]</button>
+                        <button class="btn btn-danger" disabled="@_busy" @onclick="RejectAsync">@L["却下（指示に戻す）"]</button>
+                    </div>
+                }
+            </AuthorizeView>
+            <AuthorizeView Roles="@MesRoleGroups.InventoryManage">
+                @if (UserIdOf(context) == _selected.ApprovalRequestedByUserId)
+                {
+                    @* 取下げは確定の操作をした本人だけ（API と同じ）。実棚の入力ミスに気づいたとき、承認者を待たずに指示へ戻せる *@
+                    <div class="actions mt-2">
+                        <button class="btn btn-secondary" disabled="@_busy" @onclick="WithdrawAsync">@L["取下げ（指示に戻す）"]</button>
+                    </div>
+                }
+            </AuthorizeView>
+        }
         @if (_selected.Status == StocktakeStatus.Instructed)
         {
             <AuthorizeView Roles="@MesRoleGroups.InventoryManage">
@@ -121,6 +164,11 @@
     private StocktakeResponse? _selected;
     private readonly Dictionary<int, decimal> _counts = [];
     private int _targetLocationId;
+    private string? _rejectReason;
+
+    /// <summary>ログインしている利用者の ID（確定の操作をした本人かどうかで承認・却下を出し分ける）</summary>
+    private static string? UserIdOf(AuthenticationState state) =>
+        state.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
     private string? _error;
     private string? _message;
     private bool _busy;
@@ -220,28 +268,64 @@
         }
     }
 
-    private async Task FinalizeAsync() =>
+    private async Task FinalizeAsync()
+    {
         await PostAsync($"api/stocktakes/{_selected!.Id}/finalize", L["棚卸を確定し、差異を調整しました。"]);
+        if (_selected?.Status == StocktakeStatus.PendingApproval)
+        {
+            _message = L["差がしきい値を超えた明細があるので承認待ちにしました。在庫はまだ変わっていません。"];
+        }
+    }
+
+    private async Task ApproveAsync() =>
+        await PostAsync($"api/stocktakes/{_selected!.Id}/approve", L["承認し、差異を棚卸調整しました。"],
+            new StocktakeApproveRequest(_selected.ConcurrencyStamp));
+
+    private async Task RejectAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_rejectReason))
+        {
+            _error = L["却下の理由を入力してください。"];
+            return;
+        }
+        // 失敗したときは理由を残し、直して押し直せるようにする
+        if (await PostAsync($"api/stocktakes/{_selected!.Id}/reject", L["却下し、指示に戻しました。"],
+                new StocktakeRejectRequest(_rejectReason, _selected.ConcurrencyStamp)))
+        {
+            _rejectReason = null;
+        }
+    }
+
+    private async Task WithdrawAsync() =>
+        await PostAsync($"api/stocktakes/{_selected!.Id}/withdraw", L["取り下げ、指示に戻しました。"],
+            new AdjustmentDecisionRequest(null));
 
     private async Task CancelAsync() =>
         await PostAsync($"api/stocktakes/{_selected!.Id}/cancel", L["棚卸を取消しました。"]);
 
-    private async Task PostAsync(string url, string successMessage)
+    /// <summary>棚卸の操作を送り、成功したかを返す</summary>
+    private async Task<bool> PostAsync(string url, string successMessage, object? body = null)
     {
         _busy = true;
         _error = null;
         _message = null;
         try
         {
-            var response = await Http.PostAsync(url, null);
+            var response = body is null ? await Http.PostAsync(url, null) : await Http.PostAsJsonAsync(url, body);
             if (await response.ReadErrorAsync(L["操作に失敗しました。"]) is { } error)
             {
                 _error = error;
-                return;
+                if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+                {
+                    // 開いた後に別の人が変えた。今の内容を見せてから操作し直してもらう
+                    await LoadPageAsync(_stocktakes?.Page ?? 1);
+                }
+                return false;
             }
             _selected = await response.Content.ReadFromJsonAsync<StocktakeResponse>();
             _message = successMessage;
             await LoadAsync();
+            return true;
         }
         finally
         {
@@ -254,6 +338,7 @@
     {
         StocktakeStatus.Finalized => "badge-success",
         StocktakeStatus.Canceled => "badge-danger",
+        StocktakeStatus.PendingApproval => "badge-warning",
         _ => "badge-info",
     };
 }
