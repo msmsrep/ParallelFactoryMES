@@ -23,5 +23,11 @@ dotnet test tests/MesApp.Api.Tests -v q --nologo 2>&1 | Select-String -Pattern "
 $env:MESAPP_TEST_PROVIDER=$null; $env:MESAPP_TEST_CONNECTION=$null
 ```
 
-失敗したら、環境変数を立てたまま該当クラスだけを `--filter FullyQualifiedName~<TestClass> -v n` で流して詳細を取る。
+失敗したら、該当クラスだけを詳細に流す。シェルの環境変数は次の呼び出しに残らないので、**設定・テスト・解除を1つのコマンドにまとめる**（設定を省くと SQLite で流れて通ってしまい、実DBの失敗を見落とす）。例（SQL Server。PostgreSQL は1行目を上のものに替える）:
+```powershell
+$env:MESAPP_TEST_PROVIDER='SqlServer'; $env:MESAPP_TEST_CONNECTION='Server=(localdb)\MSSQLLocalDB;Integrated Security=true;TrustServerCertificate=True'
+dotnet test tests/MesApp.Api.Tests --filter FullyQualifiedName~<TestClass> -v n
+$env:MESAPP_TEST_PROVIDER=$null; $env:MESAPP_TEST_CONNECTION=$null
+```
+
 接続できないときは、テストの失敗と区別して報告する（流せていないDBを「通った」と言わない）。
