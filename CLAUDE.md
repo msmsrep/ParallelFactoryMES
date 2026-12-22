@@ -3,7 +3,7 @@
 .NET 10 / ASP.NET Core API + Blazor WebAssembly の製造実行システム（MES）。
 **応答・コード内コメント・UI文言・コミットメッセージはすべて日本語。**
 
-作業の進め方（セッション分割・探索規律・受入基準）は `Orchestration.md` に従うこと。要点は末尾に再掲。
+作業の進め方（effort の選び方・タスクカードが要る条件・レビューの条件）は `Orchestration.md`。要点は末尾にある。
 
 ## コマンド
 
@@ -72,16 +72,16 @@ DB は既定 SQLite（`mesapp.db`）、`Database:Provider` で PostgreSQL / SQL 
 ## 探索の起点
 
 **まず `docs-dev/CodeMap.md`**（業務機能 → Controller / エンティティ / 画面 / テストの対応表）を見る。
-ここで対象ファイルが分かれば grep しない。足りないときだけ Grep（`-n`・パス限定）で補う。
+足りない分だけ、パスを絞って検索する。
 
 補助コマンド: `/task-card`（タスクカード生成）、`/verify`（ビルド＋テスト＋DoD判定）、`/add-master`（マスタ追加の定型手順）、`/add-migration`（3プロバイダーのマイグレーション追加）。
 
 ## 読み込み禁止・注意
 
 - `src/MesApp.Infrastructure/Migrations/**`（`*.Designer.cs`、`MesAppDbContextModelSnapshot.cs` 含む、約13,700行）と `src/MesApp.Migrations.*/Migrations/**` — **開かない**。スキーマは `Configurations/` とエンティティで確認する。
-- `Spec.md`（496行）/ `MES.md`（518行）— **全文を読まない。必ず grep で該当節・該当業務Noだけ**を読む。
+- `Spec.md`（約1,000行）/ `MES.md`（約500行）— **全文を読まない。grep で該当節・該当業務Noだけ**を読む。
 - `MES.md` は ENAA 著作物のためリポジトリに含めない（`.gitignore` 済み・ローカルのみ）。内容を他ファイルに転記しない。
-- 500行超のファイル（`MasterCsvService.Import.cs`、`ActualCsvService.cs` 等）は該当行 ±40行のみ読む。
+- 大きいファイル（`MasterCsvService.Import.cs` は約2,000行、テストクラスは1,000行超が多い）は、検索してから必要な範囲だけを読む。
 
 ## API 側の規約
 
@@ -129,12 +129,12 @@ Entity（`Core/Entities`）→ `MesAppDbContext` の `DbSet` と `Configurations
 2. `dotnet test` 全緑
 3. 仕様に触れる変更なら `Spec.md` を同一コミットで更新（改訂履歴行も追加）
 4. その変更が MES.md のどの業務プロセス（No）に当たるか説明できる
-5. 変更ファイル数が着手前の想定と一致している（乖離は設計ミスの信号）
+5. 変更が依頼（カードがあればカード）の範囲に収まっている。範囲外に手を入れたときは、理由を報告する
 
 ## 進め方の要点（詳細は Orchestration.md）
 
-- 1セッション＝1タスク。無関係な作業に移るときは `/clear`、同じファイル群を触るなら継続
-- モデルは Opus 5.5 で統一し、層は effort で分ける（L1 設計＝high、高リスク領域＝xhigh、L2 実装＝medium、定型＝low）。モデル・effort はセッション途中で変えない
-- 探索は Glob → Grep（`-n`・パス限定）→ 該当行±40行の Read。1タスクあたり読込1,500行・Grep 8回まで
+- 無関係な作業に移るときは `/clear`、同じファイル群を触るなら継続
+- 複数セッションに分ける作業、設計の選択がある作業、データモデル・認証・在庫更新・実績/原価計算・CSV取込の振る舞いを変える作業は、**先にタスクカードで了承を得る**。それ以外はそのまま着手してよい
+- 「〜できる？」のような質問には、実装せずに可否と方針を答える
 - **同じエラーで2回失敗したら3回目を同じやり方で試さない**。前提（変更対象・受入条件）を疑う
 - 機械的に確認できることは build / test / grep で確認する。推測で「直った」と言わない
