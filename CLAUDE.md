@@ -23,6 +23,9 @@ dotnet test ParallelFactoryMES.slnx -v q --nologo 2>&1 | Select-String -Pattern 
 dotnet test tests/MesApp.Api.Tests --filter FullyQualifiedName~MasterCsvTests -v n
 ```
 
+テストを流す回数（全テストは約3分かかる）：作業中は変更に関係するクラスだけを流し、全テストは最後に1回流す。通ったテストは、その後にコードを変えていなければ流し直さない。
+ただし、誤りが業務データを壊す領域（データモデル・認証・在庫更新・実績/原価計算・CSV取込）とマイグレーションは、必要なだけ確かめてよい。
+
 画面・APIの文言を足したり書き換えたりしたとき（訳の無いキーと `L[...]` を通っていない日本語を一覧にする。CI でも流れる）:
 ```powershell
 ./scripts/I18nCheck.ps1
@@ -100,7 +103,7 @@ dotnet test tests/MesApp.Api.Tests --filter FullyQualifiedName~MasterCsvTests -v
 2. `dotnet test` 全緑
 3. 仕様に触れる変更なら `Spec.md` を同一コミットで更新（改訂履歴行も追加）
 4. その変更が MES.md のどの業務プロセス（No）に当たるか説明できる
-5. 変更が依頼（カードがあればカード）の範囲に収まっている。範囲外に手を入れたときは、理由を報告する
+5. 変更が依頼（カードがあればカード）の範囲に収まっている。気づいた改善は手を付けず、最後に挙げる。依頼を終えるのに必要な範囲外の修正だけは行い、理由を報告する
 
 機械的に確認できることは build / test / grep で確認する。推測で「直った」と言わない。
 

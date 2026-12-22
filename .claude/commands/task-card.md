@@ -24,7 +24,7 @@ allowed-tools: Read, Grep, Glob, Bash
 - 変更禁止: <既存API契約 / Migrations / 触ってはいけない領域>
 - 受入条件(DoD): <機械的に検証できる形で。ビルド・テスト以外の固有条件を書く>
 - 参照: Spec.md §x.y / MES.md No.X-XX-XX-XX / docs-dev/CodeMap.md の該当行
-- effort: medium / high / xhigh（Orchestration.md §3.4 の表から選ぶ）
+- effort: low / medium / high / xhigh（Orchestration.md §3.4 の表から選ぶ）
 ```
 
 ## 自己チェック（出力の最後に1行で）
