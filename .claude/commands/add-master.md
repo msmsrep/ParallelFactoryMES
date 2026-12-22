@@ -41,11 +41,11 @@ allowed-tools: Read, Grep, Glob, Edit, Write, PowerShell, Bash
 8. **CSV**: 列は外部連携との約束になる（Spec.md 3.8）。
    - `Api/Services/MasterCsvKinds.cs`: 定数と `CsvKindInfo`（列名は英語固定、Labelは日本語、必須列・説明を明記）を追加し、`ImportOrder` の**末尾**に足す（既存の番号を変えない）
    - `Api/Services/MasterCsvService.cs` に出力、`MasterCsvService.Import.cs` に取込を、既存マスタと同じ形で追加
-   - `$env:MESAPP_UPDATE_CSV_CONTRACT='1'` で `MasterCsvTests` の「CSVの列の約束」を流し、`Tests/CsvContract.v1.json` を更新する（終わったら環境変数を消す）
+   - `/update-contract csv` の手順で `Tests/CsvContract.v1.json` を更新する
 9. **英訳**: API の文言とCSVの Label・説明は `Api/Localization/ApiText.en.resx`、画面の文言は `Web/Shared/UiText.en.resx` に、原文をキーにして足す。`./scripts/I18nCheck.ps1` で取りこぼしがないことを確かめる。
 10. **テスト**: `Tests/MasterTests.cs` にCRUD＋権限、`Tests/MasterCsvTests.cs` に入出力を追加。`ApiFactory` / `TestAuth` を使う。
 11. **仕様更新**: `Spec.md` の 5.1（データモデル）と 6章（画面一覧）に追記し、冒頭に改訂履歴行を追加。
-12. **ユーザーガイド**: `docs/masters.md` と英語版 `docs/en/masters.md` に追記し、`./scripts/GuideEnCheck.ps1 -Strict` を通す。CSVの種別を載せている `docs/integration.md`（英語版も）と `samples/master-csv/README.md` も確認する。
+12. **ユーザーガイド**: /edit-guide の手順で `docs/masters.md` と英語版 `docs/en/masters.md` に追記する。CSVの種別を載せている `docs/integration.md`（英語版も）と `samples/master-csv/README.md` も確認する。
 13. **CodeMap 更新**: `docs-dev/CodeMap.md` の該当 Division に行を追加。
 
 ## 完了判定

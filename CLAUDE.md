@@ -3,7 +3,8 @@
 .NET 10 / ASP.NET Core API + Blazor WebAssembly の製造実行システム（MES）。
 **応答・コード内コメント・UI文言・コミットメッセージはすべて日本語。**
 
-作業の進め方（effort の選び方・タスクカードが要る条件・レビューの条件）は `Orchestration.md`。要点は末尾にある。
+作業の進め方（effort の選び方・タスクカードが要る条件・セッションの区切り・レビューの条件）は `Orchestration.md`。
+ここには、コードを読んでも分からない約束とその理由だけを書く。書き方は同じ種類の既存ファイルに揃える。
 
 ## コマンド
 
@@ -17,111 +18,81 @@ dotnet build ParallelFactoryMES.slnx -v q --nologo 2>&1 | Select-String -Pattern
 dotnet test ParallelFactoryMES.slnx -v q --nologo 2>&1 | Select-String -Pattern "error|Failed|Passed!|成功!|失敗|合計" | Select-Object -First 40
 ```
 
-実DB（PostgreSQL / SQL Server）で同じテストを流す（DBに触れる変更のとき。テストごとに `mesapp_test_<guid>` を作って消す）:
-```powershell
-# SQL Server（このPCの LocalDB。Windows認証なのでパスワード不要）
-$env:MESAPP_TEST_PROVIDER='SqlServer'; $env:MESAPP_TEST_CONNECTION='Server=(localdb)\MSSQLLocalDB;Integrated Security=true;TrustServerCertificate=True'
-# PostgreSQL（18 は 5432、17 は 5433。パスワードは %APPDATA%\postgresql\pgpass.conf から読まれる）
-$env:MESAPP_TEST_PROVIDER='PostgreSql'; $env:MESAPP_TEST_CONNECTION='Host=localhost;Port=5432;Username=mesapp_test'
-dotnet test tests/MesApp.Api.Tests -v q --nologo 2>&1 | Select-String -Pattern "error|Failed|成功!|失敗" | Select-Object -First 40
-$env:MESAPP_TEST_PROVIDER=$null; $env:MESAPP_TEST_CONNECTION=$null
-```
-
 失敗時のみ該当クラスを単体で再実行して詳細を取る:
 ```powershell
 dotnet test tests/MesApp.Api.Tests --filter FullyQualifiedName~MasterCsvTests -v n
 ```
 
-多言語対応の取りこぼし（画面・APIの文言を足したり書き換えたりしたとき。`en.resx` に訳の無いキーと、`L[...]` を通っていない画面の日本語を一覧にする。あれば終了コード 1）:
+画面・APIの文言を足したり書き換えたりしたとき（訳の無いキーと `L[...]` を通っていない日本語を一覧にする。CI でも流れる）:
 ```powershell
 ./scripts/I18nCheck.ps1
 ```
 
-マイグレーション（EF ツールは `dotnet-tools.json` で固定）。**スキーマを変えたら3プロバイダーすべてで同じ名前で追加する**ので、手で3回打たずスクリプトを使う（最後に `DatabaseProviderTests` で同期を確認する。DBには接続しない）。**マイグレーションに生SQLを書かない**（3方言になる。データの手当ては C# の起動時処理かサービス側で行う）:
-```powershell
-./scripts/Migrations.ps1 -Add <Name>      # 3プロバイダーに追加して検査（/add-migration でも可）
-./scripts/Migrations.ps1 -RemoveLast      # 3プロバイダーの最新を取り消す
-```
-
-ユーザーガイド（`docs/`）の表示確認は Jekyll でビルドする。出力はリポジトリの外に出す（`docs/_site` を作らない）。手動確認用の `jekyll serve` は Readme.md の「ユーザーガイドの確認」:
-```powershell
-jekyll build -s docs -d "$env:TEMP\mes-docs-site"
-```
-
-ユーザーガイドは日英2言語（英語版は `docs/en/<同じファイル名>`。工場模型の英語の文言は `assets/tour/scenes.en.js`）。**日本語版を変えたら同じコミットで英語版も直す**。用語は `*.en.resx` の訳と一字一句合わせる（`docs-dev/GuideEnPlan.md`）。点検（あれば終了コード 1）:
-```powershell
-./scripts/GuideEnCheck.ps1 -Strict
-```
-
 アプリ起動は `.claude/launch.json` の `mesapp`（preview_start）を使う。シェルから `dotnet run` を常駐させない。
+
+決まった手順はコマンドにしてある。当てはまる作業では、始める前に読む:
+
+| コマンド | 使うとき |
+|:--|:--|
+| `/add-migration` | エンティティか `Configurations/` を変えた。3プロバイダーに同じ名前で追加する（`scripts/Migrations.ps1`。手で `dotnet ef` を打たない） |
+| `/test-db` | DBに触れる変更をした。PostgreSQL / SQL Server で同じテストを流す |
+| `/update-contract` | CSVの列か Webhook の本文を足した |
+| `/edit-guide` | `docs/` を直す。日本語版と英語版は同じコミットで直す |
+| `/add-master` | マスタを追加する |
+| `/task-card`・`/verify` | タスクカードの生成・ビルド＋テスト＋DoD判定 |
 
 ## 構成（依存は Core ← Infrastructure ← Api、Client.Web → Core）
 
-| プロジェクト | 責務 |
-|:--|:--|
-| `src/MesApp.Core` | エンティティ（`Entities/`）、DTO（`Contracts/<領域>/`、record）、`Constants/MesRoles.cs`・`Constants/MesRoleGroups.cs`、抽象（`Abstractions/`）。外部依存なし |
-| `src/MesApp.Infrastructure` | `MesAppDbContext`、エンティティ設定（`Configurations/<領域>Configurations.cs`）、EF Core（SQLite / PostgreSQL / SQL Server）、SQLite 用 `Migrations/`、`Services/AuditLogger.cs`、DI 拡張 |
-| `src/MesApp.Migrations.PostgreSql` / `.SqlServer` | PostgreSQL・SQL Server 用のマイグレーションだけを置く（SQLite 用は Infrastructure の `Migrations/`。Spec.md 4章） |
-| `src/MesApp.Api` | Controllers、業務サービス（`Services/`）、JWT 認証、Blazor WASM の静的配信 |
-| `src/MesApp.Client.Web` | Blazor WASM。`Pages/`、`Pages/Masters/*Tab.razor`、`Shared/` 共通コンポーネント、`Auth/` |
-| `tests/MesApp.Api.Tests` | xUnit + `WebApplicationFactory`。テストごとに一時 SQLite（環境変数で実DBにも向けられる） |
-| `tests/MesApp.Client.Web.Tests` | xUnit + bUnit。全画面に効く横断的な振る舞い（`MainLayout` 等）だけを対象にする |
+**探索はまず `docs-dev/CodeMap.md`**（業務機能 → Controller / エンティティ / 画面 / テストの対応表）を見る。足りない分だけ、パスを絞って検索する。
 
-DB は既定 SQLite（`mesapp.db`）、`Database:Provider` で PostgreSQL / SQL Server に切替可（Spec.md 4章）。起動時に `MigrateAsync()` で自動適用される。
-
-## 探索の起点
-
-**まず `docs-dev/CodeMap.md`**（業務機能 → Controller / エンティティ / 画面 / テストの対応表）を見る。
-足りない分だけ、パスを絞って検索する。
-
-補助コマンド: `/task-card`（タスクカード生成）、`/verify`（ビルド＋テスト＋DoD判定）、`/add-master`（マスタ追加の定型手順）、`/add-migration`（3プロバイダーのマイグレーション追加）。
+- `MesApp.Core` は外部依存なし。DTO は `Contracts/<領域>/`、ロールは `Constants/`。
+- マイグレーションは3か所に分かれる：SQLite 用は `MesApp.Infrastructure/Migrations/`、ほかは `MesApp.Migrations.PostgreSql` / `.SqlServer`。
+- DB は既定 SQLite（`mesapp.db`）、`Database:Provider` で切替（Spec.md 4章）。起動時に `MigrateAsync()` で自動適用される。
 
 ## 読み込み禁止・注意
 
-- `src/MesApp.Infrastructure/Migrations/**`（`*.Designer.cs`、`MesAppDbContextModelSnapshot.cs` 含む、約13,700行）と `src/MesApp.Migrations.*/Migrations/**` — **開かない**。スキーマは `Configurations/` とエンティティで確認する。
+- 3か所の `Migrations/**`（`*.Designer.cs`・スナップショット含む）— **開かない・手で直さない**（`.claude/settings.json` で拒否している）。生成物で量が多い。スキーマは `Configurations/` とエンティティで確認する。
 - `Spec.md`（約1,000行）/ `MES.md`（約500行）— **全文を読まない。grep で該当節・該当業務Noだけ**を読む。
 - `MES.md` は ENAA 著作物のためリポジトリに含めない（`.gitignore` 済み・ローカルのみ）。内容を他ファイルに転記しない。
 - 大きいファイル（`MasterCsvService.Import.cs` は約2,000行、テストクラスは1,000行超が多い）は、検索してから必要な範囲だけを読む。
 
+## データと外部との約束
+
+- **マイグレーションに生SQLを書かない**。3方言で書き分けることになる。データの手当ては C# の起動時処理かサービス側で行う。
+- **CSVの列は連携API・フォルダ連携の約束**（Spec.md 3.8）。列は消さない・必須の列を増やさない（省けば今までどおりに動く任意の列で足す）・改名は以前の名前を `CsvColumnInfo.Aliases` に残す。
+- **Webhook の本文も受け側との約束**（Spec.md 3.8）。項目は消さない・名前と型を変えない・null になり得るようにしない・列挙の値を消さない。data は `WebhookPayloads.cs` の型だけを使う。
+- Webhook の通知は、状態を変えるサービスの中で `SaveChanges` の前に `WebhookPublisher.EnqueueAsync` で積む（業務と同じトランザクションにして、片方だけ残らないようにする）。
+
 ## API 側の規約
 
-- コントローラは**プライマリコンストラクタで DI**：`public class XController(MesAppDbContext db, IAuditLogger auditLogger) : ControllerBase`
-- 属性は `[ApiController]` / `[Route("api/xxx")]`（小文字複数形）/ クラスに `[Authorize]`。**クラスに `[Authorize(Roles = ...)]` は付けない**（属性がアクションと合成され、参照系を開放できなくなる）
-- クラスの XML コメントに**根拠を書く**：`/// <summary>ロケーションマスタ（Spec.md 5.1 Location。D-50-20-01）</summary>`
-- 書き込み系アクションに `[Authorize(Roles = MesRoleGroups.Xxx)]`。ロール定数は `MesRoles`、組み合わせは `MesRoleGroups`（新しい組み合わせが要るときだけ `Core/Constants/MesRoleGroups.cs` に追加）。**API と画面で同じ定数を使う**（別々に書くと片方だけ直したときに表示と権限がずれる）
-- 参照系は `AsNoTracking()`、全アクションに `CancellationToken ct`
-- DTO は `MesApp.Core/Contracts/<領域>/` の `record`。エンティティを直接返さない
-- エラーは `ProblemDetails` + **日本語のメッセージ**。`new ProblemDetails` を直接書かず `ProblemResultExtensions` を使う（例は次項）。重複は `ConflictProblem`、未存在は `NotFoundProblem`、入力不正は `BadRequestProblem`
-- **利用者に返す文言は `ApiText.T("原文", 値…)` で包む**（Spec.md 7.9 多言語対応。英訳は `Api/Localization/ApiText.en.resx` に原文をキーにして足す）。値は補間せず `{0}` で渡す：`this.ConflictProblem(ApiText.T("ロケーションコード '{0}' は既に存在します。", request.Code))`。状態・区分は `EnumLabels.Of(x)` で表示名にして渡す。**保存される文字列（在庫トランザクションの備考・状態履歴の理由・監査ログ）とサーバーのログは包まない**
-- 作成・更新・削除の後に `auditLogger.LogAsync(...)` を呼ぶ。**変更前後を追跡する操作（訂正・調整・ステータス変更）は `detail:` に匿名オブジェクト `new { before, after, reason }` を渡す**（JSONで保存される）。要約で足りる操作は文字列でよい
-- **複数の経路で必要になる業務判定は Controller に書かない**。`Api/Policies/` に置き、Controller はそれを呼んで結果を `ProblemDetails` に変換するだけにする（`LotUsabilityPolicy` / `MaterialIssuePolicy` / `ShipmentGatePolicy`）
-- **ロット・作業指示のステータスを直接代入しない**。`LotStatusService` / `WorkOrderStatusService` 経由で変更し、遷移を状態履歴に残す（Spec.md 5.2・5.3）。製造指図・検査指示の状態も Controller で代入せず、`ManufacturingOrderService` / `InspectionService` に集める（状態履歴は持たず監査ログで追う）
+- クラスに `[Authorize]` だけを付け、**`[Authorize(Roles = ...)]` は書き込み系のアクションに付ける**。クラスに付けると属性がアクションと合成され、参照系を開放できなくなる。
+- ロールの組み合わせは `MesRoleGroups` の定数を使い、**API と画面で同じ定数にする**（別々に書くと片方だけ直したときに表示と権限がずれる）。新しい組み合わせが要るときだけ足す。
+- クラスの XML コメントに**根拠を書く**：`/// <summary>ロケーションマスタ（Spec.md 5.1 Location。D-50-20-01）</summary>`。画面は冒頭に `@* 同じ形 *@`。仕様と業務プロセスまでたどれるようにするため。
+- 参照系は `AsNoTracking()`、全アクションに `CancellationToken ct`。エンティティを直接返さず DTO（`record`）にする。
+- エラーは `new ProblemDetails` を直接書かず `ProblemResultExtensions` を使う（画面が Title を読むので、応答の形を揃える）。重複は `ConflictProblem`、未存在は `NotFoundProblem`、入力不正は `BadRequestProblem`。
+- 作成・更新・削除の後に `auditLogger.LogAsync(...)` を呼ぶ。**変更前後を追跡する操作（訂正・調整・ステータス変更）は `detail:` に `new { before, after, reason }` を渡す**（JSONで保存される）。要約で足りる操作は文字列でよい。
+- **複数の経路で必要になる業務判定は Controller に書かず `Api/Policies/` に置く**（`LotUsabilityPolicy` など）。Controller は結果を `ProblemDetails` に変換するだけにする。経路ごとに書くと判定が食い違う。
+- **ロット・作業指示のステータスを直接代入しない**。`LotStatusService` / `WorkOrderStatusService` 経由で変え、遷移を状態履歴に残す（Spec.md 5.2・5.3）。製造指図・検査指示も Controller で代入せず、`ManufacturingOrderService` / `InspectionService` に集める（状態履歴は持たず監査ログで追う）。
+
+## 文言（多言語対応。Spec.md 7.9）
+
+- 利用者に見せる文言は、API は `ApiText.T("原文", 値…)`、画面は `L["原文", 値…]` で包み、英訳を `Api/Localization/ApiText.en.resx` / `Client.Web/Shared/UiText.en.resx` に原文をキーにして足す。
+- 原文がキーなので、**値は補間せず `{0}` で渡す**：`ApiText.T("ロケーションコード '{0}' は既に存在します。", request.Code)`。状態・区分は `EnumLabels.Of(x)` で表示名にする。
+- **保存される文字列（在庫トランザクションの備考・状態履歴の理由・監査ログ・単位の既定値「個」など）とサーバーのログは包まない**。記録が表示言語で変わってしまう。画面側ではその行に「訳さない」と書く（`I18nCheck.ps1` が飛ばす）。
+- 文を太字やタグで区切らず1文にまとめる（語順が変わると訳せない）。共通部品に渡す文言は呼び出し側で訳す。三項演算子で `null` と並べるときは `.Value` を付ける。
 
 ## クライアント側の規約
 
-- `@inject HttpClient Http`。認証ヘッダは `Auth/AuthMessageHandler` が付与する
-- **画面の文言は `L["原文"]` で包む**（Spec.md 7.9。`L` は `_Imports.razor` で注入済み）。英訳は `Shared/UiText.en.resx` に原文をキーにして足す。値は補間せず `L["{0} 件", n]`、区分値は `EnumLabels.Of(x)`。三項演算子で `null` と並べるときは `.Value` を付ける。文を太字やタグで区切らない（語順が変わると訳せない。1文にまとめる）。共通部品に渡す文言は呼び出し側で訳す。**保存される値（単位の既定値「個」など）や言語名は訳さず、その行に「訳さない」と書く**（`scripts/I18nCheck.ps1` が飛ばす）
-- 冒頭に根拠コメント：`@* ロケーションマスタ（Spec.md 5.1 Location。D-50-20-01） *@`
-- API の失敗応答は `Shared/ApiErrors.ReadErrorAsync` で読む（`IsSuccessStatusCode` と ProblemDetails の読み取りを各画面に書かない）：`if (await response.ReadErrorAsync("登録に失敗しました。") is { } error) { _error = error; return; }`
-- メッセージ表示は `<Notice Error="@_error" Message="@_message" />`、権限制御は `<AuthorizeView Roles="@MesRoleGroups.Xxx">`（APIと同じ定数を使う。書き込みの操作要素だけを隠し、画面自体は開けたままにする）
-- CSV 入出力は `<CsvIoPanel Kind="..." Label="..." KeyLabel="..." OnImported="LoadAsync" />`
-- マスタ画面は `Pages/Masters/<名前>Tab.razor` を追加し `MastersPage.razor` に登録。独立画面は `Pages/` に置き `Layout/NavMenu.razor` に導線を追加
-- **タブを持つ画面は1ファイルに詰めない**。`Pages/<領域>Page.razor`（タブバーと `@switch` だけ）＋ `Pages/<領域>/<名前>Tab.razor` に分ける。タブ側が自分で `@inject HttpClient Http`・`_error`/`_message`・`<Notice>` を持つ（`MastersPage` / `MaintenancePage` が見本。フォルダ名とファイル名が衝突するのでページ側に `Page` を付ける）
-- フィールドは `_camelCase`、共通スタイルは既存の `card` / `form-grid` / `form-field` / `btn` / `btn-secondary` / `actions` / `text-muted` を使う（新規 CSS クラスを増やさない）
+- API の失敗応答は `ReadErrorAsync` で読む（サーバーの日本語・英語のメッセージをそのまま出すため、読み取りを各画面に書かない）：`if (await response.ReadErrorAsync(L["登録に失敗しました。"]) is { } error) { _error = error; return; }`
+- 結果の表示は `<Notice>`、CSV 入出力は `<CsvIoPanel>` を使う（表示と操作を全画面で揃える）。CSS も既存のクラスで組み、新しく増やさない。
+- `<AuthorizeView>` は**書き込みの操作要素だけを隠し**、画面自体は開けたままにする（参照系は開放する方針）。
+- **タブを持つ画面は1ファイルに詰めない**。`Pages/<領域>Page.razor`（タブバーと `@switch` だけ）＋ `Pages/<領域>/<名前>Tab.razor` に分ける（`MastersPage` / `MaintenancePage` が見本。フォルダ名とファイル名が衝突するのでページ側に `Page` を付ける）。
+- 独立画面は `Layout/NavMenu.razor`、マスタ画面は `MastersPage.razor` に導線を足す。
 
 ## テストの規約
 
-- `ApiFactory`（一時ディレクトリ + 一時 SQLite）を使う。既存の `TestAuth` / `Phase3TestData` を再利用する
-- 領域ごとに既存クラス（`MasterTests` / `ProductionTests` / `InventoryTests` / `QualityTests` / `MaintenanceTests` / `ExecutionTests` / `MasterCsvTests`）へ追加。新しいテスト基盤は作らない
-- **画面のテストは `tests/MesApp.Client.Web.Tests`（bUnit）に置くが、対象は全画面に効く横断的な振る舞いに限る**（`MainLayout` の初期パスワード誘導・`ErrorBoundary` 等）。個別画面の表示・入力はAPIテストと手動確認でカバーし、画面ごとのテストは増やさない
-
-## 新機能を追加する順序
-
-Entity（`Core/Entities`）→ `MesAppDbContext` の `DbSet` と `Configurations/` の設定 → マイグレーション → DTO（`Core/Contracts`）→ Controller → 必要なら `MesRoleGroups` → Razor 画面 → `MastersPage`/`NavMenu` 登録 → CSV 対応（`MasterCsvKinds`）→ 列の約束の基準ファイル更新 → テスト → `Spec.md` 更新
-
-**CSVの列は連携API・フォルダ連携の約束**（Spec.md 3.8 CSVの列の約束）。列は消さない・必須の列を増やさない（新しい列は省けば今までどおりに動く任意の列で足す）・改名は以前の名前を `CsvColumnInfo.Aliases` に残す。列を足したら `$env:MESAPP_UPDATE_CSV_CONTRACT='1'` で `MasterCsvTests` の「CSVの列の約束」を流して `tests/MesApp.Api.Tests/CsvContract.v1.json` を更新し、同じコミットに入れる（互換を壊す変更はこの方法でも通らない）
-
-**Webhook の本文も受け側との約束**（Spec.md 3.8 Webhook）。通知は状態を変えるサービスの中で `WebhookPublisher.EnqueueAsync` を呼んで積む（業務と同じトランザクション。`SaveChanges` の前）。data は `Core/Contracts/Integration/WebhookPayloads.cs` の型だけで、項目は消さない・名前と型を変えない・null になり得るようにしない・列挙の値を消さない。足したら `$env:MESAPP_UPDATE_WEBHOOK_CONTRACT='1'` で `AuthTests` の「Webhookの本文の約束」を流して `tests/MesApp.Api.Tests/WebhookContract.v1.json` を更新し、同じコミットに入れる
+- 新しいテスト基盤は作らない。`ApiFactory`（テストごとに一時 SQLite）・`TestAuth`・`Phase3TestData` を使い、領域ごとの既存クラスに足す。
+- **画面のテスト（`tests/MesApp.Client.Web.Tests`、bUnit）は全画面に効く横断的な振る舞いに限る**（`MainLayout` の初期パスワード誘導・`ErrorBoundary` 等）。個別画面はAPIテストと手動確認でカバーし、画面ごとのテストは増やさない。
 
 ## 完了の定義（DoD・全項目必須）
 
@@ -131,10 +102,9 @@ Entity（`Core/Entities`）→ `MesAppDbContext` の `DbSet` と `Configurations
 4. その変更が MES.md のどの業務プロセス（No）に当たるか説明できる
 5. 変更が依頼（カードがあればカード）の範囲に収まっている。範囲外に手を入れたときは、理由を報告する
 
-## 進め方の要点（詳細は Orchestration.md）
+機械的に確認できることは build / test / grep で確認する。推測で「直った」と言わない。
 
-- 無関係な作業に移るときは `/clear`、同じファイル群を触るなら継続
-- 複数セッションに分ける作業、設計の選択がある作業、データモデル・認証・在庫更新・実績/原価計算・CSV取込の振る舞いを変える作業は、**先にタスクカードで了承を得る**。それ以外はそのまま着手してよい
-- 「〜できる？」のような質問には、実装せずに可否と方針を答える
-- **同じエラーで2回失敗したら3回目を同じやり方で試さない**。前提（変更対象・受入条件）を疑う
-- 機械的に確認できることは build / test / grep で確認する。推測で「直った」と言わない
+## 着手の前に
+
+- データモデル・認証・在庫更新・実績/原価計算・CSV取込の振る舞いを変える作業、設計の選択がある作業、複数セッションに分ける作業は、**先にタスクカードで了承を得る**（Orchestration.md §4.1）。それ以外はそのまま着手してよい。
+- 「〜できる？」のような質問には、実装せずに可否と方針を答える。
