@@ -35,8 +35,9 @@ $jaChars = '[\p{IsHiragana}\p{IsKatakana}\p{IsCJKUnifiedIdeographs}]'
 # 対象のページ（Markdown と、レイアウトを使わない独立 HTML）
 function Get-Pages([string]$dir) {
     if (-not (Test-Path $dir)) { return @() }
-    # 404（404.md）はサイトに1枚だけ置き、日英を並べて書くので対象にしない
-    Get-ChildItem $dir -File | Where-Object { $_.Extension -in '.md', '.html' -and $_.BaseName -ne '404' }
+    # 404（404.md）はサイトに1枚だけ置き、日英を並べて書くので対象にしない。
+    # google*.html は Search Console の所有権確認用のファイルで、ガイドのページではない
+    Get-ChildItem $dir -File | Where-Object { $_.Extension -in '.md', '.html' -and $_.BaseName -ne '404' -and $_.Name -notmatch '^google[0-9a-f]+\.html$' }
 }
 function Get-FrontMatter([string]$path) {
     $result = @{}
@@ -86,6 +87,8 @@ foreach ($page in $enPages) {
         ForEach-Object { if ($_.Groups[1].Success) { $_.Groups[1].Value } else { $_.Groups[2].Value } }
     foreach ($t in $targets | Sort-Object -Unique) {
         if ($t -match '^(https?:|mailto:|data:|/|\{)') { continue }
+        # デモは公開時に pages.yml が置くので、リポジトリには無い
+        if ($t -eq '../demo/') { continue }
         $target = [IO.Path]::GetFullPath((Join-Path $en $t))
         if ($t -notmatch '^\.\./' -and $t.EndsWith('.html') -and -not $t.Contains('/')) {
             # 英語版の中のページ：英語版が無ければ日本語版があればよい（レイアウトが差し替える）

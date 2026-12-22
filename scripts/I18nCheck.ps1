@@ -86,7 +86,7 @@ $uiUsed = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Or
 $uiSeen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 foreach ($file in Get-Sources $web @('*.razor', '*.cs')) {
     $rel = Get-RelativePath $file.FullName
-    $lines = Get-Content -Encoding utf8 $file.FullName
+    $lines = @(Get-Content -Encoding utf8 $file.FullName)
     $inComment = $false
     for ($n = 0; $n -lt $lines.Count; $n++) {
         $line = $lines[$n]
