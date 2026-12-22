@@ -1,6 +1,6 @@
 ﻿# CodeMap — 業務機能 → 実装ファイル 対応表
 
-`Orchestration.md` §6.3 の資産。**探索（Glob→Grep→Read）を1回の参照に置換するための表**であり、
+探索の起点（`Orchestration.md` §4.3）。**探索（Glob→Grep→Read）を1回の参照に置換するための表**であり、
 「どこを触ればよいか」はまずここで確認する。ここで足りないときだけ grep する。
 
 - MES No は『MES/MOM導入のための標準業務一覧』（ENAA）の業務プロセス番号。詳細は `MES.md`（ローカルのみ）を grep する。

@@ -1,4 +1,4 @@
-# ビルドとテスト（DoD 1・2 を push / PR ごとに機械的に確認する）
+# ビルドとテスト（DoD 1・2）と、文言・ガイドの日英のずれの点検を push / PR ごとに機械的に行う
 # ソリューションに MesApp.Desktop（net10.0-windows）を含むため、開発機と同じ Windows で流す
 name: CI
 
@@ -17,6 +17,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # ビルドでは分からない日英のずれ。ビルドの成否と別に結果が出るよう、ジョブを分ける
+  text-check:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 画面・APIの英訳の取りこぼし
+        shell: pwsh
+        run: ./scripts/I18nCheck.ps1
+
+      - name: ユーザーガイドの英語版の取りこぼし
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/GuideEnCheck.ps1 -Strict
+
   build-and-test:
     runs-on: windows-latest
     timeout-minutes: 30

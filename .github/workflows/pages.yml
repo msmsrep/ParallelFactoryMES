@@ -1,7 +1,7 @@
 # ユーザーガイド（docs/）と、見るだけのデモ（demo/）を GitHub Pages に出す（docs-dev/DemoSiteTasks.md DEMO-00・DEMO-03）
 # 公開元は Settings → Pages の「GitHub Actions」（2026-12-04 に「Deploy from a branch（main /docs）」から切り替えた）。
 # ガイドのビルドは今までの GitHub 側のビルドと同じ github-pages gem（actions/jekyll-build-pages）なので、出力は変わらない。
-# 手元の確認用の Jekyll 4.4.1（CLAUDE.md の jekyll build）とは版が違う。
+# 手元の確認用の Jekyll 4.4.1（/edit-guide の jekyll build）とは版が違う。
 #
 # デモ：空のDBで起動したアプリにサンプルを取り込み、全画面を巡回して API の応答を録る（build/Record-DemoApi.js）→
 # publish した画面をデモ用に書き換えて _site/demo/ に置く（scripts/Build-Demo.ps1）。サーバーは置かない。

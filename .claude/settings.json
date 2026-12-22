@@ -30,7 +30,24 @@
       "Bash(find:*)"
     ],
     "deny": [
-      "Read(./src/MesApp.Infrastructure/Migrations/**)"
+      "Read(./src/MesApp.Infrastructure/Migrations/**)",
+      "Read(./src/MesApp.Migrations.PostgreSql/Migrations/**)",
+      "Read(./src/MesApp.Migrations.SqlServer/Migrations/**)",
+      "Edit(./src/MesApp.Infrastructure/Migrations/**)",
+      "Edit(./src/MesApp.Migrations.PostgreSql/Migrations/**)",
+      "Edit(./src/MesApp.Migrations.SqlServer/Migrations/**)",
+      "Bash(git reset *--hard*)",
+      "Bash(git clean *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(git push *--force*)",
+      "Bash(git push -f*)",
+      "PowerShell(git reset *--hard*)",
+      "PowerShell(git clean *)",
+      "PowerShell(git stash drop*)",
+      "PowerShell(git stash clear*)",
+      "PowerShell(git push *--force*)",
+      "PowerShell(git push -f*)"
     ]
   }
 }
