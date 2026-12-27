@@ -34,9 +34,11 @@ public class LayoutTests : BunitContext
         // ヘッダーの<AuthorizeView>を描画するために認証済みにしておく（本題は認可ではない）
         AddAuthorization().SetAuthorized("作業者1");
 
-        // 明るさの切替（ThemeSelector）が保存済みの選択を読む
+        // 明るさ・テーマカラーの切替（ThemeSelector）が保存済みの選択を読む
         JSInterop.Setup<string?>("mesAppTheme.get").SetResult("dark");
         JSInterop.SetupVoid("mesAppTheme.set", _ => true).SetVoidResult();
+        JSInterop.Setup<string?>("mesAppTheme.getColor").SetResult("blue");
+        JSInterop.SetupVoid("mesAppTheme.setColor", _ => true).SetVoidResult();
     }
 
     private TokenStore Tokens => Services.GetRequiredService<TokenStore>();
@@ -53,17 +55,19 @@ public class LayoutTests : BunitContext
     }
 
     [Fact]
-    public void 明るさは保存済みの選択を示し切り替えても再読込しない()
+    public void 明るさとテーマカラーは保存済みの選択を示し切り替えても再読込しない()
     {
         Tokens.Set("token", NewUser(mustChangePassword: false));
         var before = Navigation.Uri;
         var component = Render<MainLayout>(p => p.Add(l => l.Body, BuildContent("本文")));
         var selector = component.FindComponent<ThemeSelector>();
-        Assert.Equal("dark", selector.Find("select").GetAttribute("value"));
+        Assert.Equal(["dark", "blue"], selector.FindAll("select").Select(s => s.GetAttribute("value")));
 
-        selector.Find("select").Change("auto");
+        selector.FindAll("select")[0].Change("auto");
+        selector.FindAll("select")[1].Change("gray");
 
         Assert.Equal("auto", JSInterop.VerifyInvoke("mesAppTheme.set").Arguments.Single());
+        Assert.Equal("gray", JSInterop.VerifyInvoke("mesAppTheme.setColor").Arguments.Single());
         // 再読込すると入力中の内容が消える
         Assert.Equal(before, Navigation.Uri);
         Assert.Empty(Services.GetRequiredService<BunitNavigationManager>().History);

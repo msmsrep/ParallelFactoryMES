@@ -17,8 +17,9 @@
     --danger: #c62828;
     --success: #145f4b;
     --warning: #ef6c00;
-    /* 情報の色。グラフで --primary と並べる2本目の系列にも使う（--success は --primary と見分けにくい） */
     --info: #1f6f8b;
+    /* グラフで --primary と並べる2本目の系列の色。テーマカラーごとに --primary と見分けやすい色にする */
+    --series-2: #1f6f8b;
     --mint-1: #cdebdf;
     --mint-2: #8fd2be;
     --mint-3: #5cc8a8;
@@ -47,6 +48,25 @@
     --info-badge-bg: #d6ecf3;
 }
 
+/* テーマカラー（既定の緑は上の値）。html の data-color で切り替える。変えるのは主色と、それに合わせた地の色だけで、
+   成功・警告・異常・情報の色とロゴは変えない。色を足すときはライトとダークの両方に、同じ変数を全部書く
+   （書き漏らすと、もう片方の明るさの値が残る） */
+:root[data-color="blue"] {
+    --primary: #1f66b0; --primary-dark: #174f8a; --bg: #f4f7fb;
+    --border: #d7dfe9; --subtle: #edf2f8; --active-bg: #e1edf9;
+    --row-hover: #f6f9fc; --meter-bg: #e2e8f0; --series-2: #a03586;
+}
+:root[data-color="purple"] {
+    --primary: #6f4fae; --primary-dark: #573b8f; --bg: #f7f5fb;
+    --border: #dfdae9; --subtle: #f2eff8; --active-bg: #ece5f8;
+    --row-hover: #f9f7fc; --meter-bg: #e8e4f0; --series-2: #1f6f8b;
+}
+:root[data-color="gray"] {
+    --primary: #4d5a66; --primary-dark: #38434d; --bg: #f5f6f7;
+    --border: #dadee2; --subtle: #eff1f3; --active-bg: #e4e8ec;
+    --row-hover: #f7f8f9; --meter-bg: #e4e7ea; --series-2: #a03586;
+}
+
 /* ダーク。印刷では使わない（画面がダークでも紙は白地に黒で出す） */
 @media screen {
     :root[data-theme="dark"] {
@@ -63,6 +83,7 @@
         --success: #86d9bd;
         --warning: #f29a4a;
         --info: #6cbad6;
+        --series-2: #6cbad6;
         --logo-ink: #e2eae6;
         --subtle: #243029;
         --active-bg: #21392f;
@@ -84,6 +105,25 @@
         --danger-alert-bg: #3b1f1e;
         --danger-border: #844240;
         --info-badge-bg: #1d3f4c;
+    }
+    /* テーマカラーのダーク用の値 */
+    :root[data-theme="dark"][data-color="blue"] {
+        --primary: #6aaeea; --primary-dark: #9accf5; --bg: #12171d;
+        --surface: #1a222b; --border: #3a4552; --subtle: #232d38;
+        --active-bg: #20364b; --row-hover: #202933; --meter-bg: #323d49;
+        --series-2: #e58fd2;
+    }
+    :root[data-theme="dark"][data-color="purple"] {
+        --primary: #b39ae6; --primary-dark: #cfbdf2; --bg: #17141d;
+        --surface: #211c2b; --border: #453e52; --subtle: #2d2738;
+        --active-bg: #3a2f52; --row-hover: #292333; --meter-bg: #3f384b;
+        --series-2: #6cbad6;
+    }
+    :root[data-theme="dark"][data-color="gray"] {
+        --primary: #a9b6c2; --primary-dark: #ccd5dd; --bg: #151719;
+        --surface: #1e2225; --border: #40464c; --subtle: #292d31;
+        --active-bg: #343b42; --row-hover: #25292d; --meter-bg: #393f45;
+        --series-2: #e58fd2;
     }
     /* 入力欄の地の色はブラウザ既定に任せているので、ダークのときだけ合わせる（入力不可の見た目は既定のまま残す） */
     :root[data-theme="dark"] :is(input, select, textarea):not(:disabled) { background-color: var(--bg); color: var(--text); }

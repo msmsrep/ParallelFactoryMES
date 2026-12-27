@@ -37,6 +37,7 @@ public class CultureTests : BunitContext
 
         JSInterop.SetupVoid("mesApp.culture.set", _ => true).SetVoidResult();
         JSInterop.Setup<string?>("mesAppTheme.get").SetResult("light");
+        JSInterop.Setup<string?>("mesAppTheme.getColor").SetResult("green");
     }
 
     [Theory]

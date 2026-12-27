@@ -4893,4 +4893,19 @@
   <data name="端末に合わせる" xml:space="preserve">
     <value>Match device</value>
   </data>
+  <data name="テーマカラー" xml:space="preserve">
+    <value>Theme color</value>
+  </data>
+  <data name="緑" xml:space="preserve">
+    <value>Green</value>
+  </data>
+  <data name="青" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="紫" xml:space="preserve">
+    <value>Purple</value>
+  </data>
+  <data name="グレー" xml:space="preserve">
+    <value>Gray</value>
+  </data>
 </root>

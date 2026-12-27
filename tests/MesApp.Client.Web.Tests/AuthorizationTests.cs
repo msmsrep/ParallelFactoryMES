@@ -33,6 +33,7 @@ public class AuthorizationTests : BunitContext
 
         // レイアウトの明るさの切替（ThemeSelector）が保存済みの選択を読む
         JSInterop.Setup<string?>("mesAppTheme.get").SetResult("light");
+        JSInterop.Setup<string?>("mesAppTheme.getColor").SetResult("green");
     }
 
     private NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
