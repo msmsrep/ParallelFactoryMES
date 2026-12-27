@@ -7,7 +7,7 @@
     @* スマホ幅ではサイドバーを上部に置き、メニューをボタンで開閉する（app.css の @media） *@
     <aside class="sidebar @(_navOpen ? "open" : null)">
         <div class="brand">
-            @* ロゴは build/icon.svg と同じ図柄（線の色はサイドバーの濃紺の上で読めるよう app.css で白に寄せる） *@
+            @* ロゴは build/icon.svg と同じ図柄（線の色はダークのとき app.css で明るくする） *@
             <span class="brand-name">
                 <svg class="brand-mark" viewBox="0 0 100 100" aria-hidden="true">
                     <g transform="translate(-5.5,-9.5) scale(1.06)">
@@ -34,6 +34,7 @@
             @* PC幅でサイドバーを閉じて本文を広く使う（スマホ幅ではサイドバー側の「メニュー」ボタンで開閉する） *@
             <button class="btn btn-secondary btn-sm sidebar-toggle" aria-expanded="@(_navCollapsed ? "false" : "true")"
                     @onclick="() => _navCollapsed = !_navCollapsed">@(_navCollapsed ? L["メニューを開く"] : L["メニューを閉じる"])</button>
+            <ThemeSelector />
             <CultureSelector />
             <AuthorizeView>
                 <Authorized>

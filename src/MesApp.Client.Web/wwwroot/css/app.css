@@ -1,6 +1,10 @@
 ﻿/* Parallel Factory MES 共通スタイル（Phase 6：軽量な独自CSS。外部フレームワーク非依存） */
 
-:root {
+/* 明るさ（ライト／ダーク）は html の data-theme で切り替える（js/theme.js。Spec.md 7.10）。
+   画面の色はここの変数だけを使い、下の規則に直書きしない（直書きするとダークで読めなくなる）。
+   帳票（.print-sheet）はダークでも紙と同じ見た目にするため、ライトの値を持ち直す */
+:root, .print-sheet {
+    color-scheme: light;
     /* 配色は緑とミントの3段で組む（アイコン build/icon.svg のパステル面と同じ）。
        濃紺はロゴの線（--logo-ink。アイコンと同じ図柄を保つ）にだけ残す */
     --primary: #17785f;
@@ -21,6 +25,68 @@
     --logo-ink: #18193f;
     --subtle: #eef4f1;
     --active-bg: #e3f3ec;
+    --row-hover: #f6faf8;
+    --meter-bg: #e3ebe7;
+    /* 塗りつぶしたボタンの上の文字 */
+    --on-primary: #ffffff;
+    --on-danger: #ffffff;
+    --danger-hover: #a51f1f;
+    /* バッジ・メッセージの面と枠。橙と赤は面の上で読めるよう、文字だけ濃い色（-text）を使う */
+    --badge-bg: #e8ecea;
+    --success-badge-bg: #cdebdf;
+    --success-alert-bg: #e3f3ec;
+    --success-border: #8fd2be;
+    --warning-text: #964300;
+    --warning-badge-bg: #ffe0b2;
+    --warning-alert-bg: #fff3e0;
+    --warning-border: #ffcc80;
+    --danger-text: #b71c1c;
+    --danger-badge-bg: #ffcdd2;
+    --danger-alert-bg: #ffebee;
+    --danger-border: #ef9a9a;
+    --info-badge-bg: #d6ecf3;
+}
+
+/* ダーク。印刷では使わない（画面がダークでも紙は白地に黒で出す） */
+@media screen {
+    :root[data-theme="dark"] {
+        color-scheme: dark;
+        --primary: #4db896;
+        /* 文字とボタンのホバーに使う「強いほう」の色なので、ダークでは --primary より明るくする */
+        --primary-dark: #7fd4b9;
+        --bg: #121916;
+        --surface: #1b2420;
+        --border: #3a4842;
+        --text: #e2eae6;
+        --text-muted: #9eaca6;
+        --danger: #f0827c;
+        --success: #86d9bd;
+        --warning: #f29a4a;
+        --info: #6cbad6;
+        --logo-ink: #e2eae6;
+        --subtle: #243029;
+        --active-bg: #21392f;
+        --row-hover: #212c27;
+        --meter-bg: #33403a;
+        --on-primary: #0c1a15;
+        --on-danger: #2a0a08;
+        --danger-hover: #f7a5a0;
+        --badge-bg: #33403a;
+        --success-badge-bg: #1f4538;
+        --success-alert-bg: #1a352b;
+        --success-border: #336b58;
+        --warning-text: #f7b574;
+        --warning-badge-bg: #4d3416;
+        --warning-alert-bg: #372814;
+        --warning-border: #7a5424;
+        --danger-text: #f59a94;
+        --danger-badge-bg: #552725;
+        --danger-alert-bg: #3b1f1e;
+        --danger-border: #844240;
+        --info-badge-bg: #1d3f4c;
+    }
+    /* 入力欄の地の色はブラウザ既定に任せているので、ダークのときだけ合わせる（入力不可の見た目は既定のまま残す） */
+    :root[data-theme="dark"] :is(input, select, textarea):not(:disabled) { background-color: var(--bg); color: var(--text); }
 }
 
 * { box-sizing: border-box; }
@@ -141,7 +207,7 @@ h2 { font-size: 16px; margin: 20px 0 8px; }
     white-space: nowrap;
 }
 .table th { background: var(--subtle); font-weight: 600; }
-.table tr:hover td { background: #f6faf8; }
+.table tr:hover td { background: var(--row-hover); }
 
 /* フォーム */
 .form-grid {
@@ -169,7 +235,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
     border: 1px solid transparent;
     border-radius: 4px;
     background: var(--primary);
-    color: #fff;
+    color: var(--on-primary);
     cursor: pointer;
     font-size: 14px;
     text-decoration: none;
@@ -178,8 +244,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
 .btn-secondary:hover { background: var(--subtle); }
-.btn-danger { background: var(--danger); }
-.btn-danger:hover { background: #a51f1f; }
+.btn-danger { background: var(--danger); color: var(--on-danger); }
+.btn-danger:hover { background: var(--danger-hover); }
 .btn-sm { padding: 2px 8px; font-size: 12px; }
 
 /* バッジ・メッセージ */
@@ -188,23 +254,23 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
     padding: 2px 8px;
     border-radius: 10px;
     font-size: 12px;
-    background: #e8ecea;
+    background: var(--badge-bg);
     color: var(--text);
 }
-.badge-success { background: var(--mint-1); color: var(--success); }
-.badge-warning { background: #ffe0b2; color: var(--warning); }
-.badge-danger { background: #ffcdd2; color: var(--danger); }
-.badge-info { background: #d6ecf3; color: var(--info); }
+.badge-success { background: var(--success-badge-bg); color: var(--success); }
+.badge-warning { background: var(--warning-badge-bg); color: var(--warning-text); }
+.badge-danger { background: var(--danger-badge-bg); color: var(--danger-text); }
+.badge-info { background: var(--info-badge-bg); color: var(--info); }
 
 .alert {
     padding: 10px 14px;
     border-radius: 4px;
     margin-bottom: 12px;
 }
-.alert-danger { background: #ffebee; color: var(--danger); border: 1px solid #ef9a9a; }
-.alert-success { background: #e3f3ec; color: var(--success); border: 1px solid var(--mint-2); }
+.alert-danger { background: var(--danger-alert-bg); color: var(--danger-text); border: 1px solid var(--danger-border); }
+.alert-success { background: var(--success-alert-bg); color: var(--success); border: 1px solid var(--success-border); }
 /* 警告：エラーではない（取込は完了している）ことが色で分かるよう badge-warning と同じ系統にする */
-.alert-warning { background: #fff3e0; color: var(--warning); border: 1px solid #ffcc80; }
+.alert-warning { background: var(--warning-alert-bg); color: var(--warning-text); border: 1px solid var(--warning-border); }
 
 .text-muted { color: var(--text-muted); }
 .text-danger { color: var(--danger); }
@@ -267,7 +333,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 .bar-meter {
     width: 120px;
     height: 12px;
-    background: #e3ebe7;
+    background: var(--meter-bg);
     border-radius: 6px;
     overflow: hidden;
 }
@@ -289,6 +355,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 /* 帳票・ラベル（印刷レイアウト） */
 .print-sheet {
     background: #fff;
+    color: var(--text);
     padding: 24px;
     max-width: 800px;
     border: 1px solid var(--border);
@@ -332,7 +399,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
     .sidebar, .topbar, .no-print { display: none !important; }
     .topbar { position: static; }
     .content { padding: 0; max-width: none; }
-    body { background: #fff; }
+    html, body { background: #fff; }
     .print-sheet { border: none; padding: 0; max-width: none; }
     .table th { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
@@ -342,9 +409,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
     bottom: 0;
     left: 0;
     right: 0;
-    background: #fff3cd;
+    background: var(--warning-alert-bg);
     padding: 10px 20px;
-    border-top: 1px solid #ffe69c;
+    border-top: 1px solid var(--warning-border);
     z-index: 1000;
 }
 #blazor-error-ui .dismiss { float: right; cursor: pointer; }

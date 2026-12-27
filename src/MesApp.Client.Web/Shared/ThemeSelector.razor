@@ -1,0 +1,37 @@
+@* 画面の明るさの切替（Spec.md 7.10）。選んだ明るさをブラウザに保存し、再読込せずに反映する（入力中の内容を消さない） *@
+@inject IJSRuntime JS
+
+<select aria-label="@L["画面の明るさ"]" title="@L["画面の明るさ"]" value="@_mode" @onchange="OnChangedAsync">
+    <option value="light">@L["ライト"]</option>
+    <option value="dark">@L["ダーク"]</option>
+    <option value="auto">@L["端末に合わせる"]</option>
+</select>
+
+@code {
+    private string _mode = "light";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _mode = await JS.InvokeAsync<string?>("mesAppTheme.get") ?? _mode;
+        }
+        catch (JSException)
+        {
+            // 更新前の index.html がブラウザに残っているときも、画面を止めず既定のライトで動かす
+        }
+    }
+
+    private async Task OnChangedAsync(ChangeEventArgs e)
+    {
+        _mode = e.Value?.ToString() ?? "light";
+        try
+        {
+            await JS.InvokeVoidAsync("mesAppTheme.set", _mode);
+        }
+        catch (JSException)
+        {
+            // 同上。明るさは見た目だけなので、変えられなくても操作は続けられるようにする
+        }
+    }
+}
