@@ -61,6 +61,8 @@ If you print lot tags when receiving and when production is completed and attach
 | Inspections | Specifying the lot to inspect |
 | Traceability | Specifying the lot to trace |
 | Screens with a search-and-select field for products, lots, work orders or shipping orders | Selecting by scanning the number (material consumption, shipping, transfer orders, work time and so on) |
+| Screens with a field for selecting a location, equipment or a tool | Selecting by scanning the code on the label attached to the shelf, equipment or tool (prepare the labels separately) |
+| Master Data and Maintenance | Registering codes, asset numbers, serial numbers, shelf numbers and procedure numbers by scanning |
 
 ### How to read codes
 

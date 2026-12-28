@@ -14,7 +14,7 @@
         <div class="form-grid">
             <div class="form-field">
                 <label>@L["シフトコード"]</label>
-                <input @bind="_code" placeholder="@L["D / N など"]" />
+                <ScanInput @bind-Value="_code" ShowSubmit="false" Placeholder="@L["D / N など"]" />
             </div>
             <div class="form-field">
                 <label>@L["名称"]</label>

@@ -98,4 +98,39 @@ public class CameraScanTests : BunitContext
         Assert.Empty(component.FindAll("video"));
         Assert.Contains("カメラ", component.Find("button").TextContent, StringComparison.Ordinal);
     }
+
+    private sealed record Shelf(int Id, string Code);
+
+    [Theory]
+    [InlineData("a-02", 2, null)] // Code39 は英小文字が大文字になるので区別しない
+    [InlineData("A-0", 0, "ありません")] // 前方一致では選ばない
+    [InlineData("B-01", 0, "1件に決められません")]
+    public async Task 一覧から選ぶ欄は番号が完全一致したものだけを選び決められなければ選択を外す(
+        string code, int expected, string? message)
+    {
+        SetUpScanner("ok");
+        var selected = 1;
+        var component = Render<ScanSelect<Shelf>>(p => p
+            .Add(x => x.Items, [new(1, "A-01"), new(2, "A-02"), new(3, "B-01"), new(4, "b-01")])
+            .Add(x => x.Value, 1)
+            .Add(x => x.ValueChanged, v => selected = v)
+            .Add(x => x.ValueOf, s => s.Id)
+            .Add(x => x.LabelOf, s => s.Code)
+            .Add(x => x.CodeOf, s => s.Code));
+
+        var camera = component.FindComponent<CameraScan>();
+        await camera.InvokeAsync(() => camera.Instance.OnScanned(code));
+
+        Assert.Equal(expected, selected);
+        Assert.Equal(expected.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            component.Find("select").GetAttribute("value"));
+        if (message is null)
+        {
+            Assert.Empty(component.FindAll(".text-danger"));
+        }
+        else
+        {
+            Assert.Contains(message, component.Find(".text-danger").TextContent, StringComparison.Ordinal);
+        }
+    }
 }

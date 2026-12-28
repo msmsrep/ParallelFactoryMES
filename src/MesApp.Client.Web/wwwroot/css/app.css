@@ -362,7 +362,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 
 /* バーコード/QRスキャン入力 */
 .scan-input { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.scan-input input { flex: 1; min-width: 120px; }
+.scan-input input, .scan-input select { flex: 1; min-width: 120px; }
 .scan-input .btn { white-space: nowrap; }
 .scan-video { width: 320px; max-width: 100%; margin-top: 8px; border: 1px solid var(--border); border-radius: 4px; }
 

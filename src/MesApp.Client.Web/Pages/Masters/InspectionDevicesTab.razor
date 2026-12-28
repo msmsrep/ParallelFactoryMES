@@ -13,7 +13,7 @@
         <div class="form-grid">
             <div class="form-field">
                 <label>@L["検査機コード"]</label>
-                <input @bind="_code" placeholder="@L["MD-01 など"]" />
+                <ScanInput @bind-Value="_code" ShowSubmit="false" Placeholder="@L["MD-01 など"]" />
             </div>
             <div class="form-field">
                 <label>@L["名称"]</label>
@@ -21,7 +21,7 @@
             </div>
             <div class="form-field">
                 <label>@L["製造番号・管理番号"]</label>
-                <input @bind="_serialNo" />
+                <ScanInput @bind-Value="_serialNo" ShowSubmit="false" />
             </div>
             <div class="form-field">
                 <label>@L["設置場所"]</label>

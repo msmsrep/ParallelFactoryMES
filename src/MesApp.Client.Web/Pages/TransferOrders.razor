@@ -31,23 +31,13 @@
             </div>
             <div class="form-field">
                 <label>@L["移動元ロケーション"]</label>
-                <select @bind="_fromLocationId">
-                    <option value="0">@L["選択してください"]</option>
-                    @foreach (var location in _locations)
-                    {
-                        <option value="@location.Id">@location.Code @(location.ShelfNo ?? "")</option>
-                    }
-                </select>
+                <ScanSelect TItem="LocationResponse" Items="_locations" @bind-Value="_fromLocationId"
+                            ValueOf="l => l.Id" CodeOf="l => l.Code" LabelOf='@(l => $"{l.Code} {l.ShelfNo}")' />
             </div>
             <div class="form-field">
                 <label>@L["移動先ロケーション"]</label>
-                <select @bind="_toLocationId">
-                    <option value="0">@L["選択してください"]</option>
-                    @foreach (var location in _locations)
-                    {
-                        <option value="@location.Id">@location.Code @(location.ShelfNo ?? "")</option>
-                    }
-                </select>
+                <ScanSelect TItem="LocationResponse" Items="_locations" @bind-Value="_toLocationId"
+                            ValueOf="l => l.Id" CodeOf="l => l.Code" LabelOf='@(l => $"{l.Code} {l.ShelfNo}")' />
             </div>
         </div>
         <button class="btn" disabled="@_busy" @onclick="CreateAsync">@L["搬送指示を作成"]</button>

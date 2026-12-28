@@ -13,7 +13,7 @@
         <div class="form-grid">
             <div class="form-field">
                 <label>@L["手順書番号"]</label>
-                <input @bind="_procedureNo" />
+                <ScanInput @bind-Value="_procedureNo" ShowSubmit="false" />
             </div>
             <div class="form-field">
                 <label>@L["表題"]</label>

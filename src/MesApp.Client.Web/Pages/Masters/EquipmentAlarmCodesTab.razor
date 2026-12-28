@@ -10,13 +10,8 @@
         <div class="form-grid">
             <div class="form-field">
                 <label>@L["設備"]</label>
-                <select @bind="_equipmentId">
-                    <option value="0">@L["全設備共通"]</option>
-                    @foreach (var eq in _equipments ?? [])
-                    {
-                        <option value="@eq.Id">@eq.AssetNo @eq.Name</option>
-                    }
-                </select>
+                <ScanSelect TItem="EquipmentResponse" Items="@(_equipments ?? [])" @bind-Value="_equipmentId" EmptyLabel="@L["全設備共通"]"
+                            ValueOf="e => e.Id" CodeOf="e => e.AssetNo" LabelOf='@(e => $"{e.AssetNo} {e.Name}")' />
             </div>
             <div class="form-field">
                 <label>@L["アラーム番号"]</label>

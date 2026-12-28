@@ -73,13 +73,8 @@
     <div class="form-grid">
         <div class="form-field">
             <label>@L["設備"]</label>
-            <select @bind="_log.EquipmentId">
-                <option value="0">@L["選択してください"]</option>
-                @foreach (var equipment in _equipments.Where(e => !e.CollectsEvents))
-                {
-                    <option value="@equipment.Id">@equipment.AssetNo @equipment.Name</option>
-                }
-            </select>
+            <ScanSelect TItem="EquipmentResponse" Items="@(_equipments.Where(e => !e.CollectsEvents))" @bind-Value="_log.EquipmentId"
+                        ValueOf="e => e.Id" CodeOf="e => e.AssetNo" LabelOf='@(e => $"{e.AssetNo} {e.Name}")' />
         </div>
         <div class="form-field">
             <label>@L["状態"]</label>

@@ -14,13 +14,8 @@
     <div class="form-grid">
         <div class="form-field">
             <label>@L["治工具"]</label>
-            <select @bind="_toolId">
-                <option value="0">@L["選択してください"]</option>
-                @foreach (var tool in _tools)
-                {
-                    <option value="@tool.Id">@tool.Code @tool.Name</option>
-                }
-            </select>
+            <ScanSelect TItem="ToolResponse" Items="_tools" @bind-Value="_toolId"
+                        ValueOf="t => t.Id" CodeOf="t => t.Code" LabelOf='@(t => $"{t.Code} {t.Name}")' />
         </div>
         <div class="form-field">
             <label>@L["関連作業指示"]</label>

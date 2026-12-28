@@ -28,13 +28,8 @@
         </div>
         <div class="form-field">
             <label>@L["入庫先ロケーション"]</label>
-            <select @bind="_form.LocationId">
-                <option value="0">@L["選択してください"]</option>
-                @foreach (var location in _locations)
-                {
-                    <option value="@location.Id">@location.Code</option>
-                }
-            </select>
+            <ScanSelect TItem="LocationResponse" Items="_locations" @bind-Value="_form.LocationId"
+                        ValueOf="l => l.Id" CodeOf="l => l.Code" LabelOf="l => l.Code" />
             @* 推奨ロケーション指示（D-10-30-03）。選ぶのは人で、押し付けない *@
             @if (_recommendations is { Count: > 0 })
             {
