@@ -1,18 +1,23 @@
 # 左サイドバーのナビゲーション（言語ごと。url は ja/en で同じファイル名にする。docs-dev/GuideEnPlan.md）
 # en 側で英語版がまだ無いページは、レイアウトが日本語版（../<url>）へのリンクに差し替え、「JA」の印を付ける。
+# ガイドのページでない行き先（デモ・関連アプリのサイト）は url の代わりに link に書く。言語ごとに違う行き先にでき、差し替えも印も付かない。
 ja:
+  - section: 見てみる・触ってみる
+    items:
+      - title: 紹介ページ（画面写真で見る）
+        url: intro.html
+      - title: 工場模型で見る 製造から出荷まで
+        url: factory-tour.html
+      - title: デモを触る
+        link: demo/
   - section: はじめに
     items:
       - title: このガイドについて
         url: index.html
-      - title: 紹介ページ（画面写真で見る）
-        url: intro.html
       - title: 導入と初期設定
         url: getting-started.html
       - title: 画面構成と共通操作
         url: basics.html
-      - title: 工場模型で見る 製造から出荷まで
-        url: factory-tour.html
       - title: サンプルで見る 製造から出荷まで
         url: walkthrough.html
   - section: 準備
@@ -57,24 +62,34 @@ ja:
         url: troubleshooting.html
       - title: プライバシーポリシー
         url: privacy.html
+  - section: 関連アプリ
+    items:
+      - title: Parallel Factory APS（生産スケジューラ）
+        link: https://parallel-factory-aps.msmsrep.workers.dev/
+      - title: Parallel Factory Logger（設備の稼働記録）
+        link: https://parallel-factory-logger.msmsrep.workers.dev/
   - section: 開発のサポート
     items:
       - title: 開発のサポート
         url: support.html
 
 en:
+  - section: Take a look
+    items:
+      - title: Product overview (screenshots)
+        url: intro.html
+      - title: "Factory model: from production to shipping"
+        url: factory-tour.html
+      - title: Try the demo
+        link: ../demo/?lang=en
   - section: Getting started
     items:
       - title: About this guide
         url: index.html
-      - title: Product overview (screenshots)
-        url: intro.html
       - title: Installation and initial setup
         url: getting-started.html
       - title: Screen layout and common operations
         url: basics.html
-      - title: "Factory model: from production to shipping"
-        url: factory-tour.html
       - title: "Sample walkthrough: from production to shipping"
         url: walkthrough.html
   - section: Preparation
@@ -119,6 +134,12 @@ en:
         url: troubleshooting.html
       - title: Privacy policy
         url: privacy.html
+  - section: Related apps
+    items:
+      - title: Parallel Factory APS (production scheduler, Japanese site)
+        link: https://parallel-factory-aps.msmsrep.workers.dev/
+      - title: Parallel Factory Logger (equipment status logging)
+        link: https://parallel-factory-logger.msmsrep.workers.dev/en/
   - section: Supporting development
     items:
       - title: Supporting development

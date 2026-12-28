@@ -7,7 +7,7 @@
 {%- assign ui = site.data.ui[lang] -%}
 {%- assign root = page.root | default: "" -%}
 {%- assign en_pages = site.pages | where: "dir", "/en/" -%}
-{%- capture untranslated -%}{%- for g in site.data.nav.en -%}{%- for i in g.items -%}{%- assign hit = en_pages | where: "nav_url", i.url | first -%}{%- unless hit -%}{{ i.url }} {% endunless -%}{%- endfor -%}{%- endfor -%}{%- endcapture -%}
+{%- capture untranslated -%}{%- for g in site.data.nav.en -%}{%- for i in g.items -%}{%- if i.link -%}{%- continue -%}{%- endif -%}{%- assign hit = en_pages | where: "nav_url", i.url | first -%}{%- unless hit -%}{{ i.url }} {% endunless -%}{%- endfor -%}{%- endfor -%}{%- endcapture -%}
 {%- assign untranslated = untranslated | split: " " -%}
 {%- if lang == "en" -%}
   {%- assign switch_url = "../" | append: page.nav_url -%}
@@ -75,7 +75,11 @@
       <ul>
         {% for item in group.items %}
         <li>
+          {%- if item.link %}
+          <a href="{{ item.link }}">{{ item.title }}</a>
+          {%- else %}
           <a href="{{ item.url }}"{% if page.nav_url == item.url %} class="current" aria-current="page"{% endif %}>{{ item.title }}{% if lang == "en" and untranslated contains item.url %} <span class="ja-only" title="{{ ui.ja_only_title }}">{{ ui.ja_only }}</span>{% endif %}</a>
+          {%- endif %}
         </li>
         {% endfor %}
       </ul>
