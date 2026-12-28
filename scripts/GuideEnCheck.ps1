@@ -106,6 +106,8 @@ $current = $null
 foreach ($line in Get-Content $navFile -Encoding utf8) {
     if ($line -match '^(ja|en):') { $current = $Matches[1] }
     elseif ($current -and $line -match '^\s+url:\s*(\S+)') { $navUrls[$current] += $Matches[1] }
+    # link（デモ・外部サイト）は言語ごとに行き先が違ってよいので、位置と数だけを比べる
+    elseif ($current -and $line -match '^\s+link:') { $navUrls[$current] += '(link)' }
 }
 if (($navUrls.ja -join ',') -ne ($navUrls.en -join ',')) {
     $navDiff += "ja: $($navUrls.ja -join ', ')"
