@@ -12,7 +12,7 @@
         <div class="form-grid">
             <div class="form-field">
                 <label>@L["不良理由コード"]</label>
-                <input @bind="_code" />
+                <ScanInput @bind-Value="_code" ShowSubmit="false" />
             </div>
             <div class="form-field">
                 <label>@L["不良理由名"]</label>

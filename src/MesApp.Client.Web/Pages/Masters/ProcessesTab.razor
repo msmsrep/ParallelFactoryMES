@@ -9,7 +9,7 @@
         <div class="form-grid">
             <div class="form-field">
                 <label>@L["工程コード"]</label>
-                <input @bind="_code" />
+                <ScanInput @bind-Value="_code" ShowSubmit="false" />
             </div>
             <div class="form-field">
                 <label>@L["工程名"]</label>

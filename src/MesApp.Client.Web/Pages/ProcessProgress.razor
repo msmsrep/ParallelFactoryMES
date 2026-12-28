@@ -134,17 +134,12 @@
             <label>@L["対象作業指示"]</label>
             <OptionSelect TItem="WorkOrderResponse" Endpoint="api/work-orders/options"
                           @bind-Value="_form.WorkOrderId" EmptyLabel="@L["なし"]"
-                          ValueOf="w => w.Id" LabelOf="w => w.WorkOrderNo" />
+                          ValueOf="w => w.Id" CodeOf="w => w.WorkOrderNo" LabelOf="w => w.WorkOrderNo" />
         </div>
         <div class="form-field">
             <label>@L["対象設備"]</label>
-            <select @bind="_form.EquipmentId">
-                <option value="0">@L["なし"]</option>
-                @foreach (var equipment in _equipments)
-                {
-                    <option value="@equipment.Id">@equipment.AssetNo @equipment.Name</option>
-                }
-            </select>
+            <ScanSelect TItem="EquipmentResponse" Items="_equipments" @bind-Value="_form.EquipmentId" EmptyLabel="@L["なし"]"
+                        ValueOf="e => e.Id" CodeOf="e => e.AssetNo" LabelOf='@(e => $"{e.AssetNo} {e.Name}")' />
         </div>
     </div>
     <div class="form-field">

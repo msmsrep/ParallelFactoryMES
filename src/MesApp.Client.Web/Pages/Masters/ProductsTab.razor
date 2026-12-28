@@ -10,7 +10,7 @@
         <div class="form-grid">
             <div class="form-field">
                 <label>@L["品目コード"]</label>
-                <input @bind="_code" />
+                <ScanInput @bind-Value="_code" ShowSubmit="false" />
             </div>
             <div class="form-field">
                 <label>@L["品目名"]</label>
@@ -38,13 +38,8 @@
             </div>
             <div class="form-field">
                 <label>@L["既定ロケーション（入庫先の推奨。D-10-30-03）"]</label>
-                <select @bind="_defaultLocationId">
-                    <option value="0">@L["指定しない"]</option>
-                    @foreach (var location in _locations)
-                    {
-                        <option value="@location.Id">@location.Code</option>
-                    }
-                </select>
+                <ScanSelect TItem="LocationResponse" Items="_locations" @bind-Value="_defaultLocationId" EmptyLabel="@L["指定しない"]"
+                            ValueOf="l => l.Id" CodeOf="l => l.Code" LabelOf="l => l.Code" />
             </div>
             <div class="form-field">
                 <label>@L["調整の承認のしきい値"]</label>

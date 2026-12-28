@@ -15,13 +15,8 @@
     <div class="form-grid">
         <div class="form-field">
             <label>@L["対象ロケーション（未選択で全ロケーション）"]</label>
-            <select @bind="_targetLocationId">
-                <option value="0">@L["全ロケーション"]</option>
-                @foreach (var location in _locations)
-                {
-                    <option value="@location.Id">@location.Code</option>
-                }
-            </select>
+            <ScanSelect TItem="LocationResponse" Items="_locations" @bind-Value="_targetLocationId" EmptyLabel="@L["全ロケーション"]"
+                        ValueOf="l => l.Id" CodeOf="l => l.Code" LabelOf="l => l.Code" />
         </div>
     </div>
     <button class="btn" disabled="@_busy" @onclick="CreateAsync">@L["棚卸指示を作成（現在庫をスナップショット）"]</button>

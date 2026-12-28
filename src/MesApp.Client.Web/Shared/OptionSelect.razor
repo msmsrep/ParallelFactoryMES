@@ -1,21 +1,28 @@
 @* 検索して選ぶドロップダウン。選択肢API（OptionsResult）を返すエンドポイントと組み合わせて使う *@
 @typeparam TItem
+@using System.Globalization
 @inject HttpClient Http
 
-<input type="search" placeholder="@(Placeholder ?? L["コードで検索（スキャン可）"])" value="@_keyword" @oninput="OnKeywordChangedAsync" />
-<select value="@Value" @onchange="OnSelectedAsync">
+<CameraScan OnScan="OnScannedAsync">
+    <input type="search" placeholder="@(Placeholder ?? L["コードで検索（スキャン可）"])" value="@_keyword" @oninput="OnKeywordChangedAsync" />
+</CameraScan>
+<select value="@CurrentKey" @onchange="OnSelectedAsync">
     <option value="0">@(EmptyLabel ?? L["選択してください"])</option>
     @* 選択済みの項目が今の検索結果に入っていない場合（編集で読み込んだ値など）。
        出さないと選ばれているのに空欄に見える *@
-    @if (Value != 0 && !Visible.Any(item => ValueOf(item) == Value))
+    @if (Value != 0 && !Visible.Any(item => KeyFor(item) == CurrentKey))
     {
-        <option value="@Value">@(_selectedLabel ?? L["選択中（検索して絞り込むと表示されます）"])</option>
+        <option value="@CurrentKey">@(_selectedLabel ?? L["選択中（検索して絞り込むと表示されます）"])</option>
     }
     @foreach (var item in Visible)
     {
-        <option value="@ValueOf(item)">@LabelOf(item)</option>
+        <option value="@KeyFor(item)">@LabelOf(item)</option>
     }
 </select>
+@if (_scanMessage is not null)
+{
+    <div class="text-danger">@_scanMessage</div>
+}
 @if (_truncated)
 {
     <span class="text-muted">@L["該当が多いため一部のみ表示しています。コードで絞り込んでください。"]</span>
@@ -34,6 +41,18 @@
     [Parameter, EditorRequired] public Func<TItem, int> ValueOf { get; set; } = default!;
     [Parameter, EditorRequired] public Func<TItem, string> LabelOf { get; set; } = default!;
 
+    /// <summary>
+    /// 候補の行を1つに決めるID。省略時は <see cref="ValueOf"/>。同じ値の候補が複数並ぶとき
+    /// （同じロットが複数の棚にある在庫など）は必ず渡す。渡さないと、どの行を選んでも先頭の行になる
+    /// </summary>
+    [Parameter] public Func<TItem, int>? RowIdOf { get; set; }
+
+    /// <summary>
+    /// 現物・帳票のコードに印字されている番号（ロット番号・作業指示番号・品目コードなど）。
+    /// カメラで読んだ値がこれと完全に一致する候補が1件だけのとき、自動で選ぶ
+    /// </summary>
+    [Parameter, EditorRequired] public Func<TItem, string> CodeOf { get; set; } = default!;
+
     /// <summary>未選択の表示。省略時は「選択してください」</summary>
     [Parameter] public string? EmptyLabel { get; set; }
     /// <summary>検索欄の案内。省略時は「コードで検索（スキャン可）」</summary>
@@ -49,23 +68,94 @@
     private string _keyword = string.Empty;
     private bool _truncated;
 
+    /// <summary>カメラで読んだ値から1件に決められなかったときの案内</summary>
+    private string? _scanMessage;
+
     /// <summary>選択済み項目のラベル（検索結果から外れても選択中と分かるように保持する）</summary>
     private string? _selectedLabel;
+
+    /// <summary>選んだ行のキーと、そのときの値。値が外から変えられたら（登録後の初期化など）キーは使わない</summary>
+    private string? _selectedKey;
+    private int _selectedValue;
 
     /// <summary>入力のたびに投げないための世代番号（古い応答で新しい結果を上書きしない）</summary>
     private int _generation;
 
     private IEnumerable<TItem> Visible => Filter is null ? _items : _items.Where(Filter);
 
+    private string KeyFor(TItem item) => (RowIdOf ?? ValueOf)(item).ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// 選択中の行のキー。行が分からないとき（編集で値だけ読み込んだなど）は値の合う先頭の行、
+    /// それも無ければ、ほかの行のキーと重ならない印にする
+    /// </summary>
+    private string CurrentKey
+    {
+        get
+        {
+            if (Value == 0)
+            {
+                return "0";
+            }
+            if (_selectedKey is not null && _selectedValue == Value)
+            {
+                return _selectedKey;
+            }
+            var item = Visible.FirstOrDefault(i => ValueOf(i) == Value);
+            return item is null ? "current" : KeyFor(item);
+        }
+    }
+
     protected override Task OnInitializedAsync() => LoadAsync();
+
+    protected override void OnParametersSet()
+    {
+        if (_selectedKey is not null && _selectedValue != Value)
+        {
+            _selectedKey = null;
+            _selectedLabel = null;
+        }
+    }
 
     private async Task OnKeywordChangedAsync(ChangeEventArgs e)
     {
         _keyword = e.Value?.ToString() ?? string.Empty;
+        _scanMessage = null;
         await LoadAsync();
     }
 
-    private async Task LoadAsync()
+    private async Task OnScannedAsync(string code)
+    {
+        _keyword = code;
+        _scanMessage = null;
+        if (!await LoadAsync())
+        {
+            return; // 結果を待つ間に別の検索が始まった
+        }
+
+        // 検索は部分一致・名称も含むので、番号そのものが一致する候補だけを見る（Code39は英小文字が大文字になる）
+        var matches = Visible
+            .Where(item => string.Equals(CodeOf(item), code, StringComparison.OrdinalIgnoreCase))
+            .Take(2).ToList();
+        // 候補を取り切れていないときは、1件に見えてもほかにある（同じロットが別の棚にあるなど）かもしれない
+        if (matches.Count == 1 && !_truncated)
+        {
+            await SelectAsync(matches[0]);
+            return;
+        }
+
+        // 前に選んだ項目を残すと、読み取ったものが選ばれたと取り違えて登録してしまう
+        if (Value != 0)
+        {
+            await SelectAsync(default);
+        }
+        _scanMessage = matches.Count == 0 && !_truncated
+            ? L["読み取った '{0}' に一致する候補がありません。", code]
+            : L["読み取った '{0}' に当てはまる候補を1件に決められません。一覧から選んでください。", code];
+    }
+
+    /// <returns>この読み込みの結果を反映したら true（入力が進んで捨てたときは false）</returns>
+    private async Task<bool> LoadAsync()
     {
         var generation = ++_generation;
         // Endpointが既にクエリを持つ場合（状態での絞り込みなど）も連結できるようにする
@@ -77,16 +167,25 @@
         if (generation != _generation)
         {
             // 入力が進んでいる。古い応答は捨てる
-            return;
+            return false;
         }
         _items = [.. result?.Items ?? []];
         _truncated = result?.Truncated ?? false;
+        return true;
     }
 
     private async Task OnSelectedAsync(ChangeEventArgs e)
     {
-        Value = int.TryParse(e.Value?.ToString(), out var parsed) ? parsed : 0;
-        var selected = _items.FirstOrDefault(item => ValueOf(item) == Value);
+        _scanMessage = null;
+        var key = e.Value?.ToString();
+        await SelectAsync(Visible.FirstOrDefault(item => KeyFor(item) == key));
+    }
+
+    private async Task SelectAsync(TItem? selected)
+    {
+        Value = selected is null ? 0 : ValueOf(selected);
+        _selectedKey = selected is null ? null : KeyFor(selected);
+        _selectedValue = Value;
         // 検索し直すと選択済みの項目が結果から外れることがあるため、ラベルだけ覚えておく
         _selectedLabel = selected is not null ? LabelOf(selected) : null;
         await ValueChanged.InvokeAsync(Value);

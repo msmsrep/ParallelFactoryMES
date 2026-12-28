@@ -8,23 +8,13 @@
     <div class="form-grid">
         <div class="form-field">
             <label>@L["対象設備"]</label>
-            <select @bind="_order.EquipmentId">
-                <option value="0">@L["なし"]</option>
-                @foreach (var equipment in _equipments)
-                {
-                    <option value="@equipment.Id">@equipment.AssetNo @equipment.Name</option>
-                }
-            </select>
+            <ScanSelect TItem="EquipmentResponse" Items="_equipments" @bind-Value="_order.EquipmentId" EmptyLabel="@L["なし"]"
+                        ValueOf="e => e.Id" CodeOf="e => e.AssetNo" LabelOf='@(e => $"{e.AssetNo} {e.Name}")' />
         </div>
         <div class="form-field">
             <label>@L["対象治工具（E-60-30）"]</label>
-            <select @bind="_order.ToolId">
-                <option value="0">@L["なし"]</option>
-                @foreach (var tool in _tools)
-                {
-                    <option value="@tool.Id">@tool.Code @tool.Name</option>
-                }
-            </select>
+            <ScanSelect TItem="ToolResponse" Items="_tools" @bind-Value="_order.ToolId" EmptyLabel="@L["なし"]"
+                        ValueOf="t => t.Id" CodeOf="t => t.Code" LabelOf='@(t => $"{t.Code} {t.Name}")' />
         </div>
         <div class="form-field">
             <label>@L["依頼区分"]</label>
@@ -166,7 +156,7 @@
                                 <OptionSelect TItem="StockResponse" Endpoint="api/inventory/stocks/options"
                                               @bind-Value="line.LotId"
                                               SelectedItemChanged="stock => OnPartStockSelected(line, stock)"
-                                              ValueOf="stock => stock.LotId"
+                                              ValueOf="stock => stock.LotId" RowIdOf="s => s.Id" CodeOf="s => s.LotNumber"
                                               LabelOf='@(stock => L["{0}（{1} / {2} 残{3}）", stock.LotNumber, stock.ProductCode, stock.LocationCode, stock.Quantity])' />
                             </div>
                             <div class="form-field">

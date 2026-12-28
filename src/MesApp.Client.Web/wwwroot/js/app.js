@@ -31,60 +31,149 @@ window.mesApp = {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     },
 
+    // カメラでのバーコード・QRコードの読み取り（Spec.md 3.8）。同時に開くカメラは1つだけ
     scanner: {
-        _stream: null,
-        _stopped: true,
+        _current: null,
+        _detector: null,
 
-        // カメラAPIによるスキャン可否（BarcodeDetector未対応ブラウザではUSB HIDリーダー入力のみ利用）
-        isSupported: () => 'BarcodeDetector' in window && !!navigator.mediaDevices,
-
-        start: async function (videoId, dotNetRef) {
-            if (!this.isSupported()) {
-                return false;
-            }
-            const video = document.getElementById(videoId);
-            if (!video) {
-                return false;
+        // 'ok'＝使える、'insecure'＝HTTP接続のためブラウザが使わせない、'none'＝カメラが無い
+        check: async () => {
+            if (!window.isSecureContext) {
+                return 'insecure';
             }
             try {
-                this._stream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'environment' }
-                });
-            } catch (e) {
-                return false;
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                return devices.some(d => d.kind === 'videoinput') ? 'ok' : 'none';
+            } catch {
+                return 'none';
             }
-            this._stopped = false;
-            video.srcObject = this._stream;
-            await video.play();
-
-            const detector = new BarcodeDetector();
-            const loop = async () => {
-                if (this._stopped) {
-                    return;
-                }
-                try {
-                    const codes = await detector.detect(video);
-                    if (codes.length > 0 && codes[0].rawValue) {
-                        const value = codes[0].rawValue;
-                        this.stop();
-                        await dotNetRef.invokeMethodAsync('OnScanned', value);
-                        return;
-                    }
-                } catch (e) {
-                    // 検出失敗は無視して次フレームへ
-                }
-                setTimeout(loop, 200);
-            };
-            setTimeout(loop, 200);
-            return true;
         },
 
-        stop: function () {
-            this._stopped = true;
-            if (this._stream) {
-                this._stream.getTracks().forEach(t => t.stop());
-                this._stream = null;
+        // 開始できたら 'ok'、できなければ理由を返す（文言は CameraScan.razor が決める）
+        start: async function (videoId, dotNetRef) {
+            const previous = this._current;
+            const session = { videoId, dotNetRef, stream: null };
+            this._current = session;
+            if (previous) {
+                this._release(previous);
+                // 別の欄で開いていたカメラを閉じたことを、その欄の表示に伝える
+                previous.dotNetRef.invokeMethodAsync('OnStopped').catch(() => { /* 破棄済みの欄 */ });
             }
+            if (!window.isSecureContext) {
+                return this._fail(session, 'insecure');
+            }
+
+            let detector;
+            const video = document.getElementById(videoId);
+            try {
+                session.stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
+                });
+                if (this._current !== session) {
+                    // 許可を待つ間に止められた・別の欄で開かれた
+                    this._release(session);
+                    return 'cancelled';
+                }
+                video.srcObject = session.stream;
+                await video.play();
+            } catch (e) {
+                const reason = e?.name === 'NotAllowedError' ? 'denied'
+                    : e?.name === 'NotFoundError' ? 'none'
+                    : 'failed';
+                return this._fail(session, reason);
+            }
+            try {
+                detector = await this._getDetector();
+            } catch {
+                return this._fail(session, 'library');
+            }
+            if (this._current !== session) {
+                return 'cancelled';
+            }
+
+            // 1次元コードは写りかけのときに別の値に読めることがあるので、2回続けて同じ値になったら確定する
+            let last = null;
+            const loop = async () => {
+                if (this._current !== session) {
+                    return;
+                }
+                let value = null;
+                try {
+                    value = (await detector.detect(video))[0]?.rawValue || null;
+                } catch {
+                    // 検出の失敗は無視して次のコマへ
+                }
+                if (this._current !== session) {
+                    return;
+                }
+                if (value && value === last) {
+                    this.stop(videoId);
+                    await dotNetRef.invokeMethodAsync('OnScanned', value);
+                    return;
+                }
+                last = value;
+                setTimeout(loop, 150);
+            };
+            loop();
+            return 'ok';
+        },
+
+        // 自分が開いたカメラだけを止める（別の欄が開き直した後に呼ばれても、そちらは止めない）
+        stop: function (videoId) {
+            if (this._current?.videoId === videoId) {
+                this._release(this._current);
+                this._current = null;
+            }
+        },
+
+        _release: session => {
+            session.stream?.getTracks().forEach(t => t.stop());
+            session.stream = null;
+        },
+
+        _fail: function (session, reason) {
+            this._release(session);
+            if (this._current !== session) {
+                return 'cancelled';
+            }
+            this._current = null;
+            return reason;
+        },
+
+        _getDetector: function () {
+            this._detector ??= this._createDetector().catch(e => {
+                this._detector = null; // 読み込みに失敗したら次に開いたときにやり直す
+                throw e;
+            });
+            return this._detector;
+        },
+
+        // 帳票に印字するコードをすべて読めるブラウザの標準機能があればそれを使い、
+        // 無ければ同梱のライブラリ（約1MB）を読み込む。CSP のため配信元は自分のオリジンに限る（Spec.md 7.4）
+        _createDetector: async () => {
+            if ('BarcodeDetector' in window) {
+                try {
+                    const formats = await BarcodeDetector.getSupportedFormats();
+                    if (['qr_code', 'code_128', 'code_39'].every(f => formats.includes(f))) {
+                        return new BarcodeDetector();
+                    }
+                } catch {
+                    // 標準機能が動かない環境。ライブラリに任せる
+                }
+            }
+            const urlOf = name => new URL('lib/barcode-detector/' + name, document.baseURI).href;
+            await new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = urlOf('ponyfill.js');
+                script.onload = resolve;
+                script.onerror = () => { script.remove(); reject(new Error('ponyfill.js')); };
+                document.head.appendChild(script);
+            });
+            await BarcodeDetectionAPI.prepareZXingModule({
+                overrides: { locateFile: urlOf },
+                fireImmediately: true
+            });
+            return new BarcodeDetectionAPI.BarcodeDetector();
         }
     }
 };

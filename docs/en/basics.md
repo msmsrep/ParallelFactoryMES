@@ -97,11 +97,19 @@ Fields with a **📷 Camera** button to their right accept scanned input.
 <div class="warn">
 <p><strong>Camera scanning works only over HTTPS</strong> (<code>localhost</code> is the exception).
 This is a browser restriction. If you run the system over HTTP, use a USB reader or type the code.
-Where the camera cannot be used, a message says that the camera is unavailable.</p>
+On devices without a camera, the <strong>📷 Camera</strong> button is not shown.</p>
 </div>
 
 Scanned input is supported for the lot number on Receiving, lot search on Inventory,
-checking during picking, the target lot of an inspection order and the lot number on Traceability.
+checking during picking, the target lot of an inspection order and the lot number on Traceability,
+and for the **search-and-select fields** for products, lots, work orders and shipping orders.
+It is also available for the fields that select a location, equipment or a tool, and for typing master codes, asset numbers, serial numbers, shelf numbers and so on.
+
+When you use the camera on a field for selecting and exactly one entry matches the scanned code, that entry is selected for you.
+When it cannot be narrowed to one entry, such as when the same lot is on several shelves, the list is only filtered. Select the entry from the list.
+
+This system does not print labels for shelves, equipment or tools. Prepare labels with the location code, asset number or tool code
+as is in a barcode or QR code, and attach them to the actual items.
 
 ## Printing reports
 

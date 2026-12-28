@@ -80,13 +80,8 @@
             </div>
             <div class="form-field">
                 <label>@L["保管場所"]</label>
-                <select @bind="_storageLocationId">
-                    <option value="0">@L["選択してください"]</option>
-                    @foreach (var location in _locations)
-                    {
-                        <option value="@location.Id">@location.Code</option>
-                    }
-                </select>
+                <ScanSelect TItem="LocationResponse" Items="_locations" @bind-Value="_storageLocationId"
+                            ValueOf="l => l.Id" CodeOf="l => l.Code" LabelOf="l => l.Code" />
             </div>
             <div class="form-field">
                 <label>@L["保管期限"]</label>

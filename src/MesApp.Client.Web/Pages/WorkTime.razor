@@ -31,7 +31,7 @@
                     <label>@L["作業指示"]</label>
                     <OptionSelect TItem="WorkOrderResponse" Endpoint="api/work-orders/options"
                                   @bind-Value="_workOrderId"
-                                  ValueOf="workOrder => workOrder.Id"
+                                  ValueOf="workOrder => workOrder.Id" CodeOf="w => w.WorkOrderNo"
                                   LabelOf='@(workOrder => L["{0}（{1} / {2}）", workOrder.WorkOrderNo, workOrder.ProductCode, workOrder.ProcessCode])' />
                 </div>
             }

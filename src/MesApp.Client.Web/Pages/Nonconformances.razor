@@ -24,14 +24,14 @@
             <label>@L["対象ロット"]</label>
             <OptionSelect TItem="StockResponse" Endpoint="api/inventory/stocks/options"
                           @bind-Value="_form.LotId" EmptyLabel="@L["なし"]"
-                          ValueOf="s => s.LotId"
+                          ValueOf="s => s.LotId" RowIdOf="s => s.Id" CodeOf="s => s.LotNumber"
                           LabelOf='@(s => L["{0}（{1}）", s.LotNumber, s.ProductCode])' />
         </div>
         <div class="form-field">
             <label>@L["対象作業指示"]</label>
             <OptionSelect TItem="WorkOrderResponse" Endpoint="api/work-orders/options"
                           @bind-Value="_form.WorkOrderId" EmptyLabel="@L["なし"]"
-                          ValueOf="w => w.Id" LabelOf="w => w.WorkOrderNo" />
+                          ValueOf="w => w.Id" CodeOf="w => w.WorkOrderNo" LabelOf="w => w.WorkOrderNo" />
         </div>
         <div class="form-field">
             <label>@L["原因区分（B-40-30-02）"]</label>

@@ -73,13 +73,8 @@
     <div class="form-grid">
         <div class="form-field">
             <label>@L["設備"]</label>
-            <select @bind="_log.EquipmentId">
-                <option value="0">@L["選択してください"]</option>
-                @foreach (var equipment in _equipments.Where(e => !e.CollectsEvents))
-                {
-                    <option value="@equipment.Id">@equipment.AssetNo @equipment.Name</option>
-                }
-            </select>
+            <ScanSelect TItem="EquipmentResponse" Items="@(_equipments.Where(e => !e.CollectsEvents))" @bind-Value="_log.EquipmentId"
+                        ValueOf="e => e.Id" CodeOf="e => e.AssetNo" LabelOf='@(e => $"{e.AssetNo} {e.Name}")' />
         </div>
         <div class="form-field">
             <label>@L["状態"]</label>
@@ -96,7 +91,7 @@
             @* 作業指示に紐づけると、そのロットの品質と設備の状態を突き合わせられる（Spec.md 5.7） *@
             <OptionSelect TItem="WorkOrderResponse" Endpoint="api/work-orders/options"
                           @bind-Value="_log.WorkOrderId" EmptyLabel="@L["（なし）"]"
-                          ValueOf="w => w.Id"
+                          ValueOf="w => w.Id" CodeOf="w => w.WorkOrderNo"
                           LabelOf='@(w => L["{0}（{1}）", w.WorkOrderNo, w.ProductCode])' />
         </div>
         <div class="form-field">

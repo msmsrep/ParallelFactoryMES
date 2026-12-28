@@ -27,13 +27,8 @@
             </div>
             <div class="form-field">
                 <label>@L["ロケーション"]</label>
-                <select @bind="_filterLocationId" @bind:after="LoadStocksAsync">
-                    <option value="0">@L["全ロケーション"]</option>
-                    @foreach (var location in _locations)
-                    {
-                        <option value="@location.Id">@location.Code</option>
-                    }
-                </select>
+                <ScanSelect TItem="LocationResponse" Items="_locations" @bind-Value="_filterLocationId" @bind-Value:after="LoadStocksAsync" EmptyLabel="@L["全ロケーション"]"
+                            ValueOf="l => l.Id" CodeOf="l => l.Code" LabelOf="l => l.Code" />
             </div>
         </div>
     </div>
@@ -83,18 +78,13 @@ else if (_tab == "ops")
                 <label>@L["ロット"]</label>
                 <OptionSelect TItem="StockResponse" Endpoint="api/inventory/stocks/options"
                               @bind-Value="_op.LotId"
-                              ValueOf="s => s.LotId"
+                              ValueOf="s => s.LotId" RowIdOf="s => s.Id" CodeOf="s => s.LotNumber"
                               LabelOf='@(s => L["{0}（{1} / {2} / {3}）", s.LotNumber, s.ProductCode, s.LocationCode, s.Quantity])' />
             </div>
             <div class="form-field">
                 <label>@L["対象ロケーション"]</label>
-                <select @bind="_op.LocationId">
-                    <option value="0">@L["選択してください"]</option>
-                    @foreach (var location in _locations)
-                    {
-                        <option value="@location.Id">@location.Code</option>
-                    }
-                </select>
+                <ScanSelect TItem="LocationResponse" Items="_locations" @bind-Value="_op.LocationId"
+                            ValueOf="l => l.Id" CodeOf="l => l.Code" LabelOf="l => l.Code" />
             </div>
             <div class="form-field">
                 <label>@L["数量"]</label>
@@ -112,13 +102,8 @@ else if (_tab == "ops")
         <div class="form-grid">
             <div class="form-field">
                 <label>@L["移動先ロケーション"]</label>
-                <select @bind="_op.ToLocationId">
-                    <option value="0">@L["選択してください"]</option>
-                    @foreach (var location in _locations)
-                    {
-                        <option value="@location.Id">@location.Code</option>
-                    }
-                </select>
+                <ScanSelect TItem="LocationResponse" Items="_locations" @bind-Value="_op.ToLocationId"
+                            ValueOf="l => l.Id" CodeOf="l => l.Code" LabelOf="l => l.Code" />
             </div>
         </div>
         <button class="btn" disabled="@_busy" @onclick="MoveAsync">@L["移動"]</button>
@@ -141,21 +126,21 @@ else if (_tab == "ops")
         <div class="form-grid">
             <div class="form-field">
                 <label>@L["新ロット番号（空欄で自動採番）"]</label>
-                <input @bind="_op.NewLotNumber" />
+                <ScanInput @bind-Value="_op.NewLotNumber" ShowSubmit="false" />
             </div>
             <div class="form-field">
                 <label>@L["振替先品目（品目振替時）"]</label>
                 <OptionSelect TItem="ProductResponse" Endpoint="api/products/options"
                               @bind-Value="_op.NewProductId"
                               EmptyLabel="@L["同一品目"]"
-                              ValueOf="p => p.Id"
+                              ValueOf="p => p.Id" CodeOf="p => p.Code"
                               LabelOf='@(p => $"{p.Code} {p.Name}")' />
             </div>
             <div class="form-field">
                 <label>@L["統合先ロット（統合時）"]</label>
                 <OptionSelect TItem="StockResponse" Endpoint="api/inventory/stocks/options"
                               @bind-Value="_op.TargetLotId"
-                              ValueOf="s => s.LotId"
+                              ValueOf="s => s.LotId" RowIdOf="s => s.Id" CodeOf="s => s.LotNumber"
                               LabelOf='@(s => L["{0}（{1}）", s.LotNumber, s.ProductCode])' />
             </div>
         </div>

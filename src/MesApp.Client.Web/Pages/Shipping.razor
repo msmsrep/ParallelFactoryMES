@@ -26,7 +26,7 @@
             <OptionSelect TItem="ProductResponse" Endpoint="api/products/options"
                           @bind-Value="_lineProductId"
                           SelectedItemChanged="RememberProduct"
-                          ValueOf="p => p.Id"
+                          ValueOf="p => p.Id" CodeOf="p => p.Code"
                           LabelOf='@(p => $"{p.Code} {p.Name}")' />
         </div>
         <div class="form-field">
@@ -117,7 +117,7 @@
                                           Value="GetShip(order.Id).LotId"
                                           SelectedItemChanged="stock => SetShipLot(order.Id, stock)"
                                           Filter="@(s => order.Lines.Any(l => l.ProductId == s.ProductId))"
-                                          ValueOf="s => s.LotId"
+                                          ValueOf="s => s.LotId" RowIdOf="s => s.Id" CodeOf="s => s.LotNumber"
                                           LabelOf='@(s => L["{0}（{1} / {2} / 在庫{3}）", s.LotNumber, s.ProductCode, s.LocationCode, s.Quantity])' />
                         </div>
                         <div class="form-field">

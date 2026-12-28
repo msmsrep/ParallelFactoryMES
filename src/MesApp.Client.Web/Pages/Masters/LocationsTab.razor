@@ -9,7 +9,7 @@
         <div class="form-grid">
             <div class="form-field">
                 <label>@L["ロケーションコード"]</label>
-                <input @bind="_code" />
+                <ScanInput @bind-Value="_code" ShowSubmit="false" />
             </div>
             <div class="form-field">
                 <label>@L["倉庫/エリア区分"]</label>
@@ -32,7 +32,7 @@
             </div>
             <div class="form-field">
                 <label>@L["棚番"]</label>
-                <input @bind="_shelfNo" />
+                <ScanInput @bind-Value="_shelfNo" ShowSubmit="false" />
             </div>
         </div>
         <div class="actions">

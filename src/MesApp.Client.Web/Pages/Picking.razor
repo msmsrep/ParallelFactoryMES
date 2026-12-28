@@ -26,7 +26,7 @@
                 <label>@L["払出先 作業指示"]</label>
                 <OptionSelect TItem="WorkOrderResponse" Endpoint="api/work-orders/options"
                               @bind-Value="_workOrderId"
-                              ValueOf="w => w.Id"
+                              ValueOf="w => w.Id" CodeOf="w => w.WorkOrderNo"
                               LabelOf='@(w => L["{0}（{1} / {2}）", w.WorkOrderNo, w.ProductCode, w.ProcessCode])' />
             </div>
         }
@@ -37,7 +37,7 @@
                 <OptionSelect TItem="ShippingOrderResponse"
                               Endpoint="api/shipping-orders/options?status=Instructed"
                               @bind-Value="_shippingOrderId"
-                              ValueOf="s => s.Id"
+                              ValueOf="s => s.Id" CodeOf="s => s.ShippingNo"
                               LabelOf='@(s => L["{0}（{1}）", s.ShippingNo, s.Destination])' />
             </div>
         }
@@ -46,7 +46,7 @@
             <OptionSelect TItem="ProductResponse" Endpoint="api/products/options"
                           @bind-Value="_lineProductId"
                           SelectedItemChanged="RememberProduct"
-                          ValueOf="p => p.Id"
+                          ValueOf="p => p.Id" CodeOf="p => p.Code"
                           LabelOf='@(p => $"{p.Code} {p.Name}")' />
         </div>
         <div class="form-field">

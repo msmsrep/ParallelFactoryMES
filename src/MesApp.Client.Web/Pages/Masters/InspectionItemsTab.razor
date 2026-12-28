@@ -9,7 +9,7 @@
         <div class="form-grid">
             <div class="form-field">
                 <label>@L["検査項目コード"]</label>
-                <input @bind="_code" />
+                <ScanInput @bind-Value="_code" ShowSubmit="false" />
             </div>
             <div class="form-field">
                 <label>@L["名称"]</label>
@@ -29,7 +29,7 @@
                 <OptionSelect TItem="ProductResponse" Endpoint="api/products/options"
                               @bind-Value="_productId"
                               EmptyLabel="@L["指定なし"]"
-                              ValueOf="p => p.Id"
+                              ValueOf="p => p.Id" CodeOf="p => p.Code"
                               LabelOf='@(p => $"{p.Code} {p.Name}")' />
             </div>
             <div class="form-field">

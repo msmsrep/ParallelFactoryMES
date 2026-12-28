@@ -1,0 +1,68 @@
+@* 画面が読み込み済みの一覧から選ぶドロップダウンに、カメラでの読み取りを添えたもの（Spec.md 3.8）。
+   ロケーション・設備・治工具など、件数が少なく検索の要らないマスタで使う。件数の多いものは OptionSelect *@
+@typeparam TItem
+
+<CameraScan OnScan="OnScannedAsync">
+    <select value="@Value" @onchange="OnSelectedAsync">
+        <option value="0">@(EmptyLabel ?? L["選択してください"])</option>
+        @foreach (var item in Items)
+        {
+            <option value="@ValueOf(item)">@LabelOf(item)</option>
+        }
+    </select>
+</CameraScan>
+@if (_scanMessage is not null)
+{
+    <div class="text-danger">@_scanMessage</div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IEnumerable<TItem> Items { get; set; } = [];
+
+    [Parameter] public int Value { get; set; }
+    [Parameter] public EventCallback<int> ValueChanged { get; set; }
+
+    [Parameter, EditorRequired] public Func<TItem, int> ValueOf { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<TItem, string> LabelOf { get; set; } = default!;
+
+    /// <summary>現物のラベルに印字されている番号（ロケーションコード・資産番号など）。読んだ値と完全に一致したものを選ぶ</summary>
+    [Parameter, EditorRequired] public Func<TItem, string> CodeOf { get; set; } = default!;
+
+    /// <summary>未選択の表示。省略時は「選択してください」</summary>
+    [Parameter] public string? EmptyLabel { get; set; }
+
+    /// <summary>カメラで読んだ値から1件に決められなかったときの案内</summary>
+    private string? _scanMessage;
+
+    private Task OnSelectedAsync(ChangeEventArgs e)
+    {
+        _scanMessage = null;
+        return SetAsync(int.TryParse(e.Value?.ToString(), out var parsed) ? parsed : 0);
+    }
+
+    private async Task OnScannedAsync(string code)
+    {
+        // Code39 は英小文字が大文字になるので、大文字小文字は区別しない
+        var matches = Items
+            .Where(item => string.Equals(CodeOf(item), code, StringComparison.OrdinalIgnoreCase))
+            .Take(2).ToList();
+        _scanMessage = matches.Count switch
+        {
+            1 => null,
+            0 => L["読み取った '{0}' に一致する候補がありません。", code].Value,
+            _ => L["読み取った '{0}' に当てはまる候補を1件に決められません。一覧から選んでください。", code].Value,
+        };
+        // 決められないときに前の選択を残すと、読み取ったものが選ばれたと取り違えて登録してしまう
+        await SetAsync(matches.Count == 1 ? ValueOf(matches[0]) : 0);
+    }
+
+    private async Task SetAsync(int value)
+    {
+        if (value == Value)
+        {
+            return;
+        }
+        Value = value;
+        await ValueChanged.InvokeAsync(value);
+    }
+}

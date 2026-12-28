@@ -372,8 +372,26 @@
   <data name="照会" xml:space="preserve">
     <value>Look up</value>
   </data>
-  <data name="カメラを利用できません（未対応ブラウザ／権限拒否）。USBバーコードリーダーまたは手入力をご利用ください。" xml:space="preserve">
-    <value>The camera is unavailable (unsupported browser or permission denied). Use a USB barcode reader or type the code.</value>
+  <data name="読み取った '{0}' に一致する候補がありません。" xml:space="preserve">
+    <value>Nothing matches the scanned code '{0}'.</value>
+  </data>
+  <data name="読み取った '{0}' に当てはまる候補を1件に決められません。一覧から選んでください。" xml:space="preserve">
+    <value>The scanned code '{0}' could not be narrowed to one entry. Select it from the list.</value>
+  </data>
+  <data name="カメラでの読み取りにはHTTPSでの接続が必要です。USBバーコードリーダーまたは手入力をご利用ください。" xml:space="preserve">
+    <value>Reading with the camera requires an HTTPS connection. Use a USB barcode reader or type the code.</value>
+  </data>
+  <data name="カメラの使用が許可されていません。ブラウザや端末の設定で許可してください。" xml:space="preserve">
+    <value>Use of the camera is not allowed. Allow it in the browser or device settings.</value>
+  </data>
+  <data name="カメラが見つかりません。" xml:space="preserve">
+    <value>No camera was found.</value>
+  </data>
+  <data name="読み取り機能を読み込めませんでした。通信を確認して、もう一度お試しください。" xml:space="preserve">
+    <value>The code reader could not be loaded. Check the connection and try again.</value>
+  </data>
+  <data name="カメラを開始できませんでした。ほかのアプリがカメラを使っていないか確認してください。" xml:space="preserve">
+    <value>The camera could not be started. Check that no other app is using it.</value>
   </data>
   <data name="この Lot を追跡" xml:space="preserve">
     <value>Trace this lot</value>

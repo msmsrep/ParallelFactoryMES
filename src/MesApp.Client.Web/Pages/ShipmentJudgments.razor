@@ -17,14 +17,14 @@
                 <label>@L["対象出荷指示"]</label>
                 <OptionSelect TItem="ShippingOrderResponse" Endpoint="api/shipping-orders/options"
                               @bind-Value="_shippingOrderId" EmptyLabel="@L["なし"]"
-                              ValueOf="s => s.Id"
+                              ValueOf="s => s.Id" CodeOf="s => s.ShippingNo"
                               LabelOf='@(s => L["{0}（{1}）", s.ShippingNo, s.Destination])' />
             </div>
             <div class="form-field">
                 <label>@L["対象ロット"]</label>
                 <OptionSelect TItem="StockResponse" Endpoint="api/inventory/stocks/options"
                               @bind-Value="_lotId" EmptyLabel="@L["なし"]"
-                              ValueOf="s => s.LotId"
+                              ValueOf="s => s.LotId" RowIdOf="s => s.Id" CodeOf="s => s.LotNumber"
                               LabelOf='@(s => L["{0}（{1}）", s.LotNumber, s.ProductCode])' />
             </div>
             <div class="form-field">
