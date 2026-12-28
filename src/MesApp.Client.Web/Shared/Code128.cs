@@ -65,6 +65,12 @@ public static class Code128
                $"role=\"img\" aria-label=\"{System.Net.WebUtility.HtmlEncode(normalized)}\"><g fill=\"#000\">{bars}</g></svg>";
     }
 
+    /// <summary>
+    /// 置き換えずにそのまま表せるか。表せない文字は '-' になり、読み取っても元のコードと一致しないので、
+    /// マスタのラベル（Pages/Print/MasterLabels）は印刷の前に確かめる
+    /// </summary>
+    public static bool CanEncode(string text) => Normalize(text) == text;
+
     /// <summary>シンボル値の並び（スタート〜チェックキャラクタ。ストップは含めない）。テストで規格どおりかを確かめるために公開する</summary>
     public static IReadOnlyList<int> Symbols(string text)
     {

@@ -108,8 +108,8 @@ It is also available for the fields that select a location, equipment or a tool,
 When you use the camera on a field for selecting and exactly one entry matches the scanned code, that entry is selected for you.
 When it cannot be narrowed to one entry, such as when the same lot is on several shelves, the list is only filtered. Select the entry from the list.
 
-This system does not print labels for shelves, equipment or tools. Prepare labels with the location code, asset number or tool code
-as is in a barcode or QR code, and attach them to the actual items.
+Print labels for shelves, equipment and tools from **Print labels** in Master Data, and attach them to the actual items
+(see [Labels for shelves, equipment and tools](reports.html#master-labels)).
 
 ## Printing reports
 

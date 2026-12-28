@@ -57,6 +57,12 @@ public static class Code39
                $"viewBox=\"0 0 {x} {height}\" role=\"img\" aria-label=\"{normalized}\">{bars}</svg>";
     }
 
+    /// <summary>
+    /// 置き換えずに表せるか（英小文字が大文字になるのは、選ぶ欄が大文字小文字を区別しないので表せるとみなす）。
+    /// 考え方は <see cref="Code128.CanEncode"/> と同じ
+    /// </summary>
+    public static bool CanEncode(string text) => Normalize(text) == text.ToUpperInvariant();
+
     private static string Normalize(string text)
     {
         var builder = new StringBuilder(text.Length);

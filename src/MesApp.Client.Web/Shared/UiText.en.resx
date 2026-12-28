@@ -4926,4 +4926,109 @@
   <data name="グレー" xml:space="preserve">
     <value>Gray</value>
   </data>
+  <data name="ラベルを印刷" xml:space="preserve">
+    <value>Print labels</value>
+  </data>
+  <data name="ラベルの印刷 - Parallel Factory MES" xml:space="preserve">
+    <value>Print labels - Parallel Factory MES</value>
+  </data>
+  <data name="ロケーションのラベル" xml:space="preserve">
+    <value>Location labels</value>
+  </data>
+  <data name="設備のラベル" xml:space="preserve">
+    <value>Equipment labels</value>
+  </data>
+  <data name="治工具のラベル" xml:space="preserve">
+    <value>Tool labels</value>
+  </data>
+  <data name="印刷するラベルを選んでください。コードの中身は、ロケーションコード・資産番号・治工具コードの文字列だけです。" xml:space="preserve">
+    <value>Select the labels to print. The code contains only the location code, asset number or tool code.</value>
+  </data>
+  <data name="コードの種類" xml:space="preserve">
+    <value>Code type</value>
+  </data>
+  <data name="バーコード（Code128）" xml:space="preserve">
+    <value>Barcode (Code128)</value>
+  </data>
+  <data name="QRコード" xml:space="preserve">
+    <value>QR code</value>
+  </data>
+  <data name="バーコードとQRコードの両方" xml:space="preserve">
+    <value>Both barcode and QR code</value>
+  </data>
+  <data name="バーコード（Code39）" xml:space="preserve">
+    <value>Barcode (Code39)</value>
+  </data>
+  <data name="併記の位置" xml:space="preserve">
+    <value>Text position</value>
+  </data>
+  <data name="上" xml:space="preserve">
+    <value>Above</value>
+  </data>
+  <data name="下" xml:space="preserve">
+    <value>Below</value>
+  </data>
+  <data name="左" xml:space="preserve">
+    <value>Left</value>
+  </data>
+  <data name="右" xml:space="preserve">
+    <value>Right</value>
+  </data>
+  <data name="併記する項目" xml:space="preserve">
+    <value>Text to print</value>
+  </data>
+  <data name="コードの文字列" xml:space="preserve">
+    <value>Code text</value>
+  </data>
+  <data name="コード・名称で絞り込み" xml:space="preserve">
+    <value>Filter by code or name</value>
+  </data>
+  <data name="表示中をすべて選ぶ" xml:space="preserve">
+    <value>Select all shown</value>
+  </data>
+  <data name="選択をすべて外す" xml:space="preserve">
+    <value>Clear selection</value>
+  </data>
+  <data name="コードの大きさ（横×縦）" xml:space="preserve">
+    <value>Code size (W × H)</value>
+  </data>
+  <data name="全体の大きさ（横×縦）" xml:space="preserve">
+    <value>Label size (W × H)</value>
+  </data>
+  <data name="印刷" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="{0} 件を選択中" xml:space="preserve">
+    <value>{0} selected</value>
+  </data>
+  <data name="最大の大きさ（横×縦）：コード {0}、全体 {1}" xml:space="preserve">
+    <value>Largest size (W × H): code {0}, label {1}</value>
+  </data>
+  <data name="1ページ {0} 枚（横 {1} × 縦 {2}）、全 {3} ページ" xml:space="preserve">
+    <value>{0} labels per page ({1} across × {2} down), {3} pages in total</value>
+  </data>
+  <data name="大きさは、A4 縦の用紙に倍率100%で印刷したときの値です（コードの大きさは読み取りに必要な余白を含みます）。印刷の画面で「用紙に合わせる」などの拡大・縮小を選ばないでください。" xml:space="preserve">
+    <value>Sizes are for printing on portrait A4 paper at 100% scale (the code size includes the blank margin needed for scanning). Do not choose scaling such as "Fit to paper" in the print dialog.</value>
+  </data>
+  <data name="この種類のコードで表せない文字があるため印刷しません。QRコードを選んでください。" xml:space="preserve">
+    <value>Not printed because the code has characters this code type cannot represent. Choose QR code.</value>
+  </data>
+  <data name="用紙に収まらないため印刷しません。QRコードを選ぶか、併記する項目を減らしてください。" xml:space="preserve">
+    <value>Not printed because it does not fit on the paper. Choose QR code or print less text.</value>
+  </data>
+  <data name="大文字と小文字だけが違うコードがあるため、読み取っても1件に決まりません。" xml:space="preserve">
+    <value>Another code differs only in uppercase and lowercase, so scanning cannot identify a single entry.</value>
+  </data>
+  <data name="選択したうち {0} 件は印刷されません。一覧の注意を確認してください。" xml:space="preserve">
+    <value>{0} of the selected labels will not be printed. Check the notes in the list.</value>
+  </data>
+  <data name="対象がありません。" xml:space="preserve">
+    <value>There is nothing to show.</value>
+  </data>
+  <data name="ラベルを印刷 / PDF出力" xml:space="preserve">
+    <value>Print labels / PDF</value>
+  </data>
+  <data name="注意" xml:space="preserve">
+    <value>Note</value>
+  </data>
 </root>

@@ -14,6 +14,13 @@ window.mesApp = {
     // 帳票・ラベル出力（ブラウザの印刷ダイアログ経由でPDF保存も可能）
     print: () => window.print(),
 
+    // マスタのラベルの実寸（CSSのpx）。並びは [コードの幅, コードの高さ, 全体の幅, 全体の高さ]
+    measureLabels: container => [...container.querySelectorAll('.code-label')].map(label => {
+        const whole = label.getBoundingClientRect();
+        const code = label.querySelector('.code-label-code').getBoundingClientRect();
+        return [code.width, code.height, whole.width, whole.height];
+    }),
+
     // APIから取得したファイル（Base64）をダウンロードさせる（マスタのCSV出力）
     downloadFile: (fileName, base64, contentType) => {
         const binary = atob(base64);
