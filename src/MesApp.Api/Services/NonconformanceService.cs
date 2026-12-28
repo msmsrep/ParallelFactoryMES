@@ -20,6 +20,7 @@ public sealed class NonconformanceService(
     MesAppDbContext db,
     NumberingService numbering,
     LotStatusService lotStatus,
+    NonconformancePhotoSettings photoSettings,
     WebhookPublisher webhooks,
     IAuditLogger auditLogger)
 {
@@ -215,6 +216,112 @@ public sealed class NonconformanceService(
             id.ToString(), detail: $"reportNo={report.ReportNo}, action={report.Action}", ct: ct);
         return Outcome<NonconformanceReport>.Ok(report);
     }
+
+    /// <summary>
+    /// 写真の追加（B-40-30-02）。形式は拡張子や申告ではなく中身で決める。
+    /// 枚数と状態は、不適合の行を押さえてから確かめる（同時に送られた写真で上限を超えたり、クローズと入れ違いに付いたりしないように）
+    /// </summary>
+    public async Task<Outcome<NonconformancePhoto>> AddPhotoAsync(
+        int id, byte[] content, string? userId, CancellationToken ct)
+    {
+        if (content.Length > photoSettings.MaxSizeBytes)
+        {
+            return Outcome<NonconformancePhoto>.Invalid(PhotoTooLargeMessage);
+        }
+        if (DetectPhotoType(content) is not { } contentType)
+        {
+            return Outcome<NonconformancePhoto>.Invalid(ApiText.T("写真は JPEG か PNG の画像だけを保存できます。"));
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        if (await LockForPhotoAsync(id, ct) is { } failure)
+        {
+            return failure;
+        }
+        if (await db.NonconformancePhotos.CountAsync(p => p.NonconformanceReportId == id, ct) >= photoSettings.MaxCount)
+        {
+            return Outcome<NonconformancePhoto>.Conflict(
+                ApiText.T("写真は1件の不適合に {0} 枚まで保存できます。", photoSettings.MaxCount));
+        }
+
+        var photo = new NonconformancePhoto
+        {
+            NonconformanceReportId = id,
+            Content = content,
+            ContentType = contentType,
+            SizeBytes = content.Length,
+            UploadedByUserId = userId,
+        };
+        db.NonconformancePhotos.Add(photo);
+        await db.SaveChangesAsync(ct);
+        await auditLogger.LogAsync("Quality", "NonconformancePhotoAdd", nameof(NonconformanceReport),
+            id.ToString(), detail: new { photoId = photo.Id, photo.ContentType, photo.SizeBytes }, ct: ct);
+        await transaction.CommitAsync(ct);
+        return Outcome<NonconformancePhoto>.Ok(photo);
+    }
+
+    /// <summary>
+    /// 写真の削除（B-40-30-02。クローズ前だけ）。削除してよい人かどうかは呼び出し側で確かめる。
+    /// 画像は残らないので、何を消したかを監査ログに残す
+    /// </summary>
+    public async Task<Outcome<NonconformancePhoto>> DeletePhotoAsync(int id, int photoId, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        if (await LockForPhotoAsync(id, ct) is { } failure)
+        {
+            return failure;
+        }
+        // 消すだけなので画像本体は読まない
+        var photo = await db.NonconformancePhotos.AsNoTracking()
+            .Where(p => p.Id == photoId && p.NonconformanceReportId == id)
+            .Select(p => new NonconformancePhoto
+            {
+                Id = p.Id,
+                NonconformanceReportId = p.NonconformanceReportId,
+                ContentType = p.ContentType,
+                SizeBytes = p.SizeBytes,
+                UploadedByUserId = p.UploadedByUserId,
+                UploadedAt = p.UploadedAt,
+            })
+            .FirstOrDefaultAsync(ct);
+        if (photo is null)
+        {
+            return Outcome<NonconformancePhoto>.NotFound(ApiText.T("写真が存在しません。"));
+        }
+        await db.NonconformancePhotos.Where(p => p.Id == photoId).ExecuteDeleteAsync(ct);
+        await auditLogger.LogAsync("Quality", "NonconformancePhotoDelete", nameof(NonconformanceReport),
+            id.ToString(),
+            detail: new { photoId, photo.ContentType, photo.SizeBytes, photo.UploadedByUserId, photo.UploadedAt }, ct: ct);
+        await transaction.CommitAsync(ct);
+        return Outcome<NonconformancePhoto>.Ok(photo);
+    }
+
+    /// <summary>サイズの超過を伝える文（本体を読む前に断るときも同じ文にする）</summary>
+    public string PhotoTooLargeMessage => ApiText.T("写真が大きすぎます（1枚 {0} MB まで）。", photoSettings.MaxSizeMB);
+
+    /// <summary>
+    /// 写真を変える前に、不適合の行を更新して押さえる（値は変えない）。トランザクションが終わるまで、
+    /// ほかの写真の追加・削除とクローズを待たせる。写真を変えられないときは理由を返す
+    /// </summary>
+    private async Task<Outcome<NonconformancePhoto>?> LockForPhotoAsync(int id, CancellationToken ct)
+    {
+        var locked = await db.NonconformanceReports
+            .Where(n => n.Id == id && n.Status != NonconformanceStatus.Closed)
+            .ExecuteUpdateAsync(s => s.SetProperty(n => n.Status, n => n.Status), ct);
+        if (locked > 0)
+        {
+            return null;
+        }
+        return await db.NonconformanceReports.AnyAsync(n => n.Id == id, ct)
+            ? Outcome<NonconformancePhoto>.Conflict(ApiText.T("クローズ済みの不適合の写真は変更できません。"))
+            : Outcome<NonconformancePhoto>.NotFound(ApiText.T("存在しない不適合IDです。"));
+    }
+
+    /// <summary>先頭のバイト列から画像の形式を決める。JPEG / PNG でなければ null</summary>
+    private static string? DetectPhotoType(ReadOnlySpan<byte> content) =>
+        content.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]) ? "image/jpeg"
+        : content.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) ? "image/png"
+        : null;
 
     /// <summary>リワーク指図の自動起票（B-70-10-01。由来指図が特定できる場合のみ）</summary>
     private async Task AddReworkOrderAsync(NonconformanceReport report, string? userId, CancellationToken ct)

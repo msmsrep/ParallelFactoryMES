@@ -1999,6 +1999,44 @@ namespace MesApp.Migrations.SqlServer.Migrations
                     b.ToTable("MaterialConsumptions");
                 });
 
+            modelBuilder.Entity("MesApp.Core.Entities.NonconformancePhoto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("NonconformanceReportId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SizeBytes")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("UploadedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("UploadedByUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NonconformanceReportId");
+
+                    b.HasIndex("UploadedByUserId");
+
+                    b.ToTable("NonconformancePhotos");
+                });
+
             modelBuilder.Entity("MesApp.Core.Entities.NonconformanceReport", b =>
                 {
                     b.Property<int>("Id")
@@ -4689,6 +4727,23 @@ namespace MesApp.Migrations.SqlServer.Migrations
                     b.Navigation("Product");
 
                     b.Navigation("WorkOrder");
+                });
+
+            modelBuilder.Entity("MesApp.Core.Entities.NonconformancePhoto", b =>
+                {
+                    b.HasOne("MesApp.Core.Entities.NonconformanceReport", "NonconformanceReport")
+                        .WithMany()
+                        .HasForeignKey("NonconformanceReportId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MesApp.Core.Entities.AppUser", "UploadedBy")
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId");
+
+                    b.Navigation("NonconformanceReport");
+
+                    b.Navigation("UploadedBy");
                 });
 
             modelBuilder.Entity("MesApp.Core.Entities.NonconformanceReport", b =>

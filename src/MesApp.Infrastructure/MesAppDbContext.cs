@@ -78,6 +78,7 @@ public class MesAppDbContext(DbContextOptions<MesAppDbContext> options)
     public DbSet<InspectionResult> InspectionResults => Set<InspectionResult>();
     public DbSet<InspectionResultCorrection> InspectionResultCorrections => Set<InspectionResultCorrection>();
     public DbSet<NonconformanceReport> NonconformanceReports => Set<NonconformanceReport>();
+    public DbSet<NonconformancePhoto> NonconformancePhotos => Set<NonconformancePhoto>();
     public DbSet<ShipmentJudgment> ShipmentJudgments => Set<ShipmentJudgment>();
 
     // 設備保全系（Spec.md 5.1 MaintenanceProcedure、5.5）

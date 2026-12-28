@@ -191,7 +191,7 @@ public class NonconformanceReport
     /// <summary>原因区分（選択式。B-40-30-02）</summary>
     public string? CauseCategory { get; set; }
 
-    /// <summary>原因詳細（文章。写真添付は将来拡張）</summary>
+    /// <summary>原因詳細（文章。写真は <see cref="NonconformancePhoto"/>）</summary>
     public string? CauseDetail { get; set; }
 
     /// <summary>対応指示（リワーク/保留/廃棄/特採。C-30-20-01）</summary>
@@ -219,6 +219,33 @@ public class NonconformanceReport
     public AppUser? ReportedBy { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+/// <summary>
+/// 不適合の写真（Spec.md 5.4 NonconformancePhoto。B-40-30-02）。
+/// 画像本体を持つので、<see cref="NonconformanceReport"/> からの関連は張らない（一覧で読み込んでしまわないように）
+/// </summary>
+public class NonconformancePhoto
+{
+    public int Id { get; set; }
+
+    public int NonconformanceReportId { get; set; }
+    public NonconformanceReport? NonconformanceReport { get; set; }
+
+    /// <summary>画像本体（JPEG / PNG）</summary>
+    public byte[] Content { get; set; } = [];
+
+    /// <summary>形式（image/jpeg か image/png。拡張子や申告ではなく中身から決めた値）</summary>
+    public string ContentType { get; set; } = string.Empty;
+
+    /// <summary>画像本体の大きさ（バイト）。一覧で本体を読まずに示すために持つ</summary>
+    public int SizeBytes { get; set; }
+
+    /// <summary>登録者（本人は削除できる）</summary>
+    public string? UploadedByUserId { get; set; }
+    public AppUser? UploadedBy { get; set; }
+
+    public DateTimeOffset UploadedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
 /// <summary>出荷判定（Spec.md 5.4 ShipmentJudgment。H-10-10）</summary>

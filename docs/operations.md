@@ -150,6 +150,8 @@ SQLite のバックアップを戻すときは、先に今の `mesapp.db*`（`-w
 | 業務日付の境界時刻 | `BusinessDay__BoundaryHour` | `6`（午前6時） |
 | 帳票に印刷するコードの種類 | `Printing__CodeType` | `Code128`（`QrCode` / `Both` / `Code39` も可。[帳票のバーコード・QRコード](reports.html)） |
 | 全工程の完了で作業指示を自動で承認する | `Execution__AutoApproveWorkOrders` | `false`（人が承認する。[全工程の完了で自動で承認する](execution.html#auto-approval)） |
+| 不適合1件に付けられる写真の枚数 | `NonconformancePhotos__MaxCount` | `5`（1〜50） |
+| 不適合の写真1枚のサイズの上限（MB） | `NonconformancePhotos__MaxSizeMB` | `2`（1〜20。写真はデータベースに保存されるので、上げるとデータベースが大きくなります） |
 | 監査ログの保持期間（年） | `Audit__RetentionYears` | `5` |
 | アクセストークン有効期限（分） | `Jwt__AccessTokenLifetimeMinutes` | `60` |
 | リフレッシュトークン有効期限（時間） | `Jwt__RefreshTokenLifetimeHours` | `12` |

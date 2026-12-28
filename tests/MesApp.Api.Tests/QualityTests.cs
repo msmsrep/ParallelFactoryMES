@@ -7,6 +7,9 @@ using MesApp.Core.Contracts.Production;
 using MesApp.Core.Contracts.Quality;
 using MesApp.Core.Contracts.Users;
 using MesApp.Core.Entities;
+using MesApp.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace MesApp.Api.Tests;
 
@@ -832,6 +835,182 @@ public class QualityTests
         Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
         var closed = await approved.Content.ReadFromJsonAsync<NonconformanceResponse>();
         Assert.Equal(NonconformanceStatus.Closed, closed!.Status);
+    }
+
+    // ---- 不適合の写真（B-40-30-02）----
+
+    private static readonly byte[] JpegHeader = [0xFF, 0xD8, 0xFF, 0xE0];
+    private static readonly byte[] PngHeader = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+
+    /// <summary>先頭だけが本物の画像（形式は中身の先頭で決まるため）</summary>
+    private static byte[] FakeImage(byte[] header, int size)
+    {
+        var bytes = new byte[size];
+        header.CopyTo(bytes, 0);
+        return bytes;
+    }
+
+    private static Task<HttpResponseMessage> PostPhotoAsync(
+        HttpClient client, int reportId, byte[] content, string fileName = "photo.jpg", string contentType = "image/jpeg")
+    {
+        var file = new ByteArrayContent(content);
+        file.Headers.ContentType = new(contentType);
+        return client.PostAsync($"/api/nonconformances/{reportId}/photos",
+            new MultipartFormDataContent { { file, "file", fileName } });
+    }
+
+    private static async Task<int> ReportNonconformanceAsync(HttpClient client)
+    {
+        var reported = await client.PostAsJsonAsync("/api/nonconformances", new NonconformanceCreateRequest(
+            NonconformanceSource.Production, null, null, null, "外観キズ", null, null));
+        reported.EnsureSuccessStatusCode();
+        return (await reported.Content.ReadFromJsonAsync<NonconformanceResponse>())!.Id;
+    }
+
+    private static async Task CloseNonconformanceAsync(HttpClient admin, int id)
+    {
+        (await admin.PostAsJsonAsync($"/api/nonconformances/{id}/instruct",
+            new NonconformanceActionRequest(NonconformanceAction.Hold, null))).EnsureSuccessStatusCode();
+        (await admin.PostAsync($"/api/nonconformances/{id}/approve", null)).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task 不適合の写真は中身で形式を決めて保存し枚数だけを一覧に出す()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        // 起票と同じく、追加はロールで絞らない
+        using var viewer = await TestAuth.CreateUserClientAsync(factory, admin, "log1", "Passw0rd123", MesRoles.Operator);
+        var id = await ReportNonconformanceAsync(viewer);
+        var other = await ReportNonconformanceAsync(viewer);
+
+        // 拡張子と申告は JPEG でも、中身が PNG なら PNG
+        var png = FakeImage(PngHeader, 3000);
+        var added = await PostPhotoAsync(viewer, id, png);
+        Assert.Equal(HttpStatusCode.Created, added.StatusCode);
+        var photo = (await added.Content.ReadFromJsonAsync<NonconformancePhotoResponse>())!;
+        Assert.Equal(("image/png", 3000), (photo.ContentType, photo.SizeBytes));
+        Assert.NotNull(photo.UploadedByName);
+
+        // 画像でないもの・空は拒否する
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostPhotoAsync(viewer, id, "<svg onload=alert(1)>"u8.ToArray())).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostPhotoAsync(viewer, id, [])).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await PostPhotoAsync(viewer, 9999, png)).StatusCode);
+
+        var got = await admin.GetAsync($"/api/nonconformances/{id}/photos/{photo.Id}");
+        Assert.Equal("image/png", got.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(png, await got.Content.ReadAsByteArrayAsync());
+        // 別の不適合の写真としては取れない・消せない
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/nonconformances/{other}/photos/{photo.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/api/nonconformances/{other}/photos/{photo.Id}")).StatusCode);
+
+        (await PostPhotoAsync(admin, id, FakeImage(JpegHeader, 10))).EnsureSuccessStatusCode();
+        var photos = await admin.GetFromJsonAsync<List<NonconformancePhotoResponse>>($"/api/nonconformances/{id}/photos");
+        Assert.Equal(["image/png", "image/jpeg"], photos!.Select(p => p.ContentType));
+
+        var list = (await admin.GetFromJsonAsync<PagedResult<NonconformanceResponse>>("/api/nonconformances"))!.Items;
+        Assert.Equal(2, list.Single(n => n.Id == id).PhotoCount);
+        Assert.Equal(0, list.Single(n => n.Id == other).PhotoCount);
+        Assert.Equal(2, (await admin.GetFromJsonAsync<NonconformanceResponse>($"/api/nonconformances/{id}"))!.PhotoCount);
+    }
+
+    [Fact]
+    public async Task 不適合の写真の削除は品質管理と登録した本人だけでクローズ後は変えられない()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        using var owner = await TestAuth.CreateUserClientAsync(factory, admin, "op1", "Passw0rd123", MesRoles.Operator);
+        using var another = await TestAuth.CreateUserClientAsync(factory, admin, "op2", "Passw0rd123", MesRoles.Operator);
+        using var quality = await TestAuth.CreateUserClientAsync(factory, admin, "qc1", "Passw0rd123", MesRoles.QualityControl);
+        var id = await ReportNonconformanceAsync(another);
+        var urls = new List<string>();
+        for (var i = 0; i < 3; i++)
+        {
+            var added = await PostPhotoAsync(owner, id, FakeImage(JpegHeader, 100));
+            urls.Add($"/api/nonconformances/{id}/photos/{(await added.Content.ReadFromJsonAsync<NonconformancePhotoResponse>())!.Id}");
+        }
+
+        // 起票した人でも、写真を登録した本人でなければ消せない
+        Assert.Equal(HttpStatusCode.Forbidden, (await another.DeleteAsync(urls[0])).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync(urls[0])).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await quality.DeleteAsync(urls[1])).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.DeleteAsync(urls[0])).StatusCode);
+
+        await CloseNonconformanceAsync(admin, id);
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.DeleteAsync(urls[2])).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await quality.DeleteAsync(urls[2])).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await PostPhotoAsync(owner, id, FakeImage(JpegHeader, 100))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync(urls[2])).StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<MesAppDbContext>();
+        var logs = await db.AuditLogs.Where(a => a.Action.StartsWith("NonconformancePhoto")).ToListAsync();
+        Assert.Equal(3, logs.Count(a => a.Action == "NonconformancePhotoAdd"));
+        Assert.Equal(["op1", "qc1"], logs.Where(a => a.Action == "NonconformancePhotoDelete").OrderBy(a => a.Id).Select(a => a.UserName));
+        Assert.All(logs, a => Assert.Contains("photoId", a.Detail, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task 不適合の写真は同時に送っても枚数の上限を超えない()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var id = await ReportNonconformanceAsync(admin);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 8)
+            .Select(_ => PostPhotoAsync(admin, id, FakeImage(JpegHeader, 1000))));
+
+        Assert.Equal(5, responses.Count(r => r.StatusCode == HttpStatusCode.Created));
+        Assert.Equal(3, responses.Count(r => r.StatusCode == HttpStatusCode.Conflict));
+        Assert.Equal(5, (await admin.GetFromJsonAsync<NonconformanceResponse>($"/api/nonconformances/{id}"))!.PhotoCount);
+    }
+
+    [Theory]
+    [InlineData(null, null, 5, 2)]
+    [InlineData("2", "1", 2, 1)]
+    [InlineData("0", "abc", 5, 2)]
+    [InlineData("51", "21", 5, 2)]
+    public async Task 不適合の写真の上限は設定に従い使えない値なら既定へ落ちる(
+        string? maxCount, string? maxSizeMB, int expectedCount, int expectedMB)
+    {
+        var settings = new Dictionary<string, string>();
+        if (maxCount is not null) settings["NonconformancePhotos:MaxCount"] = maxCount;
+        if (maxSizeMB is not null) settings["NonconformancePhotos:MaxSizeMB"] = maxSizeMB;
+        using var factory = new ApiFactory(settings);
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        var limits = (await admin.GetFromJsonAsync<NonconformancePhotoSettingsResponse>("/api/nonconformances/photo-settings"))!;
+        Assert.Equal((expectedCount, expectedMB * 1024 * 1024), (limits.MaxCount, limits.MaxSizeBytes));
+
+        var id = await ReportNonconformanceAsync(admin);
+        // ちょうど上限は保存でき、1バイトでも超えたら（要求全体が大きいときも）断る
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await PostPhotoAsync(admin, id, FakeImage(JpegHeader, limits.MaxSizeBytes + 1))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await PostPhotoAsync(admin, id, FakeImage(JpegHeader, limits.MaxSizeBytes + 200_000))).StatusCode);
+        Assert.Equal(HttpStatusCode.Created,
+            (await PostPhotoAsync(admin, id, FakeImage(JpegHeader, limits.MaxSizeBytes))).StatusCode);
+
+        // 上限を下げる前に保存した写真（上限を超える枚数・サイズ）は残り、見られる。追加だけを断る
+        int oldPhotoId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MesAppDbContext>();
+            var old = Enumerable.Range(0, expectedCount).Select(_ => new NonconformancePhoto
+            {
+                NonconformanceReportId = id,
+                Content = FakeImage(JpegHeader, limits.MaxSizeBytes + 1),
+                ContentType = "image/jpeg",
+                SizeBytes = limits.MaxSizeBytes + 1,
+            }).ToList();
+            db.NonconformancePhotos.AddRange(old);
+            await db.SaveChangesAsync();
+            oldPhotoId = old[0].Id;
+        }
+        Assert.Equal(HttpStatusCode.Conflict, (await PostPhotoAsync(admin, id, FakeImage(JpegHeader, 100))).StatusCode);
+        Assert.Equal(limits.MaxSizeBytes + 1,
+            (await admin.GetByteArrayAsync($"/api/nonconformances/{id}/photos/{oldPhotoId}")).Length);
+        Assert.Equal(expectedCount + 1,
+            (await admin.GetFromJsonAsync<List<NonconformancePhotoResponse>>($"/api/nonconformances/{id}/photos"))!.Count);
     }
 
     [Fact]

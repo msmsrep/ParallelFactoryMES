@@ -103,7 +103,17 @@ public record NonconformanceResponse(
     int? ReworkOrderId, string? ReworkOrderNo,
     string? ActionRecord, DateTimeOffset? ActionCompletedAt,
     string? ApprovedByUserId, DateTimeOffset? ApprovedAt,
-    string? ReportedByUserId, string? ReportedByName, DateTimeOffset CreatedAt);
+    string? ReportedByUserId, string? ReportedByName, DateTimeOffset CreatedAt,
+    /// <summary>付いている写真の枚数</summary>
+    int PhotoCount);
+
+/// <summary>不適合の写真の情報（B-40-30-02）。画像本体は api/nonconformances/{id}/photos/{photoId} で1枚ずつ取る</summary>
+public record NonconformancePhotoResponse(
+    int Id, string ContentType, int SizeBytes,
+    string? UploadedByUserId, string? UploadedByName, DateTimeOffset UploadedAt);
+
+/// <summary>不適合の写真の上限（設定 NonconformancePhotos。画面が保存の前に確かめるために使う）</summary>
+public record NonconformancePhotoSettingsResponse(int MaxCount, int MaxSizeBytes);
 
 // ---- 出荷判定（H-10-10）----
 
