@@ -5157,4 +5157,13 @@
   <data name="不適合 {0} は起票しましたが、保存できなかった写真があります。起票欄の「写真をもう一度送る」を押してください。" xml:space="preserve">
     <value>Nonconformance {0} was raised, but some photos could not be saved. Press "Send photos again" in the entry form.</value>
   </data>
+  <data name="写真の枚数を更新できませんでした。" xml:space="preserve">
+    <value>The number of photos could not be updated.</value>
+  </data>
+  <data name="一覧を更新できませんでした。通信状態を確認してください。" xml:space="preserve">
+    <value>The list could not be updated. Check the network connection.</value>
+  </data>
+  <data name="ラベルの大きさを測れないため印刷できません。更新の前の画面がブラウザに残っていることがあります。Ctrl＋F5 で読み込み直してください（タブレットでは、ブラウザの閲覧データのキャッシュを消してから開き直します）。" xml:space="preserve">
+    <value>Labels cannot be printed because their size could not be measured. The browser may still have the screen from before the update. Reload with Ctrl+F5 (on a tablet, clear the browser cache and open the page again).</value>
+  </data>
 </root>

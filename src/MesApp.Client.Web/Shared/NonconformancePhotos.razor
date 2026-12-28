@@ -4,40 +4,41 @@
 
 @* 不適合の写真（Spec.md 3.3・6.1。B-40-30-02）。撮影・ファイル選択、上限を超えた写真の圧縮、表示、削除。
    起票欄（Report が null）では選んだ写真を持っておき、起票の直後に UploadPendingAsync で送る。
-   一覧のカードでは開いたときに初めて写真を取り、選んだ写真はすぐ保存する *@
+   一覧のカードでは開いたときに初めて写真を取り、選んだ写真はすぐ保存する。
+   どちらも、送れなかった写真は送り直せるように持っておく *@
 @if (Report is null)
 {
     <label class="text-muted">@L["写真"]</label>
-    @if (_failedReport is { } failed)
-    {
-        @* 撮った写真は端末に残っていないことがあるので、送れるまで捨てない *@
-        <div class="alert alert-warning">
-            @L["不適合 {0} の写真 {1} 枚をまだ保存できていません。", failed.ReportNo, _pending.Count]
-            <div class="actions mt-2">
-                <button type="button" class="btn btn-sm" disabled="@_busy" @onclick="RetryAsync">@L["写真をもう一度送る"]</button>
-                <button type="button" class="btn btn-sm btn-secondary" disabled="@_busy" @onclick="DiscardAsync">@L["写真を破棄"]</button>
-            </div>
-        </div>
-    }
 }
 else if (Report.PhotoCount > 0 || CanAdd)
 {
-    <button type="button" class="btn btn-sm btn-secondary mt-2" disabled="@_busy" @onclick="ToggleAsync">
+    <button type="button" class="btn btn-sm btn-secondary mt-2" disabled="@Locked" @onclick="ToggleAsync">
         @(_open ? L["写真を閉じる"] : L["写真（{0}）", Report.PhotoCount])
     </button>
 }
 
-@if (Report is null ? _failedReport is null : _open && CanAdd)
+@if (_failedReport is { } failed)
+{
+    @* 撮った写真は端末に残っていないことがあるので、送れるまで捨てない *@
+    <div class="alert alert-warning mt-2">
+        @L["不適合 {0} の写真 {1} 枚をまだ保存できていません。", failed.ReportNo, _pending.Count]
+        <div class="actions mt-2">
+            <button type="button" class="btn btn-sm" disabled="@Locked" @onclick="RetryAsync">@L["写真をもう一度送る"]</button>
+            <button type="button" class="btn btn-sm btn-secondary" disabled="@Locked" @onclick="DiscardAsync">@L["写真を破棄"]</button>
+        </div>
+    </div>
+}
+else if (Report is null || (_open && CanAdd))
 {
     <div class="actions mt-2">
         @* 選び終えるたびに作り直す。同じファイルをもう一度選んでも反応するように *@
         <label class="btn btn-sm btn-secondary file-btn">
             📷 @L["撮影"]
-            <InputFile @key="@($"camera{_inputKey}")" OnChange="OnSelectedAsync" accept="image/jpeg,image/png" capture="environment" disabled="@_busy" />
+            <InputFile @key="@($"camera{_inputKey}")" OnChange="OnSelectedAsync" accept="image/jpeg,image/png" capture="environment" disabled="@Locked" />
         </label>
         <label class="btn btn-sm btn-secondary file-btn">
             @L["画像ファイルを選ぶ"]
-            <InputFile @key="@($"file{_inputKey}")" OnChange="OnSelectedAsync" accept="image/jpeg,image/png" multiple disabled="@_busy" />
+            <InputFile @key="@($"file{_inputKey}")" OnChange="OnSelectedAsync" accept="image/jpeg,image/png" multiple disabled="@Locked" />
         </label>
         @if (_limits is not null)
         {
@@ -57,8 +58,8 @@ else if (Report.PhotoCount > 0 || CanAdd)
             }
         </ul>
         <div class="actions">
-            <button type="button" class="btn btn-sm" disabled="@_busy" @onclick="CompressAsync">@L["はい、圧縮する"]</button>
-            <button type="button" class="btn btn-sm btn-secondary" disabled="@_busy" @onclick="() => _oversized.Clear()">@L["いいえ、保存しない"]</button>
+            <button type="button" class="btn btn-sm" disabled="@Locked" @onclick="CompressAsync">@L["はい、圧縮する"]</button>
+            <button type="button" class="btn btn-sm btn-secondary" disabled="@Locked" @onclick="() => _oversized.Clear()">@L["いいえ、保存しない"]</button>
         </div>
     </div>
 }
@@ -75,10 +76,10 @@ else if (Report.PhotoCount > 0 || CanAdd)
     <div class="text-muted">@notice</div>
 }
 
-@if (Report is null || _open)
+@if (Report is null || _open || _pending.Count > 0)
 {
     <div class="actions mt-2">
-        @foreach (var photo in Report is null ? _pending : _saved)
+        @foreach (var photo in _saved.Concat(_pending))
         {
             <div @key="photo" style="@(photo.Enlarged ? "width:100%;" : "width:200px;")">
                 @if (photo.Url is not null)
@@ -98,16 +99,13 @@ else if (Report.PhotoCount > 0 || CanAdd)
                 </button>
                 @if (photo.Info is null)
                 {
-                    @if (_failedReport is null)
-                    {
-                        <button type="button" class="btn btn-sm btn-secondary" disabled="@_busy" @onclick="() => RemovePendingAsync(photo)">@L["外す"]</button>
-                    }
+                    <button type="button" class="btn btn-sm btn-secondary" disabled="@Locked" @onclick="() => RemovePendingAsync(photo)">@L["外す"]</button>
                 }
                 else if (CanDelete(photo.Info))
                 {
                     @if (_confirmDeleteId == photo.Info.Id)
                     {
-                        <button type="button" class="btn btn-sm btn-danger" disabled="@_busy" @onclick="() => DeleteAsync(photo)">@L["削除する（元に戻せません）"]</button>
+                        <button type="button" class="btn btn-sm btn-danger" disabled="@Locked" @onclick="() => DeleteAsync(photo)">@L["削除する（元に戻せません）"]</button>
                         <button type="button" class="btn btn-sm btn-secondary" @onclick="() => _confirmDeleteId = null">@L["やめる"]</button>
                     }
                     else
@@ -140,8 +138,12 @@ else if (Report.PhotoCount > 0 || CanAdd)
         public string? Url { get; set; }
 
         public bool Enlarged { get; set; }
+
+        /// <summary>送ったが応答を受け取れていない（保存されているかもしれない）。送り直す前に確かめる</summary>
+        public bool MayBeSaved { get; set; }
     }
 
+    /// <summary>まだ保存していない写真（起票の前に選んだもの・送っている途中・送れなかったもの）</summary>
     private readonly List<Photo> _pending = [];
     private readonly List<Photo> _oversized = [];
     private readonly List<string> _errors = [];
@@ -163,6 +165,9 @@ else if (Report.PhotoCount > 0 || CanAdd)
     /// <summary>枚数が変わったときに発火（一覧の枚数を直すため）</summary>
     [Parameter] public EventCallback<int> OnCountChanged { get; set; }
 
+    /// <summary>操作を止める（起票の途中で写真を足し引きすると、送る写真とずれるため）</summary>
+    [Parameter] public bool Disabled { get; set; }
+
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
 
     /// <summary>圧縮するかどうかの答えを待っている写真があるか（起票の前に答えてもらう）</summary>
@@ -170,6 +175,8 @@ else if (Report.PhotoCount > 0 || CanAdd)
 
     /// <summary>写真を読み込んでいる・送っている途中か</summary>
     public bool IsBusy => _busy;
+
+    private bool Locked => _busy || Disabled;
 
     private bool CanAdd => Report is { Status: not NonconformanceStatus.Closed };
 
@@ -201,37 +208,104 @@ else if (Report.PhotoCount > 0 || CanAdd)
         {
             return true;
         }
-        await RunAsync(() => SendPendingAsync(reportId, reportNo), L["写真の保存に失敗しました。"]);
+        _errors.Clear();
+        _notices.Clear();
+        await SendPendingAsync(reportId, reportNo);
         StateHasChanged();
         return _pending.Count == 0;
     }
 
-    private async Task SendPendingAsync(int reportId, string reportNo)
+    /// <summary>
+    /// 持っている写真を順に送る。断られた写真は残して次へ進み、通信が切れたらそこで止める。
+    /// 残った写真は送り直せるようにする。1枚でも保存できたら true
+    /// </summary>
+    private async Task<bool> SendPendingAsync(int reportId, string reportNo)
     {
-        _failedReport = (reportId, reportNo);
-        _errors.Clear();
-        foreach (var photo in _pending.ToList())
+        var before = _pending.Count;
+        await RunAsync(async () =>
         {
-            if (await UploadAsync(reportId, photo) is null)
+            foreach (var photo in _pending.ToList())
             {
-                return;
+                var saved = photo.MayBeSaved ? await FindSavedAsync(reportId, photo) : null;
+                saved ??= await UploadAsync(reportId, photo);
+                if (saved is null)
+                {
+                    continue;
+                }
+                _pending.Remove(photo);
+                if (Report is not null)
+                {
+                    await AddSavedAsync(saved, photo.Content);
+                }
+                await ReleaseAsync(photo);
+                StateHasChanged();
             }
-            _pending.Remove(photo);
-            await ReleaseAsync(photo);
-        }
-        _failedReport = null;
-        _notices.Clear();
+        }, L["写真の保存に失敗しました。"]);
+        _failedReport = _pending.Count > 0 ? (reportId, reportNo) : null;
+        return _pending.Count < before;
     }
+
+    /// <summary>カードで選んだ写真をすぐに保存する（起票欄では起票まで持っておく）</summary>
+    private async Task SaveToCardAsync()
+    {
+        if (Report is null || _pending.Count == 0)
+        {
+            return;
+        }
+        if (await SendPendingAsync(Report.Id, Report.ReportNo))
+        {
+            await RefreshCountAsync();
+        }
+    }
+
+    /// <summary>
+    /// 一覧の枚数をサーバーに合わせる。送り残しはカードを閉じていても送り直せるので、表示中の写真の数では決められない
+    /// </summary>
+    private Task RefreshCountAsync() => RunAsync(async () =>
+    {
+        var infos = await Http.GetFromJsonAsync<List<NonconformancePhotoResponse>>($"api/nonconformances/{Report!.Id}/photos") ?? [];
+        await OnCountChanged.InvokeAsync(infos.Count);
+    }, L["写真の枚数を更新できませんでした。"]);
 
     private async Task RetryAsync()
     {
         var (id, reportNo) = _failedReport!.Value;
-        await RunAsync(() => SendPendingAsync(id, reportNo), L["写真の保存に失敗しました。"]);
+        _errors.Clear();
+        _notices.Clear();
+        var anySaved = await SendPendingAsync(id, reportNo);
         if (_failedReport is null)
         {
             _notices.Add(L["不適合 {0} に写真を保存しました。", reportNo]);
+        }
+        if (Report is not null)
+        {
+            if (anySaved)
+            {
+                await RefreshCountAsync();
+            }
+        }
+        else if (_failedReport is null)
+        {
             await OnCountChanged.InvokeAsync();
         }
+    }
+
+    /// <summary>
+    /// 応答を受け取れなかった写真が、実は保存されていないかを中身で確かめる（そのまま送り直すと二重になるため）
+    /// </summary>
+    private async Task<NonconformancePhotoResponse?> FindSavedAsync(int reportId, Photo photo)
+    {
+        var url = $"api/nonconformances/{reportId}/photos";
+        var infos = await Http.GetFromJsonAsync<List<NonconformancePhotoResponse>>(url) ?? [];
+        foreach (var info in infos.Where(i => i.SizeBytes == photo.Content.Length && i.UploadedByUserId == _userId))
+        {
+            var content = await Http.GetByteArrayAsync($"{url}/{info.Id}");
+            if (content.AsSpan().SequenceEqual(photo.Content))
+            {
+                return info;
+            }
+        }
+        return null;
     }
 
     private async Task DiscardAsync()
@@ -288,7 +362,7 @@ else if (Report.PhotoCount > 0 || CanAdd)
             using var response = await Http.GetAsync($"api/nonconformances/{Report!.Id}/photos/{info.Id}");
             content = response.IsSuccessStatusCode ? await response.Content.ReadAsByteArrayAsync() : null;
         }
-        if (!_open || _disposed)
+        if (!_open || _disposed || _saved.Any(p => p.Info!.Id == info.Id))
         {
             return;
         }
@@ -297,7 +371,7 @@ else if (Report.PhotoCount > 0 || CanAdd)
 
     private async Task OnSelectedAsync(InputFileChangeEventArgs args)
     {
-        if (args.FileCount == 0)
+        if (args.FileCount == 0 || Locked)
         {
             return;
         }
@@ -306,7 +380,7 @@ else if (Report.PhotoCount > 0 || CanAdd)
         await RunAsync(async () =>
         {
             await LoadLimitsAsync();
-            var current = Report is null ? _pending.Count : _saved.Count;
+            var current = _saved.Count + _pending.Count;
             if (current + _oversized.Count + args.FileCount > _limits!.MaxCount)
             {
                 _errors.Add(L["写真は1件の不適合に {0} 枚までです。今 {1} 枚あり、{2} 枚を足すと超えるため、追加しませんでした。",
@@ -318,6 +392,7 @@ else if (Report.PhotoCount > 0 || CanAdd)
                 await ReadAsync(file);
             }
         }, L["写真を読み込めませんでした。"]);
+        await SaveToCardAsync();
         _inputKey++;
     }
 
@@ -349,25 +424,14 @@ else if (Report.PhotoCount > 0 || CanAdd)
             _oversized.Add(photo);
             return;
         }
-        await AcceptAsync(photo);
+        await KeepAsync(photo);
     }
 
-    /// <summary>上限に収まる写真を、起票欄では持っておき、カードでは保存する。できたら true</summary>
-    private async Task<bool> AcceptAsync(Photo photo)
+    /// <summary>上限に収まる写真を手元に持つ。表示用のURLを作れなくても送れるように、先に加える</summary>
+    private async Task KeepAsync(Photo photo)
     {
-        if (Report is null)
-        {
-            photo.Url = await CreateUrlAsync(photo.Content, photo.ContentType);
-            _pending.Add(photo);
-            return true;
-        }
-        if (await UploadAsync(Report.Id, photo) is not { } info)
-        {
-            return false;
-        }
-        await AddSavedAsync(info, photo.Content);
-        await OnCountChanged.InvokeAsync(_saved.Count);
-        return true;
+        _pending.Add(photo);
+        photo.Url = await CreateUrlAsync(photo.Content, photo.ContentType);
     }
 
     private async Task CompressAsync()
@@ -385,13 +449,12 @@ else if (Report.PhotoCount > 0 || CanAdd)
                     _errors.Add(L["{0}：上限に収まるまで圧縮できなかったため、保存しませんでした。", photo.Name!]);
                     continue;
                 }
-                if (await AcceptAsync(new Photo { Name = photo.Name, Content = compressed, ContentType = "image/jpeg" }))
-                {
-                    _notices.Add(L["{0}：圧縮しました（{1} → {2}）。", photo.Name!, Megabytes(photo.Content.Length), Megabytes(compressed.Length)]);
-                }
+                await KeepAsync(new Photo { Name = photo.Name, Content = compressed, ContentType = "image/jpeg" });
+                _notices.Add(L["{0}：圧縮しました（{1} → {2}）。", photo.Name!, Megabytes(photo.Content.Length), Megabytes(compressed.Length)]);
                 StateHasChanged();
             }
         }, L["写真を圧縮できませんでした。"]);
+        await SaveToCardAsync();
     }
 
     /// <summary>1枚を送る。失敗したら理由を出して null を返す</summary>
@@ -399,7 +462,9 @@ else if (Report.PhotoCount > 0 || CanAdd)
     {
         using var body = new ByteArrayContent(photo.Content);
         body.Headers.ContentType = new(photo.ContentType);
+        photo.MayBeSaved = true;
         using var response = await Http.PostAsync($"api/nonconformances/{reportId}/photos", body);
+        photo.MayBeSaved = response.IsSuccessStatusCode || (int)response.StatusCode >= 500; // 中継のエラーでは保存の有無が分からない
         if (await response.ReadErrorAsync(L["写真の保存に失敗しました。"]) is { } error)
         {
             _errors.Add(L["{0}：{1}", photo.Name!, error]);
@@ -411,6 +476,11 @@ else if (Report.PhotoCount > 0 || CanAdd)
     private async Task RemovePendingAsync(Photo photo)
     {
         _pending.Remove(photo);
+        if (_pending.Count == 0)
+        {
+            _failedReport = null;
+            _errors.Clear();
+        }
         await ReleaseAsync(photo);
     }
 
@@ -440,11 +510,13 @@ else if (Report.PhotoCount > 0 || CanAdd)
     private async Task RunAsync(Func<Task> action, string errorMessage)
     {
         _busy = true;
+        StateHasChanged(); // 親から呼ばれたときも、処理中の表示とボタンの無効を反映する
         try
         {
             await action();
         }
-        catch (Exception ex) when (ex is HttpRequestException or IOException or JSException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or IOException or JSException
+            or System.Text.Json.JsonException or TaskCanceledException)
         {
             _errors.Add(errorMessage);
         }

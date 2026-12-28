@@ -176,6 +176,10 @@ else
                         : L["1ページ {0} 枚（横 {1} × 縦 {2}）、全 {3} ページ", sheet.Columns * sheet.Rows, sheet.Columns, sheet.Rows, sheet.Pages.Count])
                 }
             </p>
+            @if (_measureFailed)
+            {
+                <p class="text-danger">@L["ラベルの大きさを測れないため印刷できません。更新の前の画面がブラウザに残っていることがあります。Ctrl＋F5 で読み込み直してください（タブレットでは、ブラウザの閲覧データのキャッシュを消してから開き直します）。"]</p>
+            }
             @if (excluded > 0)
             {
                 <p class="text-danger">@L["選択したうち {0} 件は印刷されません。一覧の注意を確認してください。", excluded]</p>
@@ -252,6 +256,9 @@ else
     private int _revision;
     private ElementReference _measureBox;
 
+    /// <summary>大きさを測れなかった（画面を読み込み直すまで印刷できない）</summary>
+    private bool _measureFailed;
+
     private string _codeType = PrintCodeTypes.Code128;
     private string _direction = "column";
     private string _printMode = "sheet";
@@ -315,12 +322,23 @@ else
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         var batch = Pending;
-        if (batch.Count == 0)
+        if (batch.Count == 0 || _measureFailed)
         {
             return;
         }
         var revision = _revision;
-        var sizes = await JS.InvokeAsync<double[][]>("mesApp.measureLabels", _measureBox);
+        double[][] sizes;
+        try
+        {
+            sizes = await JS.InvokeAsync<double[][]>("mesApp.measureLabels", _measureBox);
+        }
+        catch (JSException)
+        {
+            // 更新直後にブラウザが前の版の app.js を使っている場合など。大きさが分からないと印刷できないので、読み込み直してもらう
+            _measureFailed = true;
+            StateHasChanged();
+            return;
+        }
         // 測っている間に設定や選択が変わったら捨てる（変わった後の描画でもう一度測る）
         if (revision != _revision || sizes.Length != batch.Count)
         {

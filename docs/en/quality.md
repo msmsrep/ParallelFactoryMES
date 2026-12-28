@@ -204,7 +204,7 @@ Photos can record conditions that are hard to describe in words, such as scratch
 | After closing | Photos can only be viewed. They cannot be added or deleted |
 
 Even if the photos cannot be saved, the nonconformance is still raised.
-Press **Send photos again** in the entry form to retry. Unsent photos are lost when you leave the screen, so send them first.
+Press **Send photos again** in the entry form or on the card to retry. Unsent photos are lost when you leave the screen, so send them first.
 
 <div class="warn">
 <p><strong>Photos may contain information such as where they were taken.</strong>

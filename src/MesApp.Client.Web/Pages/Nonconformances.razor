@@ -47,7 +47,7 @@
         <textarea rows="2" @bind="_form.CauseDetail"></textarea>
     </div>
     <div class="mt-2">
-        <NonconformancePhotos @ref="_newPhotos" OnCountChanged="OnPhotosResentAsync" />
+        <NonconformancePhotos @ref="_newPhotos" Disabled="_busy" OnCountChanged="OnPhotosResentAsync" />
     </div>
     <button class="btn mt-2" disabled="@_busy" @onclick="CreateAsync">@L["不適合を起票"]</button>
 </div>
@@ -199,7 +199,23 @@
     private Task OnPhotosResentAsync()
     {
         _error = null;
-        return LoadPageAsync(_reports?.Page ?? 1);
+        return ReloadAsync(_reports?.Page ?? 1);
+    }
+
+    /// <summary>
+    /// 起票や写真の保存の後に一覧を取り直す。通信が切れていても例外にしない
+    /// （画面ごとエラー表示に替わり、送り残した写真が消えてしまうため）
+    /// </summary>
+    private async Task ReloadAsync(int page)
+    {
+        try
+        {
+            await LoadPageAsync(page);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or TaskCanceledException)
+        {
+            _error ??= L["一覧を更新できませんでした。通信状態を確認してください。"];
+        }
     }
 
     /// <summary>写真を足した・消した分だけ、一覧の枚数を直す（一覧を取り直すと入力途中の指示が見えなくなることがあるため）</summary>
@@ -250,7 +266,7 @@
             _message = L["不適合を起票しました。"];
             _form.Content = string.Empty;
             _form.CauseDetail = null;
-            await LoadAsync();
+            await ReloadAsync(1);
         }
         finally
         {
