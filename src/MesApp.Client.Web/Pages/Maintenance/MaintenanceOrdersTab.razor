@@ -166,7 +166,7 @@
                                 <OptionSelect TItem="StockResponse" Endpoint="api/inventory/stocks/options"
                                               @bind-Value="line.LotId"
                                               SelectedItemChanged="stock => OnPartStockSelected(line, stock)"
-                                              ValueOf="stock => stock.LotId"
+                                              ValueOf="stock => stock.LotId" RowIdOf="s => s.Id" CodeOf="s => s.LotNumber"
                                               LabelOf='@(stock => L["{0}（{1} / {2} 残{3}）", stock.LotNumber, stock.ProductCode, stock.LocationCode, stock.Quantity])' />
                             </div>
                             <div class="form-field">

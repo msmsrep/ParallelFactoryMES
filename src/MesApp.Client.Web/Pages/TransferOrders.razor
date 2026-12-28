@@ -22,7 +22,7 @@
                 <label>@L["対象ロット（スキャン可）"]</label>
                 <OptionSelect TItem="StockResponse" Endpoint="api/inventory/stocks/options"
                               @bind-Value="_lotId" SelectedItemChanged="OnStockSelected"
-                              ValueOf="stock => stock.LotId"
+                              ValueOf="stock => stock.LotId" RowIdOf="s => s.Id" CodeOf="s => s.LotNumber"
                               LabelOf='@(stock => L["{0}（{1} / {2} 残{3}）", stock.LotNumber, stock.ProductCode, stock.LocationCode, stock.Quantity])' />
             </div>
             <div class="form-field">

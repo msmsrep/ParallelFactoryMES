@@ -134,7 +134,7 @@
             <label>@L["対象作業指示"]</label>
             <OptionSelect TItem="WorkOrderResponse" Endpoint="api/work-orders/options"
                           @bind-Value="_form.WorkOrderId" EmptyLabel="@L["なし"]"
-                          ValueOf="w => w.Id" LabelOf="w => w.WorkOrderNo" />
+                          ValueOf="w => w.Id" CodeOf="w => w.WorkOrderNo" LabelOf="w => w.WorkOrderNo" />
         </div>
         <div class="form-field">
             <label>@L["対象設備"]</label>

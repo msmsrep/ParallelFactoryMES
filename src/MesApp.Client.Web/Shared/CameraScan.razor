@@ -1,0 +1,127 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* 入力欄に「カメラで読み取る」ボタンを添える共通コンポーネント（Spec.md 3.8）。
+   カメラの無い端末ではボタンを出さない。読み取りの本体は js/app.js の mesApp.scanner *@
+<div class="scan-input">
+    @ChildContent
+    @if (_available)
+    {
+        <button type="button" class="btn btn-secondary btn-sm" @onclick="ToggleAsync">
+            @(_scanning ? L["停止"] : "📷 " + L["カメラ"])
+        </button>
+    }
+    @Trailing
+</div>
+@if (_scanning)
+{
+    <video id="@_videoId" class="scan-video" muted playsinline></video>
+}
+@if (_error is not null)
+{
+    <div class="text-danger">@_error</div>
+}
+
+@code {
+    private readonly string _videoId = $"scan-{Guid.NewGuid():N}";
+    private DotNetObjectReference<CameraScan>? _selfRef;
+    private bool _available;
+    private bool _scanning;
+    private string? _error;
+
+    /// <summary>読み取った値を入れる入力欄</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>カメラのボタンの後ろに置くもの（確定ボタンなど）</summary>
+    [Parameter] public RenderFragment? Trailing { get; set; }
+
+    /// <summary>読み取ったときに発火（前後の空白を除いた値を渡す）</summary>
+    [Parameter, EditorRequired] public EventCallback<string> OnScan { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // HTTP接続（insecure）ではカメラの有無が分からない。ボタンは出し、押したときに理由を示す
+            _available = await JS.InvokeAsync<string>("mesApp.scanner.check") is "ok" or "insecure";
+        }
+        catch (JSException)
+        {
+            // 更新直後にブラウザが前の版の app.js を使っている場合など。手入力はできるので画面は止めない
+        }
+    }
+
+    private async Task ToggleAsync()
+    {
+        if (_scanning)
+        {
+            await StopAsync();
+            return;
+        }
+
+        _error = null;
+        _scanning = true;
+        // videoタグを先に描画してからJS側で参照する。イベント処理の同期部分が終わるまで描画は溜められるので、
+        // StateHasChanged だけでは足りず、一度制御を返す
+        StateHasChanged();
+        await Task.Yield();
+        if (!_scanning)
+        {
+            return; // 描画を待つ間に画面を離れた・止められた
+        }
+
+        _selfRef ??= DotNetObjectReference.Create(this);
+        var result = await JS.InvokeAsync<string>("mesApp.scanner.start", _videoId, _selfRef);
+        if (result is "ok" or "cancelled")
+        {
+            return;
+        }
+        _scanning = false;
+        _error = result switch
+        {
+            "insecure" => L["カメラでの読み取りにはHTTPSでの接続が必要です。USBバーコードリーダーまたは手入力をご利用ください。"],
+            "denied" => L["カメラの使用が許可されていません。ブラウザや端末の設定で許可してください。"],
+            "none" => L["カメラが見つかりません。"],
+            "library" => L["読み取り機能を読み込めませんでした。通信を確認して、もう一度お試しください。"],
+            _ => L["カメラを開始できませんでした。ほかのアプリがカメラを使っていないか確認してください。"],
+        };
+    }
+
+    private async Task StopAsync()
+    {
+        if (_scanning)
+        {
+            _scanning = false;
+            await JS.InvokeVoidAsync("mesApp.scanner.stop", _videoId);
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnScanned(string value)
+    {
+        _scanning = false;
+        StateHasChanged();
+        await OnScan.InvokeAsync(value.Trim());
+    }
+
+    /// <summary>別の欄でカメラを開いたため、こちらが閉じられた</summary>
+    [JSInvokable]
+    public void OnStopped()
+    {
+        _scanning = false;
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await StopAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // ページ離脱時はJS側も破棄済み
+        }
+        _selfRef?.Dispose();
+    }
+}

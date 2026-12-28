@@ -102,7 +102,7 @@
                     <label>@L["部品の品目"]</label>
                     <OptionSelect TItem="ProductResponse" Endpoint="api/products/options"
                                   @bind-Value="_partProductId"
-                                  ValueOf="p => p.Id"
+                                  ValueOf="p => p.Id" CodeOf="p => p.Code"
                                   LabelOf='@(p => $"{p.Code} {p.Name}")' />
                 </div>
                 <div class="form-field">

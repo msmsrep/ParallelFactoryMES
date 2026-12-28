@@ -60,6 +60,7 @@ If you print lot tags when receiving and when production is completed and attach
 | Picking & Issuing | Checking the actual label against the allocated lot when picking |
 | Inspections | Specifying the lot to inspect |
 | Traceability | Specifying the lot to trace |
+| Screens with a search-and-select field for products, lots, work orders or shipping orders | Selecting by scanning the number (material consumption, shipping, transfer orders, work time and so on) |
 
 ### How to read codes
 
@@ -77,9 +78,8 @@ To use the camera, put the system behind a reverse proxy (IIS / nginx) with HTTP
 (<a href="security.html#https">Running with HTTPS</a>).</p>
 </div>
 
-Where the camera cannot be used, the following message is shown.
-
-> The camera is unavailable (unsupported browser or permission denied). Use a USB barcode reader or type the code.
+It works on PCs, smartphones and tablets that have a camera. On devices without one, the **📷 Camera** button is not shown.
+If the camera cannot be started, the reason is shown under the button (see [Troubleshooting](troubleshooting.html)).
 
 If the browser asks for permission to use the camera, choose "Allow".
 If you denied it once, you can change the permission from the icon in the browser's address bar.

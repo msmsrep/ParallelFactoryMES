@@ -26,7 +26,7 @@
             <label>@L["関連作業指示"]</label>
             <OptionSelect TItem="WorkOrderResponse" Endpoint="api/work-orders/options"
                           @bind-Value="_workOrderId" EmptyLabel="@L["なし"]"
-                          ValueOf="w => w.Id"
+                          ValueOf="w => w.Id" CodeOf="w => w.WorkOrderNo"
                           LabelOf='@(w => L["{0}（{1}）", w.WorkOrderNo, w.ProductCode])' />
         </div>
         <div class="form-field">

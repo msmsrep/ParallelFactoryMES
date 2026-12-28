@@ -29,7 +29,7 @@
                 <OptionSelect TItem="ProductResponse" Endpoint="api/products/options"
                               @bind-Value="_productId"
                               EmptyLabel="@L["指定なし"]"
-                              ValueOf="p => p.Id"
+                              ValueOf="p => p.Id" CodeOf="p => p.Code"
                               LabelOf='@(p => $"{p.Code} {p.Name}")' />
             </div>
             <div class="form-field">

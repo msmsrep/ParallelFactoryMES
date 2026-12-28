@@ -1,33 +1,18 @@
-@implements IAsyncDisposable
-@inject IJSRuntime JS
-
 @* バーコード/QRスキャン共通コンポーネント（Spec.md 3.8）。
-   USB HIDリーダー：キーボード入力＋Enterで確定。カメラ：BarcodeDetector API。 *@
-<div class="scan-input">
-    <input value="@Value" @oninput="OnInput" @onkeyup="OnKeyUpAsync" placeholder="@(Placeholder ?? L["スキャンまたは入力"])" />
-    <button type="button" class="btn btn-secondary btn-sm" @onclick="ToggleCameraAsync">
-        @(_scanning ? L["停止"] : "📷 " + L["カメラ"])
-    </button>
-    @if (ShowSubmit)
-    {
-        <button type="button" class="btn btn-sm" @onclick="SubmitAsync">@(SubmitLabel ?? L["照会"])</button>
-    }
-</div>
-@if (_scanning)
-{
-    <video id="@_videoId" class="scan-video" muted playsinline></video>
-}
-@if (_cameraError is not null)
-{
-    <div class="text-danger">@_cameraError</div>
-}
+   USB HIDリーダー：キーボード入力＋Enterで確定。カメラ：CameraScan。 *@
+<CameraScan OnScan="OnScannedAsync">
+    <ChildContent>
+        <input value="@Value" @oninput="OnInput" @onkeyup="OnKeyUpAsync" placeholder="@(Placeholder ?? L["スキャンまたは入力"])" />
+    </ChildContent>
+    <Trailing>
+        @if (ShowSubmit)
+        {
+            <button type="button" class="btn btn-sm" @onclick="SubmitAsync">@(SubmitLabel ?? L["照会"])</button>
+        }
+    </Trailing>
+</CameraScan>
 
 @code {
-    private readonly string _videoId = $"scan-{Guid.NewGuid():N}";
-    private DotNetObjectReference<ScanInput>? _selfRef;
-    private bool _scanning;
-    private string? _cameraError;
-
     [Parameter] public string? Value { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
 
@@ -63,56 +48,10 @@
         }
     }
 
-    private async Task ToggleCameraAsync()
+    private async Task OnScannedAsync(string value)
     {
-        if (_scanning)
-        {
-            await StopCameraAsync();
-            return;
-        }
-
-        _cameraError = null;
-        _scanning = true;
-        StateHasChanged(); // videoタグを先に描画してからJS側で参照する
-
-        _selfRef ??= DotNetObjectReference.Create(this);
-        var started = await JS.InvokeAsync<bool>("mesApp.scanner.start", _videoId, _selfRef);
-        if (!started)
-        {
-            _scanning = false;
-            _cameraError = L["カメラを利用できません（未対応ブラウザ／権限拒否）。USBバーコードリーダーまたは手入力をご利用ください。"];
-        }
-    }
-
-    private async Task StopCameraAsync()
-    {
-        if (_scanning)
-        {
-            _scanning = false;
-            await JS.InvokeVoidAsync("mesApp.scanner.stop");
-        }
-    }
-
-    [JSInvokable]
-    public async Task OnScanned(string value)
-    {
-        _scanning = false;
         Value = value;
         await ValueChanged.InvokeAsync(Value);
         await OnScan.InvokeAsync(value);
-        StateHasChanged();
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        try
-        {
-            await StopCameraAsync();
-        }
-        catch (JSDisconnectedException)
-        {
-            // ページ離脱時はJS側も破棄済み
-        }
-        _selfRef?.Dispose();
     }
 }

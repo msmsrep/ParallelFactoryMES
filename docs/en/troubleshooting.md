@@ -105,8 +105,10 @@ Messages are shown here as they appear when the screen language is English. With
 
 | Symptom | What to do |
 |---|---|
-| The camera is unavailable (unsupported browser or permission denied). | An HTTPS connection is required (`localhost` is the exception). Use a USB barcode reader or type the code |
-| You denied the camera permission once | Change the camera permission to "Allow" from the icon in the browser's address bar |
+| The **📷 Camera** button is not shown | It is not shown when no camera is found on the device. Connect an external camera and then reopen the page |
+| Reading with the camera requires an HTTPS connection. | An HTTPS connection is required (`localhost` is the exception). Use a USB barcode reader or type the code |
+| The camera could not be started. | It cannot start while another app (such as a web meeting) is using the camera. Close that app and press the button again |
+| Use of the camera is not allowed. | Change the camera permission to "Allow" from the icon in the browser's address bar |
 | The report page does not open | A pop-up blocker may be stopping it. Allow pop-ups for this site in the browser settings |
 | You want to save as PDF | Choose "Save as PDF" as the printer in the print dialog |
 

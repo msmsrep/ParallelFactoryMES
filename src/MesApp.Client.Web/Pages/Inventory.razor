@@ -83,7 +83,7 @@ else if (_tab == "ops")
                 <label>@L["ロット"]</label>
                 <OptionSelect TItem="StockResponse" Endpoint="api/inventory/stocks/options"
                               @bind-Value="_op.LotId"
-                              ValueOf="s => s.LotId"
+                              ValueOf="s => s.LotId" RowIdOf="s => s.Id" CodeOf="s => s.LotNumber"
                               LabelOf='@(s => L["{0}（{1} / {2} / {3}）", s.LotNumber, s.ProductCode, s.LocationCode, s.Quantity])' />
             </div>
             <div class="form-field">
@@ -148,14 +148,14 @@ else if (_tab == "ops")
                 <OptionSelect TItem="ProductResponse" Endpoint="api/products/options"
                               @bind-Value="_op.NewProductId"
                               EmptyLabel="@L["同一品目"]"
-                              ValueOf="p => p.Id"
+                              ValueOf="p => p.Id" CodeOf="p => p.Code"
                               LabelOf='@(p => $"{p.Code} {p.Name}")' />
             </div>
             <div class="form-field">
                 <label>@L["統合先ロット（統合時）"]</label>
                 <OptionSelect TItem="StockResponse" Endpoint="api/inventory/stocks/options"
                               @bind-Value="_op.TargetLotId"
-                              ValueOf="s => s.LotId"
+                              ValueOf="s => s.LotId" RowIdOf="s => s.Id" CodeOf="s => s.LotNumber"
                               LabelOf='@(s => L["{0}（{1}）", s.LotNumber, s.ProductCode])' />
             </div>
         </div>

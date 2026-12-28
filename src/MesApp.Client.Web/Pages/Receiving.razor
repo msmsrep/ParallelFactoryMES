@@ -19,7 +19,7 @@
                           Value="_form.ProductId"
                           ValueChanged="OnProductChangedAsync"
                           EmptyLabel="@L["選択してください"]"
-                          ValueOf="p => p.Id"
+                          ValueOf="p => p.Id" CodeOf="p => p.Code"
                           LabelOf='@(p => $"{p.Code} {p.Name}")' />
         </div>
         <div class="form-field">
