@@ -363,7 +363,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 /* バーコード/QRスキャン入力 */
 .scan-input { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .scan-input input, .scan-input select { flex: 1; min-width: 120px; }
+/* ドロップダウンに添えるUSBリーダーの受け口（Shared/ScanSelect）。選ぶ欄より目立たせない */
+.scan-input .scan-code { flex: 0 1 90px; width: 90px; min-width: 80px; }
 .scan-input .btn { white-space: nowrap; }
+/* 読み取りのメッセージで表の列を広げない（セルは折り返さない設定なので、欄の幅に合わせて折り返す） */
+.scan-input ~ .text-danger { width: 0; min-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .scan-video { width: 320px; max-width: 100%; margin-top: 8px; border: 1px solid var(--border); border-radius: 4px; }
 
 /* トレーサビリティのツリー表示 */

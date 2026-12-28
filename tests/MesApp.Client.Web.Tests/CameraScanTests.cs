@@ -6,7 +6,7 @@ using Microsoft.JSInterop;
 namespace MesApp.Client.Web.Tests;
 
 /// <summary>
-/// カメラでの読み取り（<see cref="CameraScan"/> と <see cref="ScanInput"/>。Spec.md 3.8）。
+/// カメラとUSBリーダーでの読み取り（<see cref="CameraScan"/>・<see cref="ScanInput"/>・<see cref="ScanSelect{TItem}"/>。Spec.md 3.8）。
 /// スキャンできる欄すべてが使うため、端末ごとの出し分けと値の渡し方を横断的に確認する。
 /// 読み取りそのもの（app.js）はブラウザで確かめる。
 /// </summary>
@@ -102,11 +102,14 @@ public class CameraScanTests : BunitContext
     private sealed record Shelf(int Id, string Code);
 
     [Theory]
-    [InlineData("a-02", 2, null)] // Code39 は英小文字が大文字になるので区別しない
-    [InlineData("A-0", 0, "ありません")] // 前方一致では選ばない
-    [InlineData("B-01", 0, "1件に決められません")]
+    [InlineData("a-02", 2, null, false)] // Code39 は英小文字が大文字になるので区別しない
+    [InlineData("A-0", 0, "ありません", false)] // 前方一致では選ばない
+    [InlineData("B-01", 0, "1件に決められません", false)]
+    [InlineData(" a-02 ", 2, null, true)]
+    [InlineData("A-0", 0, "ありません", true)]
+    [InlineData("B-01", 0, "1件に決められません", true)]
     public async Task 一覧から選ぶ欄は番号が完全一致したものだけを選び決められなければ選択を外す(
-        string code, int expected, string? message)
+        string code, int expected, string? message, bool usbReader)
     {
         SetUpScanner("ok");
         var selected = 1;
@@ -118,8 +121,19 @@ public class CameraScanTests : BunitContext
             .Add(x => x.LabelOf, s => s.Code)
             .Add(x => x.CodeOf, s => s.Code));
 
-        var camera = component.FindComponent<CameraScan>();
-        await camera.InvokeAsync(() => camera.Instance.OnScanned(code));
+        if (usbReader)
+        {
+            // 文字を打ってから Enter を送る。確定するまでは選択を動かさない
+            component.Find("input").Input(code);
+            Assert.Equal(1, selected);
+            component.Find("input").KeyUp("Enter");
+            Assert.True(string.IsNullOrEmpty(component.Find("input").GetAttribute("value"))); // 続けて読み取れる
+        }
+        else
+        {
+            var camera = component.FindComponent<CameraScan>();
+            await camera.InvokeAsync(() => camera.Instance.OnScanned(code));
+        }
 
         Assert.Equal(expected, selected);
         Assert.Equal(expected.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -132,5 +146,24 @@ public class CameraScanTests : BunitContext
         {
             Assert.Contains(message, component.Find(".text-danger").TextContent, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public void 一覧から選ぶ欄は何も読み取らずにEnterを押しても選択を変えない()
+    {
+        SetUpScanner("none");
+        var selected = 1;
+        var component = Render<ScanSelect<Shelf>>(p => p
+            .Add(x => x.Items, [new(1, "A-01")])
+            .Add(x => x.Value, 1)
+            .Add(x => x.ValueChanged, v => selected = v)
+            .Add(x => x.ValueOf, s => s.Id)
+            .Add(x => x.LabelOf, s => s.Code)
+            .Add(x => x.CodeOf, s => s.Code));
+
+        component.Find("input").KeyUp("Enter");
+
+        Assert.Equal(1, selected);
+        Assert.Empty(component.FindAll(".text-danger"));
     }
 }

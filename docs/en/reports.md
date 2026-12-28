@@ -108,7 +108,7 @@ For the following labels, the reason is shown under **Note** in the list.
 
 | Method | Preparation | How to use it |
 |---|---|---|
-| USB barcode reader | Just connect it to the device by USB (it is recognized as a keyboard) | Click the field and then scan. The Enter sent by the reader confirms the input |
+| USB barcode reader | Just connect it to the device by USB (it is recognized as a keyboard) | Click the field and then scan. The Enter sent by the reader confirms the input. For fields that select a location, equipment or a tool, click the **Scan** field next to it |
 | The device's camera | An HTTPS connection is required | Press **📷 Camera** and show the code. Once read, it is entered automatically and the camera stops |
 | Typing | None | Type directly with the keyboard |
 

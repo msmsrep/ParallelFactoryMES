@@ -5055,4 +5055,10 @@
   <data name="1ページ 1 枚、全 {0} ページ" xml:space="preserve">
     <value>1 label per page, {0} pages in total</value>
   </data>
+  <data name="読み取り" xml:space="preserve">
+    <value>Scan</value>
+  </data>
+  <data name="USBリーダーで読み取るコード" xml:space="preserve">
+    <value>Code scanned with a USB reader</value>
+  </data>
 </root>
