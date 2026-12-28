@@ -94,13 +94,11 @@ internal sealed class MainForm : Form
     /// </summary>
     private async Task<string> StartApiAsync()
     {
-        // ポート0でOSに空きポートを選ばせる（現場PCで使用中ポートと衝突しないようにするため）。
         // コンテンツルートは実行ファイルの場所に固定する（MSIXでは起動時の作業ディレクトリが一定しないため）。
         string[] hostArgs =
         [
             .. _args,
             "--contentRoot", AppContext.BaseDirectory,
-            "--urls", "http://127.0.0.1:0",
         ];
 
         StartupLog.Write("Webアプリを組み立てます");
@@ -109,7 +107,9 @@ internal sealed class MainForm : Form
         StartupLog.Write("データベースを初期化します");
         await MesAppHost.InitializeAsync(_app);
 
+        // ポートは待受の直前に決める（データベースの準備中にほかのアプリに取られないように）
         StartupLog.Write("Kestrelを起動します");
+        _app.Urls.Add($"http://127.0.0.1:{LoopbackPort.Choose()}");
         await _app.StartAsync();
 
         var addresses = _app.Services.GetRequiredService<IServer>()
@@ -118,6 +118,7 @@ internal sealed class MainForm : Form
         var address = addresses?.FirstOrDefault()
                       ?? throw new InvalidOperationException("ローカルサーバーのアドレスを取得できませんでした。");
 
+        LoopbackPort.Remember(address);
         return address;
     }
 
@@ -143,6 +144,17 @@ internal sealed class MainForm : Form
             e.Handled = true;
             OpenInDefaultBrowser(e.Uri);
         };
+
+        // 同じポートで起動するとブラウザのキャッシュも引き継がれる。アプリの更新後に前の版の画面のファイルが
+        // 混ざると起動できなくなるので、毎回消す（設定を入れている localStorage は消えない）
+        try
+        {
+            await _webView.CoreWebView2.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.DiskCache);
+        }
+        catch (Exception ex)
+        {
+            StartupLog.WriteException("キャッシュを消せないまま続けます", ex);
+        }
 
         _webView.CoreWebView2.Navigate(address);
 

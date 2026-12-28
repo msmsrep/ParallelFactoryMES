@@ -40,7 +40,8 @@
                 {
                     continue;
                 }
-                var h = baseY - BarY(value);
+                // 高さは軸の0から測る（積んだ位置から測ると、2本目以降が下の棒の分だけ縮む）
+                var h = BarY(0) - BarY(value);
                 <rect x="@ChartScale.F(x)" y="@ChartScale.F(baseY - h)" width="@ChartScale.F(w)" height="@ChartScale.F(h)"
                       style="fill:@series.Color;">
                     <title>@Labels[i] @series.Name @ChartScale.Number(value)@BarUnit</title>

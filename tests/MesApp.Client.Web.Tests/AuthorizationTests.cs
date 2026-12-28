@@ -30,6 +30,10 @@ public class AuthorizationTests : BunitContext
 
         tokenStore.Set("token", new UserInfo(
             "id-1", "worker1", "作業者1", [MesRoles.Operator], MustChangePassword: false));
+
+        // レイアウトの明るさの切替（ThemeSelector）が保存済みの選択を読む
+        JSInterop.Setup<string?>("mesAppTheme.get").SetResult("light");
+        JSInterop.Setup<string?>("mesAppTheme.getColor").SetResult("green");
     }
 
     private NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();

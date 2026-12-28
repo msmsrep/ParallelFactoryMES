@@ -4881,4 +4881,31 @@
   <data name="同じ製造日の調整の合計" xml:space="preserve">
     <value>Total adjustments on the production date</value>
   </data>
+  <data name="画面の明るさ" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="ライト" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="ダーク" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="端末に合わせる" xml:space="preserve">
+    <value>Match device</value>
+  </data>
+  <data name="テーマカラー" xml:space="preserve">
+    <value>Theme color</value>
+  </data>
+  <data name="緑" xml:space="preserve">
+    <value>Green</value>
+  </data>
+  <data name="青" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="紫" xml:space="preserve">
+    <value>Purple</value>
+  </data>
+  <data name="グレー" xml:space="preserve">
+    <value>Gray</value>
+  </data>
 </root>

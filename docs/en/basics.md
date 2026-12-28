@@ -66,6 +66,19 @@ The "Status" column of a list is shown as a colored badge.
 
 The statuses of each business area are listed in the [Reference](reference.html).
 
+### Appearance and theme color
+
+You can change how the screen looks with the drop-downs at the top right of the screen (at the top of the sign-in screen). Your choice takes effect immediately, and what you are entering is not lost.
+
+| Item | Choices | Notes |
+|---|---|---|
+| Appearance | Light, Dark, Match device | "Match device" follows the light / dark setting of the OS or browser |
+| Theme color | Green, Blue, Purple, Gray | The color of buttons, menus and so on. You can also give the devices of each line a different color to tell them apart |
+
+- Your choice is saved in each browser. On another PC or browser, choose again there.
+- The meanings of the status badge and message colors stay the same whichever you choose.
+- Reports and labels are shown and printed in black on white, even when you choose Dark.
+
 ### Tabs
 
 The Inventory, Maintenance, Master Data and Traceability screens switch their contents with tabs at the top.

@@ -1,0 +1,57 @@
+@* 画面の明るさとテーマカラーの切替（Spec.md 7.10）。選択をブラウザに保存し、再読込せずに反映する（入力中の内容を消さない） *@
+@inject IJSRuntime JS
+
+<select aria-label="@L["画面の明るさ"]" title="@L["画面の明るさ"]" value="@_mode" @onchange="OnModeChangedAsync">
+    <option value="light">@L["ライト"]</option>
+    <option value="dark">@L["ダーク"]</option>
+    <option value="auto">@L["端末に合わせる"]</option>
+</select>
+@* 異常・警告と紛れる赤・橙は選択肢に入れない *@
+<select aria-label="@L["テーマカラー"]" title="@L["テーマカラー"]" value="@_color" @onchange="OnColorChangedAsync">
+    <option value="green">@L["緑"]</option>
+    <option value="blue">@L["青"]</option>
+    <option value="purple">@L["紫"]</option>
+    <option value="gray">@L["グレー"]</option>
+</select>
+
+@code {
+    private string _mode = "light";
+    private string _color = "green";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _mode = await JS.InvokeAsync<string?>("mesAppTheme.get") ?? _mode;
+            _color = await JS.InvokeAsync<string?>("mesAppTheme.getColor") ?? _color;
+        }
+        catch (JSException)
+        {
+            // 更新前の index.html・theme.js がブラウザに残っているときも、画面を止めず既定の見た目で動かす
+        }
+    }
+
+    private Task OnModeChangedAsync(ChangeEventArgs e)
+    {
+        _mode = e.Value?.ToString() ?? "light";
+        return ApplyAsync("mesAppTheme.set", _mode);
+    }
+
+    private Task OnColorChangedAsync(ChangeEventArgs e)
+    {
+        _color = e.Value?.ToString() ?? "green";
+        return ApplyAsync("mesAppTheme.setColor", _color);
+    }
+
+    private async Task ApplyAsync(string function, string value)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync(function, value);
+        }
+        catch (JSException)
+        {
+            // 同上。見た目だけなので、変えられなくても操作は続けられるようにする
+        }
+    }
+}

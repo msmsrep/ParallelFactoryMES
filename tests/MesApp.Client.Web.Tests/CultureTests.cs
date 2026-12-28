@@ -36,6 +36,8 @@ public class CultureTests : BunitContext
         AddAuthorization().SetAuthorized("作業者1");
 
         JSInterop.SetupVoid("mesApp.culture.set", _ => true).SetVoidResult();
+        JSInterop.Setup<string?>("mesAppTheme.get").SetResult("light");
+        JSInterop.Setup<string?>("mesAppTheme.getColor").SetResult("green");
     }
 
     [Theory]
@@ -98,7 +100,7 @@ public class CultureTests : BunitContext
         var component = RenderLayoutIn("ja");
         var navigation = Services.GetRequiredService<BunitNavigationManager>();
 
-        component.Find("select").Change(MesCultures.English);
+        component.FindComponent<CultureSelector>().Find("select").Change(MesCultures.English);
 
         Assert.Equal(MesCultures.English, JSInterop.VerifyInvoke("mesApp.culture.set").Arguments.Single());
         // 訳のサテライトアセンブリは起動時に読まれるため、同じ画面を強制再読込して反映する
