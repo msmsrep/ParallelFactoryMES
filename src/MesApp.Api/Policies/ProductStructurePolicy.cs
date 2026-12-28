@@ -45,6 +45,13 @@ public static class ProductStructurePolicy
             .Distinct();
 
     /// <summary>
+    /// MBOMの消費工程（工程順序）が、親品目の工順に無いか（B-40-10-09）。該当する部材があると指図を展開できない。
+    /// 工程展開と、展開の前に知らせる導入ナビ（<c>OnboardingService</c>）の両方から呼ぶ
+    /// </summary>
+    public static bool IsUnknownConsumptionSequence(int? consumptionSequence, IReadOnlySet<int> routingSequences) =>
+        consumptionSequence is { } sequence && !routingSequences.Contains(sequence);
+
+    /// <summary>
     /// MBOMの代替部品グループの整合（A-40-10-04）。問題があれば日本語の理由を返す。
     /// <list type="bullet">
     /// <item>代替部品の行は代替部品グループを持つ（どの主材料の代わりかが決まらないと、投入の照合で意味を持たない）</item>

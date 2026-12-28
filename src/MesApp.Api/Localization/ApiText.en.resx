@@ -2880,4 +2880,10 @@
   <data name="写真が選択されていないか、内容が空です。" xml:space="preserve">
     <value>No photo is selected, or the file is empty.</value>
   </data>
+  <data name="存在しない機能です：{0}" xml:space="preserve">
+    <value>Unknown feature: {0}</value>
+  </data>
+  <data name="「{0}」は必ず選んでください。" xml:space="preserve">
+    <value>"{0}" must be selected.</value>
+  </data>
 </root>

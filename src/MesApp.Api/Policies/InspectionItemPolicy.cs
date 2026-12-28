@@ -72,4 +72,12 @@ public static class InspectionItemPolicy
              && (i.TargetProductId == null || i.TargetProductId == productId)
              && (i.TargetProcessId == null || i.TargetProcessId == processId)
              && (i.TargetProductId != null || i.TargetProcessId != null);
+
+    /// <summary>
+    /// 工程を持たない検査（受入・完成品・サンプル）で、使える基準がある品目のID。
+    /// <see cref="Applicable"/> を工程なしで全品目に当てたものと同じ（品目ごとに問い合わせないため）
+    /// </summary>
+    public static IQueryable<int> ProductsWithCriteria(IQueryable<InspectionItem> source, InspectionType type) =>
+        source.Where(i => i.IsActive && i.Type == type && i.TargetProcessId == null && i.TargetProductId != null)
+            .Select(i => i.TargetProductId!.Value);
 }

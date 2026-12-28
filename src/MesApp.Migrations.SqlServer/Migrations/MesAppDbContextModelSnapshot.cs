@@ -2165,6 +2165,20 @@ namespace MesApp.Migrations.SqlServer.Migrations
                     b.ToTable("NumberSequences");
                 });
 
+            modelBuilder.Entity("MesApp.Core.Entities.OnboardingSelection", b =>
+                {
+                    b.Property<string>("FeatureKey")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTimeOffset>("SelectedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("FeatureKey");
+
+                    b.ToTable("OnboardingSelections");
+                });
+
             modelBuilder.Entity("MesApp.Core.Entities.PickingLine", b =>
                 {
                     b.Property<int>("Id")
