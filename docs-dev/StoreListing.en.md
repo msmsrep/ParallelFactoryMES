@@ -68,7 +68,17 @@ This app is open source software (GNU Affero General Public License v3.0).
 ## 新機能（1,500文字以内。初回提出では空欄でもよい）
 
 ```
-First release.
+Choose your screen colors (1.2.1)
+・Set the appearance to Light, Dark or Match device, and the theme color to Green, Blue, Purple or Gray. You can switch from the top of the screen or the sign-in page. Printouts stay black on white.
+・Fixed: the selected display language was reset each time the app was restarted.
+・Fixed: the defect bars were missing from the "Production and defect rate" chart on the dashboard.
+
+Require approval for large stock adjustments (1.2.0)
+・Set an "Adjustment approval threshold" for a product, and any inventory adjustment or stocktaking whose variance exceeds it waits for approval. The stock does not change until another person approves it. Products with no threshold work as before.
+・Barcodes on printed forms are now shorter (Code128), so long numbers fit within the lot tag.
+・You can now hide the menu to make more room for the screen.
+
+Your saved data is kept when you update. Do not uninstall the app to update it, because uninstalling also deletes your data.
 ```
 
 ## 製品の機能（1項目200文字以内・最大20項目）
