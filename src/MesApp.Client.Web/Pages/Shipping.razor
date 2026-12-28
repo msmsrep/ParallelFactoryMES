@@ -103,7 +103,6 @@
                         }
                     </tbody>
                 </table>
-                <Pager TItem="ShippingOrderResponse" Result="_orders" OnPageChanged="LoadPageAsync" />
 
                 <AuthorizeView Roles="@MesRoleGroups.InventoryManage" Context="shipWrite">
                 @if (order.Status == ShippingOrderStatus.Instructed)
@@ -131,6 +130,7 @@
                 </AuthorizeView>
             </div>
         }
+        <Pager TItem="ShippingOrderResponse" Result="_orders" OnPageChanged="LoadPageAsync" />
     }
 </div>
 

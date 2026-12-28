@@ -96,7 +96,6 @@
                         <tr><th>@L["対応実績"]</th><td style="white-space:normal;">@(report.ActionRecord ?? "-")</td></tr>
                     </tbody>
                 </table>
-                <Pager TItem="NonconformanceResponse" Result="_reports" OnPageChanged="LoadPageAsync" />
 
                 <div class="actions mt-2">
                     <AuthorizeView Roles="@MesRoleGroups.QualityManage" Context="qc">
@@ -134,6 +133,7 @@
                 </div>
             </div>
         }
+        <Pager TItem="NonconformanceResponse" Result="_reports" OnPageChanged="LoadPageAsync" />
     }
 </div>
 
