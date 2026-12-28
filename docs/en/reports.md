@@ -56,27 +56,39 @@ If you print lot tags when receiving and when production is completed and attach
 
 **Left menu: Master Data → Location / Equipment / Tools → Print labels**
 
-Prints the labels you select, arranged on A4 paper. Deactivated entries are not listed.
+Prints the labels you select, either arranged on A4 paper or one by one on label paper. Deactivated entries are not listed.
 
-1. Choose the **Code type**. It starts with the type set for the factory (`Printing__CodeType`). Changing it here does not change the factory setting.
-2. Choose the **Text position** (Above, Below, Left or Right) and the **Text to print**.
+1. Choose the **Print layout**. For **One label per page (label paper)**, see [below](#label-one-by-one).
+2. Choose the **Code type**. It starts with the type set for the factory (`Printing__CodeType`). Changing it here does not change the factory setting.
+3. Choose the **Text position** (Above, Below, Left or Right) and the **Text to print**.
    You can print the code text, shelf number and work center for locations; the code text, name and work center for equipment; and the code text and name for tools. If you clear all of them, only the code is printed.
-3. Select the labels to print. You can filter the list and then select them together with **Select all shown**.
-4. Check the sizes and press **Print labels / PDF**.
+4. Select the labels to print. You can filter the list and then select them together with **Select all shown**.
+5. Check the sizes and press **Print labels / PDF**.
 
 For each label, the **Code size** (including the blank margin needed for scanning) and the **Label size** including the text are shown in centimeters, width × height.
-Check before printing that the label fits where you will attach it. The thin dashed lines are for cutting the labels apart.
+Check before printing that the label fits where you will attach it. The thin dashed lines on A4 sheets are for cutting the labels apart.
 
 <div class="warn">
 <p><strong>Print at 100% scale.</strong> If you scale the page with "Fit to paper" and so on, the labels will not match the sizes shown and may not be readable.</p>
 </div>
+
+#### Printing one label per page on label paper  {#label-one-by-one}
+
+Use this for rolls in a label printer and so on. If you choose **One label per page (label paper)** for **Print layout**,
+the selected labels are printed one per page, in the same order as the list, in a single print operation.
+
+1. Enter the dimensions of the label paper in **Paper width (cm)** and **Paper height (cm)**. They start with the size that fits the largest selected label. If you clear a field, it returns to that size.
+2. In the print dialog, choose the label printer and **set the paper size on the printer to the same dimensions**. If they differ, labels may be shrunk or split over two pages.
+
+Labels that do not fit on the paper size entered are not shrunk; they are left out of printing.
+The page dimensions have been checked with Microsoft Edge. If another browser does not apply the paper size, use Edge.
 
 For the following labels, the reason is shown under **Note** in the list.
 
 | Note | What to do |
 |---|---|
 | The code has characters that cannot be represented (not printed) | Barcodes cannot represent Japanese characters and so on. Code39 also cannot represent characters such as `_` and `#`. Choose QR code |
-| The label does not fit on the paper (not printed) | The code is too long. Choose QR code or print less text |
+| The label does not fit on the paper (not printed) | The label is too large for the paper. Choose QR code or print less text. For label paper, also check the dimensions entered |
 | Another code differs only in uppercase and lowercase | Scanning does not distinguish uppercase from lowercase, so a single entry cannot be identified. Change one of the codes |
 
 ### Where scanning can be used

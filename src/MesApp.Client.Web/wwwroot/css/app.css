@@ -421,6 +421,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
     width: max-content; padding: 1.5mm; border: 1px dashed #bbb;
     line-height: 1.3; font-size: 13px;
 }
+/* 1枚ずつ印刷するとき（1ラベル＝1ページ）。紙がラベルそのものなので切り分けの線は消す（大きさは変えない） */
+.label-page-single { place-content: center; margin-bottom: 8px; }
+.label-page-single .code-label { border-color: transparent; }
+@media screen { .label-page-single { outline: 1px solid #bbb; } }
 .code-label-code { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
 .code-label-code svg { display: block; }
 .code-label-text { max-width: 5cm; overflow-wrap: anywhere; text-align: center; }

@@ -5031,4 +5031,28 @@
   <data name="注意" xml:space="preserve">
     <value>Note</value>
   </data>
+  <data name="印刷のしかた" xml:space="preserve">
+    <value>Print layout</value>
+  </data>
+  <data name="1枚の紙に並べる（A4）" xml:space="preserve">
+    <value>Arrange on one sheet (A4)</value>
+  </data>
+  <data name="1枚ずつ連続（ラベル用紙）" xml:space="preserve">
+    <value>One label per page (label paper)</value>
+  </data>
+  <data name="用紙の横（cm）" xml:space="preserve">
+    <value>Paper width (cm)</value>
+  </data>
+  <data name="用紙の縦（cm）" xml:space="preserve">
+    <value>Paper height (cm)</value>
+  </data>
+  <data name="1ページに1枚ずつ印刷します。用紙の大きさを空にすると、選んだ中でいちばん大きいラベルに合わせます。プリンター側の用紙の設定も同じ寸法にし、倍率100%で印刷してください。" xml:space="preserve">
+    <value>Prints one label per page. If you clear the paper size, it is set to fit the largest selected label. Set the paper size on the printer to the same dimensions and print at 100% scale.</value>
+  </data>
+  <data name="入力した用紙に収まらないため印刷しません。用紙の大きさを見直すか、QRコードを選んでください。" xml:space="preserve">
+    <value>Not printed because it does not fit on the paper size entered. Change the paper size or choose QR code.</value>
+  </data>
+  <data name="1ページ 1 枚、全 {0} ページ" xml:space="preserve">
+    <value>1 label per page, {0} pages in total</value>
+  </data>
 </root>

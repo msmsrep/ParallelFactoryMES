@@ -5,11 +5,8 @@
 @inject IJSRuntime JS
 
 @* 棚・設備・治工具のラベル（Spec.md 3.8 帳票・ラベル発行基盤。D-50-20-01、D-50-30-06）。
-   選んだものを A4 縦に並べて印刷する。寸法は実際に描いた大きさを測って出す *@
+   選んだものを A4 縦に並べるか、1枚ずつ（1ラベル＝1ページ）印刷する。寸法は実際に描いた大きさを測って出す *@
 <PageTitle>@L["ラベルの印刷 - Parallel Factory MES"]</PageTitle>
-
-@* 用紙と余白はこのページだけの指定（ほかの帳票はブラウザの既定のまま） *@
-<style>@@page { size: A4 portrait; margin: 10mm; }</style>
 
 @if (_items is null)
 {
@@ -17,8 +14,12 @@
 }
 else
 {
+    var paper = Paper;
     var sheet = BuildLayout();
     var excluded = Pending.Count > 0 ? 0 : _selected.Count - (sheet?.Pages.Sum(p => p.Length) ?? 0);
+
+    @* 用紙と余白はこのページだけの指定（ほかの帳票はブラウザの既定のまま） *@
+    @((MarkupString)$"<style>@page {{ {PageRule} }}</style>")
 
     <div class="no-print">
         <h1>@Title</h1>
@@ -26,6 +27,26 @@ else
 
         <div class="card">
             <div class="form-grid">
+                <div class="form-field">
+                    <label>@L["印刷のしかた"]</label>
+                    <select @bind="_printMode">
+                        <option value="sheet">@L["1枚の紙に並べる（A4）"]</option>
+                        <option value="@OneByOne">@L["1枚ずつ連続（ラベル用紙）"]</option>
+                    </select>
+                </div>
+                @if (IsOneByOne)
+                {
+                    <div class="form-field">
+                        <label>@L["用紙の横（cm）"]</label>
+                        <input type="number" step="0.1" min="@MinPaper" max="@MaxPaper" value="@paper?.Width.ToString(CultureInfo.InvariantCulture)"
+                               @onchange="e => _paperWidth = ToPaper(e.Value)" />
+                    </div>
+                    <div class="form-field">
+                        <label>@L["用紙の縦（cm）"]</label>
+                        <input type="number" step="0.1" min="@MinPaper" max="@MaxPaper" value="@paper?.Height.ToString(CultureInfo.InvariantCulture)"
+                               @onchange="e => _paperHeight = ToPaper(e.Value)" />
+                    </div>
+                }
                 <div class="form-field">
                     <label>@L["コードの種類"]</label>
                     <select @bind="_codeType" @bind:after="ResetSizes">
@@ -63,7 +84,14 @@ else
                     </div>
                 </div>
             </div>
-            <p class="text-muted">@L["大きさは、A4 縦の用紙に倍率100%で印刷したときの値です（コードの大きさは読み取りに必要な余白を含みます）。印刷の画面で「用紙に合わせる」などの拡大・縮小を選ばないでください。"]</p>
+            @if (IsOneByOne)
+            {
+                <p class="text-muted">@L["1ページに1枚ずつ印刷します。用紙の大きさを空にすると、選んだ中でいちばん大きいラベルに合わせます。プリンター側の用紙の設定も同じ寸法にし、倍率100%で印刷してください。"]</p>
+            }
+            else
+            {
+                <p class="text-muted">@L["大きさは、A4 縦の用紙に倍率100%で印刷したときの値です（コードの大きさは読み取りに必要な余白を含みます）。印刷の画面で「用紙に合わせる」などの拡大・縮小を選ばないでください。"]</p>
+            }
         </div>
 
         <div class="card">
@@ -111,9 +139,13 @@ else
                                         {
                                             <div class="text-danger">@L["この種類のコードで表せない文字があるため印刷しません。QRコードを選んでください。"]</div>
                                         }
-                                        else if (size is not null && !Fits(size))
+                                        else if (size is not null && !Fits(size, paper))
                                         {
-                                            <div class="text-danger">@L["用紙に収まらないため印刷しません。QRコードを選ぶか、併記する項目を減らしてください。"]</div>
+                                            <div class="text-danger">
+                                                @(IsOneByOne
+                                                    ? L["入力した用紙に収まらないため印刷しません。用紙の大きさを見直すか、QRコードを選んでください。"]
+                                                    : L["用紙に収まらないため印刷しません。QRコードを選ぶか、併記する項目を減らしてください。"])
+                                            </div>
                                         }
                                         @if (_ambiguousCodes.Contains(item.Code))
                                         {
@@ -139,7 +171,9 @@ else
                     <br />
                     @L["最大の大きさ（横×縦）：コード {0}、全体 {1}", Cm(sheet.MaxCodeWidth, sheet.MaxCodeHeight), Cm(sheet.MaxWidth, sheet.MaxHeight)]
                     <br />
-                    @L["1ページ {0} 枚（横 {1} × 縦 {2}）、全 {3} ページ", sheet.Columns * sheet.Rows, sheet.Columns, sheet.Rows, sheet.Pages.Count]
+                    @(IsOneByOne
+                        ? L["1ページ 1 枚、全 {0} ページ", sheet.Pages.Count]
+                        : L["1ページ {0} 枚（横 {1} × 縦 {2}）、全 {3} ページ", sheet.Columns * sheet.Rows, sheet.Columns, sheet.Rows, sheet.Pages.Count])
                 }
             </p>
             @if (excluded > 0)
@@ -156,7 +190,7 @@ else
         <div class="print-sheet label-pages">
             @foreach (var page in sheet.Pages)
             {
-                <div class="label-page" style="@sheet.GridStyle">
+                <div class="label-page @(IsOneByOne ? "label-page-single" : null)" style="@sheet.PageStyle">
                     @foreach (var item in page)
                     {
                         @LabelOf(item)
@@ -180,6 +214,8 @@ else
     private const string Equipments = "equipments";
     private const string Tools = "tools";
 
+    private const string OneByOne = "one-by-one";
+
     /// <summary>CSS の 1cm（96dpi）</summary>
     private const double PxPerCm = 96 / 2.54;
 
@@ -190,6 +226,10 @@ else
     /// <summary>ラベルとラベルの間（px）</summary>
     private const double Gap = 6;
 
+    /// <summary>1枚ずつ印刷するときに入力できる用紙の大きさ（cm）</summary>
+    private const decimal MinPaper = 1;
+    private const decimal MaxPaper = 50;
+
     /// <summary>印刷するマスタ（locations / equipments / tools）</summary>
     [Parameter] public string Kind { get; set; } = "";
 
@@ -199,11 +239,9 @@ else
 
     private sealed record SheetLayout(
         int Columns, int Rows, double MaxCodeWidth, double MaxCodeHeight, double MaxWidth, double MaxHeight,
-        List<LabelItem[]> Pages)
-    {
-        public string GridStyle => string.Create(CultureInfo.InvariantCulture,
-            $"grid-template-columns:repeat({Columns},{MaxWidth:0.###}px);grid-auto-rows:{MaxHeight:0.###}px;gap:{Gap}px;");
-    }
+        List<LabelItem[]> Pages, string PageStyle);
+
+    private sealed record PaperSize(decimal Width, decimal Height);
 
     private List<LabelItem>? _items;
     private HashSet<string> _ambiguousCodes = [];
@@ -216,6 +254,14 @@ else
 
     private string _codeType = PrintCodeTypes.Code128;
     private string _direction = "column";
+    private string _printMode = "sheet";
+
+    /// <summary>1枚ずつ（1ラベル＝1ページ）印刷するか</summary>
+    private bool IsOneByOne => _printMode == OneByOne;
+
+    /// <summary>入力した用紙の大きさ（cm）。null は選んだ中でいちばん大きいラベルに合わせる</summary>
+    private decimal? _paperWidth;
+    private decimal? _paperHeight;
     private bool _showCode = true;
     private bool _showName;
     private bool _showShelfNo;
@@ -325,16 +371,47 @@ else
         _ => true,
     };
 
-    private static bool Fits(LabelSize size) => size.Width <= PageWidth && size.Height <= PageHeight;
+    /// <summary>1枚ずつ印刷するときの用紙。何も選んでいなければ（大きさが決まらなければ）null</summary>
+    private PaperSize? Paper
+    {
+        get
+        {
+            var sizes = Printable.Select(i => _sizes.GetValueOrDefault(i.Id)).OfType<LabelSize>().ToList();
+            var width = _paperWidth ?? (sizes.Count == 0 ? null : RoundUp(sizes.Max(s => s.Width)));
+            var height = _paperHeight ?? (sizes.Count == 0 ? null : RoundUp(sizes.Max(s => s.Height)));
+            return width is { } w && height is { } h ? new PaperSize(w, h) : null;
+        }
+    }
 
-    /// <summary>いちばん大きいラベルに合わせて列と行を決め、ページに分ける。測り終わるまでは null</summary>
+    /// <summary>px を 0.1cm 単位に切り上げる（<see cref="Fits"/> が控える 1px を足しておく）</summary>
+    private static decimal? RoundUp(double px) => Math.Ceiling((decimal)((px + 1) / PxPerCm) * 10) / 10;
+
+    private static decimal? ToPaper(object? value) =>
+        decimal.TryParse(value?.ToString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var cm)
+        && cm is >= MinPaper and <= MaxPaper ? cm : null;
+
+    private string PageRule => !IsOneByOne
+        ? "size: A4 portrait; margin: 10mm;"
+        : Paper is { } paper
+            ? string.Create(CultureInfo.InvariantCulture, $"size: {paper.Width}cm {paper.Height}cm; margin: 0;")
+            : "margin: 0;";
+
+    private bool Fits(LabelSize size, PaperSize? paper) => !IsOneByOne
+        ? size.Width <= PageWidth && size.Height <= PageHeight
+        : paper is not null
+            && size.Width <= ((double)paper.Width * PxPerCm) - 1 && size.Height <= ((double)paper.Height * PxPerCm) - 1;
+
+    /// <summary>
+    /// ページに分ける。並べるときは、いちばん大きいラベルに合わせて列と行を決める。測り終わるまでは null
+    /// </summary>
     private SheetLayout? BuildLayout()
     {
         if (Pending.Count > 0)
         {
             return null;
         }
-        var items = Printable.Where(i => Fits(_sizes[i.Id])).ToList();
+        var paper = Paper;
+        var items = Printable.Where(i => Fits(_sizes[i.Id], paper)).ToList();
         if (items.Count == 0)
         {
             return null;
@@ -342,10 +419,18 @@ else
         var sizes = items.Select(i => _sizes[i.Id]).ToList();
         var width = sizes.Max(s => s.Width);
         var height = sizes.Max(s => s.Height);
+        if (IsOneByOne)
+        {
+            // 高さは 1px 控える（端数で白紙のページが挟まらないように）
+            return new SheetLayout(1, 1, sizes.Max(s => s.CodeWidth), sizes.Max(s => s.CodeHeight), width, height,
+                [.. items.Chunk(1)], string.Create(CultureInfo.InvariantCulture,
+                    $"width:{paper!.Width}cm;height:calc({paper.Height}cm - 1px);"));
+        }
         var columns = (int)((PageWidth + Gap) / (width + Gap));
         var rows = (int)((PageHeight + Gap) / (height + Gap));
         return new SheetLayout(columns, rows, sizes.Max(s => s.CodeWidth), sizes.Max(s => s.CodeHeight), width, height,
-            [.. items.Chunk(columns * rows)]);
+            [.. items.Chunk(columns * rows)], string.Create(CultureInfo.InvariantCulture,
+                $"grid-template-columns:repeat({columns},{width:0.###}px);grid-auto-rows:{height:0.###}px;gap:{Gap}px;"));
     }
 
     private IEnumerable<string> TextsOf(LabelItem item) =>
