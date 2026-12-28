@@ -54,4 +54,20 @@ public class PrintCodeTests
         // 25モジュール（バージョン2）＋余白4モジュール×2
         Assert.Contains("viewBox=\"0 0 29 29\"", svg);
     }
+
+    /// <summary>
+    /// 表せない文字は '-' に置き換わり、読み取っても元のコードと一致しない。マスタのラベルはこの判定で印刷から外す
+    /// </summary>
+    [Theory]
+    [InlineData("A-01-01", true, true)]
+    [InlineData("a-01", true, true)] // Code39 は大文字になるが、選ぶ欄は大文字小文字を区別しない
+    [InlineData("A_01", true, false)]
+    [InlineData("A*01", true, false)]
+    [InlineData("棚-01", false, false)]
+    [InlineData("Ａ-01", false, false)]
+    public void 置き換えずに表せるコードかを判定する(string code, bool code128, bool code39)
+    {
+        Assert.Equal(code128, Code128.CanEncode(code));
+        Assert.Equal(code39, Code39.CanEncode(code));
+    }
 }

@@ -1,5 +1,6 @@
-@* 画面が読み込み済みの一覧から選ぶドロップダウンに、カメラでの読み取りを添えたもの（Spec.md 3.8）。
-   ロケーション・設備・治工具など、件数が少なく検索の要らないマスタで使う。件数の多いものは OptionSelect *@
+@* 画面が読み込み済みの一覧から選ぶドロップダウンに、カメラとUSBリーダーでの読み取りを添えたもの（Spec.md 3.8）。
+   ロケーション・設備・治工具など、件数が少なく検索の要らないマスタで使う。件数の多いものは OptionSelect。
+   USBリーダーはキーボードとして文字を送るので、ドロップダウンでは受け取れない。受け取るための小さな欄を並べる *@
 @typeparam TItem
 
 <CameraScan OnScan="OnScannedAsync">
@@ -10,6 +11,8 @@
             <option value="@ValueOf(item)">@LabelOf(item)</option>
         }
     </select>
+    <input class="scan-code" value="@_code" @oninput="e => _code = e.Value?.ToString()" @onkeyup="OnKeyUpAsync"
+           placeholder="@L["読み取り"]" aria-label="@L["USBリーダーで読み取るコード"]" title="@L["USBリーダーで読み取るコード"]" />
 </CameraScan>
 @if (_scanMessage is not null)
 {
@@ -31,13 +34,28 @@
     /// <summary>未選択の表示。省略時は「選択してください」</summary>
     [Parameter] public string? EmptyLabel { get; set; }
 
-    /// <summary>カメラで読んだ値から1件に決められなかったときの案内</summary>
+    /// <summary>USBリーダーが送ってきた文字（Enter で確定したら空に戻し、続けて読み取れるようにする）</summary>
+    private string? _code;
+
+    /// <summary>読んだ値から1件に決められなかったときの案内</summary>
     private string? _scanMessage;
 
     private Task OnSelectedAsync(ChangeEventArgs e)
     {
         _scanMessage = null;
         return SetAsync(int.TryParse(e.Value?.ToString(), out var parsed) ? parsed : 0);
+    }
+
+    private async Task OnKeyUpAsync(KeyboardEventArgs e)
+    {
+        // USB HIDリーダーは読み取り後にEnterを送出する
+        if (e.Key != "Enter" || string.IsNullOrWhiteSpace(_code))
+        {
+            return;
+        }
+        var code = _code.Trim();
+        _code = null;
+        await OnScannedAsync(code);
     }
 
     private async Task OnScannedAsync(string code)

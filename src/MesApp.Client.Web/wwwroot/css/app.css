@@ -287,6 +287,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 .btn-danger { background: var(--danger); color: var(--on-danger); }
 .btn-danger:hover { background: var(--danger-hover); }
 .btn-sm { padding: 2px 8px; font-size: 12px; }
+/* ファイル選択をボタンの見た目にする（Shared/NonconformancePhotos）。入力欄は透明にして重ね、キーボードでも選べるように残す */
+.file-btn { position: relative; overflow: hidden; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file-btn:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 /* バッジ・メッセージ */
 .badge {
@@ -363,7 +367,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 /* バーコード/QRスキャン入力 */
 .scan-input { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .scan-input input, .scan-input select { flex: 1; min-width: 120px; }
+/* ドロップダウンに添えるUSBリーダーの受け口（Shared/ScanSelect）。選ぶ欄より目立たせない */
+.scan-input .scan-code { flex: 0 1 90px; width: 90px; min-width: 80px; }
 .scan-input .btn { white-space: nowrap; }
+/* 読み取りのメッセージで表の列を広げない（セルは折り返さない設定なので、欄の幅に合わせて折り返す） */
+.scan-input ~ .text-danger { width: 0; min-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .scan-video { width: 320px; max-width: 100%; margin-top: 8px; border: 1px solid var(--border); border-radius: 4px; }
 
 /* トレーサビリティのツリー表示 */
@@ -412,6 +420,24 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 .label-sheet .barcode { text-align: center; }
 .label-sheet .barcode-text { text-align: center; font-family: monospace; letter-spacing: 1px; }
 
+/* 棚・設備・治工具のラベル（Pages/Print/MasterLabels）。画面に出す寸法と印刷が一致するよう、
+   どの幅の画面でも縮めない（縮めるとコードも読めなくなる）。枠線は切り分け用 */
+.label-pages { overflow-x: auto; }
+.label-page { display: grid; justify-content: start; align-items: start; justify-items: start; width: 190mm; margin-bottom: 24px; }
+.code-label {
+    display: flex; align-items: center; gap: 4px;
+    width: max-content; padding: 1.5mm; border: 1px dashed #bbb;
+    line-height: 1.3; font-size: 13px;
+}
+/* 1枚ずつ印刷するとき（1ラベル＝1ページ）。紙がラベルそのものなので切り分けの線は消す（大きさは変えない） */
+.label-page-single { place-content: center; margin-bottom: 8px; }
+.label-page-single .code-label { border-color: transparent; }
+@media screen { .label-page-single { outline: 1px solid #bbb; } }
+.code-label-code { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
+.code-label-code svg { display: block; }
+.code-label-text { max-width: 5cm; overflow-wrap: anywhere; text-align: center; }
+.label-measure { position: absolute; left: -10000px; top: 0; visibility: hidden; }
+
 /* スマホ幅：サイドバーは上部の帯にしてメニューを開閉し、広い表は表そのものを横スクロールさせる
    （表はカードの外にも置かれるので、表を block にして自分でスクロールさせる。狭い表は幅いっぱいに広がらない）。
    印刷には効かせない（A4 縦の印字幅は約 720px で 768px を下回り、帳票の表が縮んで現品票のバーコードと位置がずれる） */
@@ -442,6 +468,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
     .content { padding: 0; max-width: none; }
     html, body { background: #fff; }
     .print-sheet { border: none; padding: 0; max-width: none; }
+    .label-pages { overflow: visible; margin: 0; }
+    .label-page { margin: 0; break-after: page; }
+    .label-page:last-child { break-after: auto; }
     .table th { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 

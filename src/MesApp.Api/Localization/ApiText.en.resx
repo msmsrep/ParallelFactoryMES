@@ -2862,4 +2862,22 @@
   <data name="棚卸 '{0}' は差がしきい値を超えた明細があるので、取り込むと承認待ちになります（在庫は承認されるまで変わりません）。" xml:space="preserve">
     <value>Stocktaking '{0}' has lines whose variance exceeds the threshold, so importing it will make it wait for approval (the stock does not change until it is approved).</value>
   </data>
+  <data name="写真は JPEG か PNG の画像だけを保存できます。" xml:space="preserve">
+    <value>Only JPEG or PNG images can be saved as photos.</value>
+  </data>
+  <data name="写真は1件の不適合に {0} 枚まで保存できます。" xml:space="preserve">
+    <value>Up to {0} photos can be saved per nonconformance.</value>
+  </data>
+  <data name="写真が存在しません。" xml:space="preserve">
+    <value>The photo does not exist.</value>
+  </data>
+  <data name="写真が大きすぎます（1枚 {0} MB まで）。" xml:space="preserve">
+    <value>The photo is too large (up to {0} MB each).</value>
+  </data>
+  <data name="クローズ済みの不適合の写真は変更できません。" xml:space="preserve">
+    <value>Photos of a closed nonconformance cannot be changed.</value>
+  </data>
+  <data name="写真が選択されていないか、内容が空です。" xml:space="preserve">
+    <value>No photo is selected, or the file is empty.</value>
+  </data>
 </root>

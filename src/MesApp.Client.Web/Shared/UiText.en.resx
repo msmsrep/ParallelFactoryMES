@@ -4926,4 +4926,244 @@
   <data name="グレー" xml:space="preserve">
     <value>Gray</value>
   </data>
+  <data name="ラベルを印刷" xml:space="preserve">
+    <value>Print labels</value>
+  </data>
+  <data name="ラベルの印刷 - Parallel Factory MES" xml:space="preserve">
+    <value>Print labels - Parallel Factory MES</value>
+  </data>
+  <data name="ロケーションのラベル" xml:space="preserve">
+    <value>Location labels</value>
+  </data>
+  <data name="設備のラベル" xml:space="preserve">
+    <value>Equipment labels</value>
+  </data>
+  <data name="治工具のラベル" xml:space="preserve">
+    <value>Tool labels</value>
+  </data>
+  <data name="印刷するラベルを選んでください。コードの中身は、ロケーションコード・資産番号・治工具コードの文字列だけです。" xml:space="preserve">
+    <value>Select the labels to print. The code contains only the location code, asset number or tool code.</value>
+  </data>
+  <data name="コードの種類" xml:space="preserve">
+    <value>Code type</value>
+  </data>
+  <data name="バーコード（Code128）" xml:space="preserve">
+    <value>Barcode (Code128)</value>
+  </data>
+  <data name="QRコード" xml:space="preserve">
+    <value>QR code</value>
+  </data>
+  <data name="バーコードとQRコードの両方" xml:space="preserve">
+    <value>Both barcode and QR code</value>
+  </data>
+  <data name="バーコード（Code39）" xml:space="preserve">
+    <value>Barcode (Code39)</value>
+  </data>
+  <data name="併記の位置" xml:space="preserve">
+    <value>Text position</value>
+  </data>
+  <data name="上" xml:space="preserve">
+    <value>Above</value>
+  </data>
+  <data name="下" xml:space="preserve">
+    <value>Below</value>
+  </data>
+  <data name="左" xml:space="preserve">
+    <value>Left</value>
+  </data>
+  <data name="右" xml:space="preserve">
+    <value>Right</value>
+  </data>
+  <data name="併記する項目" xml:space="preserve">
+    <value>Text to print</value>
+  </data>
+  <data name="コードの文字列" xml:space="preserve">
+    <value>Code text</value>
+  </data>
+  <data name="コード・名称で絞り込み" xml:space="preserve">
+    <value>Filter by code or name</value>
+  </data>
+  <data name="表示中をすべて選ぶ" xml:space="preserve">
+    <value>Select all shown</value>
+  </data>
+  <data name="選択をすべて外す" xml:space="preserve">
+    <value>Clear selection</value>
+  </data>
+  <data name="コードの大きさ（横×縦）" xml:space="preserve">
+    <value>Code size (W × H)</value>
+  </data>
+  <data name="全体の大きさ（横×縦）" xml:space="preserve">
+    <value>Label size (W × H)</value>
+  </data>
+  <data name="印刷" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="{0} 件を選択中" xml:space="preserve">
+    <value>{0} selected</value>
+  </data>
+  <data name="最大の大きさ（横×縦）：コード {0}、全体 {1}" xml:space="preserve">
+    <value>Largest size (W × H): code {0}, label {1}</value>
+  </data>
+  <data name="1ページ {0} 枚（横 {1} × 縦 {2}）、全 {3} ページ" xml:space="preserve">
+    <value>{0} labels per page ({1} across × {2} down), {3} pages in total</value>
+  </data>
+  <data name="大きさは、A4 縦の用紙に倍率100%で印刷したときの値です（コードの大きさは読み取りに必要な余白を含みます）。印刷の画面で「用紙に合わせる」などの拡大・縮小を選ばないでください。" xml:space="preserve">
+    <value>Sizes are for printing on portrait A4 paper at 100% scale (the code size includes the blank margin needed for scanning). Do not choose scaling such as "Fit to paper" in the print dialog.</value>
+  </data>
+  <data name="この種類のコードで表せない文字があるため印刷しません。QRコードを選んでください。" xml:space="preserve">
+    <value>Not printed because the code has characters this code type cannot represent. Choose QR code.</value>
+  </data>
+  <data name="用紙に収まらないため印刷しません。QRコードを選ぶか、併記する項目を減らしてください。" xml:space="preserve">
+    <value>Not printed because it does not fit on the paper. Choose QR code or print less text.</value>
+  </data>
+  <data name="大文字と小文字だけが違うコードがあるため、読み取っても1件に決まりません。" xml:space="preserve">
+    <value>Another code differs only in uppercase and lowercase, so scanning cannot identify a single entry.</value>
+  </data>
+  <data name="選択したうち {0} 件は印刷されません。一覧の注意を確認してください。" xml:space="preserve">
+    <value>{0} of the selected labels will not be printed. Check the notes in the list.</value>
+  </data>
+  <data name="対象がありません。" xml:space="preserve">
+    <value>There is nothing to show.</value>
+  </data>
+  <data name="ラベルを印刷 / PDF出力" xml:space="preserve">
+    <value>Print labels / PDF</value>
+  </data>
+  <data name="注意" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="印刷のしかた" xml:space="preserve">
+    <value>Print layout</value>
+  </data>
+  <data name="1枚の紙に並べる（A4）" xml:space="preserve">
+    <value>Arrange on one sheet (A4)</value>
+  </data>
+  <data name="1枚ずつ連続（ラベル用紙）" xml:space="preserve">
+    <value>One label per page (label paper)</value>
+  </data>
+  <data name="用紙の横（cm）" xml:space="preserve">
+    <value>Paper width (cm)</value>
+  </data>
+  <data name="用紙の縦（cm）" xml:space="preserve">
+    <value>Paper height (cm)</value>
+  </data>
+  <data name="1ページに1枚ずつ印刷します。用紙の大きさを空にすると、選んだ中でいちばん大きいラベルに合わせます。プリンター側の用紙の設定も同じ寸法にし、倍率100%で印刷してください。" xml:space="preserve">
+    <value>Prints one label per page. If you clear the paper size, it is set to fit the largest selected label. Set the paper size on the printer to the same dimensions and print at 100% scale.</value>
+  </data>
+  <data name="入力した用紙に収まらないため印刷しません。用紙の大きさを見直すか、QRコードを選んでください。" xml:space="preserve">
+    <value>Not printed because it does not fit on the paper size entered. Change the paper size or choose QR code.</value>
+  </data>
+  <data name="1ページ 1 枚、全 {0} ページ" xml:space="preserve">
+    <value>1 label per page, {0} pages in total</value>
+  </data>
+  <data name="読み取り" xml:space="preserve">
+    <value>Scan</value>
+  </data>
+  <data name="USBリーダーで読み取るコード" xml:space="preserve">
+    <value>Code scanned with a USB reader</value>
+  </data>
+  <data name="写真" xml:space="preserve">
+    <value>Photos</value>
+  </data>
+  <data name="不適合 {0} の写真 {1} 枚をまだ保存できていません。" xml:space="preserve">
+    <value>{1} photo(s) of nonconformance {0} have not been saved yet.</value>
+  </data>
+  <data name="写真をもう一度送る" xml:space="preserve">
+    <value>Send photos again</value>
+  </data>
+  <data name="写真を破棄" xml:space="preserve">
+    <value>Discard photos</value>
+  </data>
+  <data name="写真を閉じる" xml:space="preserve">
+    <value>Close photos</value>
+  </data>
+  <data name="写真（{0}）" xml:space="preserve">
+    <value>Photos ({0})</value>
+  </data>
+  <data name="撮影" xml:space="preserve">
+    <value>Take photo</value>
+  </data>
+  <data name="画像ファイルを選ぶ" xml:space="preserve">
+    <value>Choose image files</value>
+  </data>
+  <data name="JPEG / PNG、{0} 枚まで・1枚 {1} MB まで" xml:space="preserve">
+    <value>JPEG / PNG, up to {0} photos, {1} MB each</value>
+  </data>
+  <data name="上限（1枚 {0} MB）を超える写真があります。圧縮しますか？" xml:space="preserve">
+    <value>Some photos exceed the limit ({0} MB each). Compress them?</value>
+  </data>
+  <data name="はい、圧縮する" xml:space="preserve">
+    <value>Yes, compress</value>
+  </data>
+  <data name="いいえ、保存しない" xml:space="preserve">
+    <value>No, do not save</value>
+  </data>
+  <data name="処理しています..." xml:space="preserve">
+    <value>Processing...</value>
+  </data>
+  <data name="不適合の写真" xml:space="preserve">
+    <value>Nonconformance photo</value>
+  </data>
+  <data name="写真を表示できませんでした。" xml:space="preserve">
+    <value>The photo could not be displayed.</value>
+  </data>
+  <data name="小さくする" xml:space="preserve">
+    <value>Shrink</value>
+  </data>
+  <data name="拡大" xml:space="preserve">
+    <value>Enlarge</value>
+  </data>
+  <data name="外す" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="削除する（元に戻せません）" xml:space="preserve">
+    <value>Delete (cannot be undone)</value>
+  </data>
+  <data name="写真の上限を取得できませんでした。" xml:space="preserve">
+    <value>The photo limits could not be loaded.</value>
+  </data>
+  <data name="写真の保存に失敗しました。" xml:space="preserve">
+    <value>Failed to save the photo.</value>
+  </data>
+  <data name="不適合 {0} に写真を保存しました。" xml:space="preserve">
+    <value>The photos were saved to nonconformance {0}.</value>
+  </data>
+  <data name="写真を読み込めませんでした。" xml:space="preserve">
+    <value>The photos could not be loaded.</value>
+  </data>
+  <data name="写真は1件の不適合に {0} 枚までです。今 {1} 枚あり、{2} 枚を足すと超えるため、追加しませんでした。" xml:space="preserve">
+    <value>Up to {0} photos are allowed per nonconformance. There are {1} now, and adding {2} would exceed the limit, so none were added.</value>
+  </data>
+  <data name="{0}：大きすぎるため読み込めません（{1} MB まで）。" xml:space="preserve">
+    <value>{0}: too large to load (up to {1} MB).</value>
+  </data>
+  <data name="{0}：JPEG か PNG の画像だけを保存できます。" xml:space="preserve">
+    <value>{0}: only JPEG or PNG images can be saved.</value>
+  </data>
+  <data name="{0}：上限に収まるまで圧縮できなかったため、保存しませんでした。" xml:space="preserve">
+    <value>{0}: not saved because it could not be compressed to fit the limit.</value>
+  </data>
+  <data name="{0}：圧縮しました（{1} → {2}）。" xml:space="preserve">
+    <value>{0}: compressed ({1} → {2}).</value>
+  </data>
+  <data name="写真を圧縮できませんでした。" xml:space="preserve">
+    <value>The photos could not be compressed.</value>
+  </data>
+  <data name="写真の削除に失敗しました。" xml:space="preserve">
+    <value>Failed to delete the photo.</value>
+  </data>
+  <data name="写真の処理が終わっていません。圧縮するかどうかを選んでから起票してください。" xml:space="preserve">
+    <value>The photos are not ready yet. Choose whether to compress them before raising the nonconformance.</value>
+  </data>
+  <data name="不適合 {0} は起票しましたが、保存できなかった写真があります。起票欄の「写真をもう一度送る」を押してください。" xml:space="preserve">
+    <value>Nonconformance {0} was raised, but some photos could not be saved. Press "Send photos again" in the entry form.</value>
+  </data>
+  <data name="写真の枚数を更新できませんでした。" xml:space="preserve">
+    <value>The number of photos could not be updated.</value>
+  </data>
+  <data name="一覧を更新できませんでした。通信状態を確認してください。" xml:space="preserve">
+    <value>The list could not be updated. Check the network connection.</value>
+  </data>
+  <data name="ラベルの大きさを測れないため印刷できません。更新の前の画面がブラウザに残っていることがあります。Ctrl＋F5 で読み込み直してください（タブレットでは、ブラウザの閲覧データのキャッシュを消してから開き直します）。" xml:space="preserve">
+    <value>Labels cannot be printed because their size could not be measured. The browser may still have the screen from before the update. Reload with Ctrl+F5 (on a tablet, clear the browser cache and open the page again).</value>
+  </data>
 </root>

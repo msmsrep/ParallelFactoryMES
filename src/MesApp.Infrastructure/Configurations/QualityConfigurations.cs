@@ -102,6 +102,19 @@ internal sealed class NonconformanceReportConfiguration : IEntityTypeConfigurati
     }
 }
 
+internal sealed class NonconformancePhotoConfiguration : IEntityTypeConfiguration<NonconformancePhoto>
+{
+    public void Configure(EntityTypeBuilder<NonconformancePhoto> e)
+    {
+        e.HasIndex(x => x.NonconformanceReportId);
+        e.Property(x => x.ContentType).HasMaxLength(50);
+        e.HasOne(x => x.NonconformanceReport).WithMany().HasForeignKey(x => x.NonconformanceReportId)
+            .OnDelete(DeleteBehavior.Restrict);
+        e.HasOne(x => x.UploadedBy).WithMany().HasForeignKey(x => x.UploadedByUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
 internal sealed class ShipmentJudgmentConfiguration : IEntityTypeConfiguration<ShipmentJudgment>
 {
     public void Configure(EntityTypeBuilder<ShipmentJudgment> e)

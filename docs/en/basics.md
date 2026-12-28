@@ -105,11 +105,15 @@ checking during picking, the target lot of an inspection order and the lot numbe
 and for the **search-and-select fields** for products, lots, work orders and shipping orders.
 It is also available for the fields that select a location, equipment or a tool, and for typing master codes, asset numbers, serial numbers, shelf numbers and so on.
 
-When you use the camera on a field for selecting and exactly one entry matches the scanned code, that entry is selected for you.
-When it cannot be narrowed to one entry, such as when the same lot is on several shelves, the list is only filtered. Select the entry from the list.
+To use a USB barcode reader on a field that selects a location, equipment or a tool, click the **Scan** field next to it and then scan.
+Turn off any input method editor (IME) first.
 
-This system does not print labels for shelves, equipment or tools. Prepare labels with the location code, asset number or tool code
-as is in a barcode or QR code, and attach them to the actual items.
+When you scan on a field for selecting and exactly one entry matches the scanned code, that entry is selected for you.
+On the search-and-select fields for products, lots, work orders and shipping orders, scanning with a USB barcode reader only filters the list.
+When the camera scan cannot be narrowed to one entry either, such as when the same lot is on several shelves, the list is only filtered. Select the entry from the list.
+
+Print labels for shelves, equipment and tools from **Print labels** in Master Data, and attach them to the actual items
+(see [Labels for shelves, equipment and tools](reports.html#master-labels)).
 
 ## Printing reports
 

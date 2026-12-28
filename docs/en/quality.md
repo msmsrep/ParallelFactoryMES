@@ -172,7 +172,9 @@ Besides those raised automatically by failed inspections, you can raise deviatio
 <li>Choose the <strong>Source</strong>: Production record / Inspection / Receiving.</li>
 <li>Choose the related <strong>Lot</strong> and <strong>Work Order</strong> (optional).</li>
 <li>Enter the <strong>Cause category</strong> (for example equipment fault / human error / material defect). It is used as an axis in quality analysis.</li>
-<li>Write the <strong>Details</strong> and <strong>Cause details</strong>, and press <strong>Raise nonconformance</strong>.</li>
+<li>Write the <strong>Details</strong> and <strong>Cause details</strong>.</li>
+<li>Attach <strong>Photos</strong> if needed (optional. See <a href="#nc-photos">Attaching photos to a nonconformance</a>).</li>
+<li>Press <strong>Raise nonconformance</strong>.</li>
 </ol>
 
 A nonconformance number is assigned (`NC20260501-0001`).
@@ -180,6 +182,34 @@ A nonconformance number is assigned (`NC20260501-0001`).
 <div class="note">
 <p><strong>The cause category is free text.</strong> If the wording varies, the quality analysis totals are spread out,
 so we recommend agreeing on the terms to use in your factory.</p>
+</div>
+
+### Attaching photos to a nonconformance  {#nc-photos}
+
+Photos can record conditions that are hard to describe in words, such as scratches or deformation. You can add them when raising the nonconformance, and also afterward until it is closed.
+
+<ol class="steps">
+<li>Use <strong>Photos</strong> in the entry form, or open <strong>Photos (count)</strong> on the nonconformance card in the list.</li>
+<li>On a tablet or smartphone press <strong>Take photo</strong>. To use saved images press <strong>Choose image files</strong>.</li>
+<li>Photos in the entry form are saved together when you press <strong>Raise nonconformance</strong>. Photos on a card are saved as soon as you choose them.</li>
+</ol>
+
+| Item | Details |
+|---|---|
+| Formats | JPEG and PNG |
+| Limits | 5 photos per nonconformance, 2 MB each (can be changed in [Settings](operations.html#settings)) |
+| When a photo is too large | You are asked whether to **compress** it. Pressing **Yes, compress** shrinks it to fit the limit and saves it |
+| When there are too many photos | They cannot be added. Delete photos you do not need, then add them |
+| Who can delete | Quality control, System administrators, and the person who added the photo |
+| After closing | Photos can only be viewed. They cannot be added or deleted |
+
+Even if the photos cannot be saved, the nonconformance is still raised.
+Press **Send photos again** in the entry form or on the card to retry. Unsent photos are lost when you leave the screen, so send them first.
+
+<div class="warn">
+<p><strong>Photos may contain information such as where they were taken.</strong>
+Photos within the limit are saved as the original file. Photos taken on a smartphone with location enabled include the place and time.
+If you do not want to keep this, turn off location in the camera settings of the device before taking photos (it does not remain in compressed photos).</p>
 </div>
 
 ### Instructing the handling of a nonconformance  {#nc-action}

@@ -46,6 +46,9 @@
         <label>@L["原因詳細"]</label>
         <textarea rows="2" @bind="_form.CauseDetail"></textarea>
     </div>
+    <div class="mt-2">
+        <NonconformancePhotos @ref="_newPhotos" Disabled="_busy" OnCountChanged="OnPhotosResentAsync" />
+    </div>
     <button class="btn mt-2" disabled="@_busy" @onclick="CreateAsync">@L["不適合を起票"]</button>
 </div>
 
@@ -71,7 +74,7 @@
     {
         @foreach (var report in _reports.Items)
         {
-            <div class="card">
+            <div class="card" @key="report.Id">
                 <div>
                     <strong>@report.ReportNo</strong>
                     <span class="badge">@EnumLabels.Of(report.Source)</span>
@@ -96,7 +99,7 @@
                         <tr><th>@L["対応実績"]</th><td style="white-space:normal;">@(report.ActionRecord ?? "-")</td></tr>
                     </tbody>
                 </table>
-                <Pager TItem="NonconformanceResponse" Result="_reports" OnPageChanged="LoadPageAsync" />
+                <NonconformancePhotos Report="report" OnCountChanged="count => SetPhotoCount(report.Id, count)" />
 
                 <div class="actions mt-2">
                     <AuthorizeView Roles="@MesRoleGroups.QualityManage" Context="qc">
@@ -134,6 +137,7 @@
                 </div>
             </div>
         }
+        <Pager TItem="NonconformanceResponse" Result="_reports" OnPageChanged="LoadPageAsync" />
     }
 </div>
 
@@ -162,6 +166,7 @@
     private string? _error;
     private string? _message;
     private bool _busy;
+    private NonconformancePhotos? _newPhotos;
 
     protected override async Task OnInitializedAsync()
     {
@@ -190,11 +195,51 @@
         _reports = await Http.GetFromJsonAsync<PagedResult<NonconformanceResponse>>(url);
     }
 
+    /// <summary>起票のときに送れなかった写真を送り直せた</summary>
+    private Task OnPhotosResentAsync()
+    {
+        _error = null;
+        return ReloadAsync(_reports?.Page ?? 1);
+    }
+
+    /// <summary>
+    /// 起票や写真の保存の後に一覧を取り直す。通信が切れていても例外にしない
+    /// （画面ごとエラー表示に替わり、送り残した写真が消えてしまうため）
+    /// </summary>
+    private async Task ReloadAsync(int page)
+    {
+        try
+        {
+            await LoadPageAsync(page);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or TaskCanceledException)
+        {
+            _error ??= L["一覧を更新できませんでした。通信状態を確認してください。"];
+        }
+    }
+
+    /// <summary>写真を足した・消した分だけ、一覧の枚数を直す（一覧を取り直すと入力途中の指示が見えなくなることがあるため）</summary>
+    private void SetPhotoCount(int id, int count)
+    {
+        if (_reports is not null)
+        {
+            _reports = _reports with
+            {
+                Items = _reports.Items.Select(r => r.Id == id ? r with { PhotoCount = count } : r).ToList(),
+            };
+        }
+    }
+
     private async Task CreateAsync()
     {
         if (string.IsNullOrWhiteSpace(_form.Content))
         {
             _error = L["内容を入力してください。"];
+            return;
+        }
+        if (_newPhotos is { IsBusy: true } or { HasQuestion: true })
+        {
+            _error = L["写真の処理が終わっていません。圧縮するかどうかを選んでから起票してください。"];
             return;
         }
         _busy = true;
@@ -212,10 +257,16 @@
                 _error = error;
                 return;
             }
+            var created = (await response.Content.ReadFromJsonAsync<NonconformanceResponse>())!;
+            // 写真は起票の後に送る。送れなくても起票は残し、送り直せるようにする
+            if (_newPhotos is not null && !await _newPhotos.UploadPendingAsync(created.Id, created.ReportNo))
+            {
+                _error = L["不適合 {0} は起票しましたが、保存できなかった写真があります。起票欄の「写真をもう一度送る」を押してください。", created.ReportNo];
+            }
             _message = L["不適合を起票しました。"];
             _form.Content = string.Empty;
             _form.CauseDetail = null;
-            await LoadAsync();
+            await ReloadAsync(1);
         }
         finally
         {

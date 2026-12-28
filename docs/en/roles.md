@@ -54,6 +54,7 @@ one system administrator and a few users with the roles for their work.</p>
 | Approving and rejecting quantity adjustments and stocktakes over the threshold ([Inventory](logistics.html#adjust-approval); not the person who requested it) | ○ | ○ | | | | | |
 | Issuing inspection orders; entering, judging, approving, correcting and canceling results | ○ | | | | ○ | | |
 | Raising nonconformances and recording their handling | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| Adding photos to nonconformances (only Quality control, System administrators and the person who added a photo can delete it) | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | Instructing and approving the handling of nonconformances | ○ | | | | ○ | | |
 | Registering and approving shipment judgments | ○ | | | | | ○ | |
 | Recording equipment operation | ○ | ○ | ○ | ○ | ○ | ○ | ○ |

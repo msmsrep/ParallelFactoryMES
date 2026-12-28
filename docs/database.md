@@ -54,6 +54,9 @@ $env:Database__Provider="SqlServer"; $env:Database__ConnectionString="Server=db;
 
 ## バックアップ  {#backup}
 
+[不適合の写真](quality.html#nc-photos)もデータベースに入っているので、データベースのバックアップだけで一緒に残ります。
+写真が増えるとデータベースも大きくなります（既定の上限では、1件あたり最大10MB）。
+
 ### SQLite
 
 <div class="warn">

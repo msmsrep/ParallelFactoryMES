@@ -1,0 +1,495 @@
+@page "/print/labels/{Kind}"
+@attribute [Authorize]
+@using System.Globalization
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+@* 棚・設備・治工具のラベル（Spec.md 3.8 帳票・ラベル発行基盤。D-50-20-01、D-50-30-06）。
+   選んだものを A4 縦に並べるか、1枚ずつ（1ラベル＝1ページ）印刷する。寸法は実際に描いた大きさを測って出す *@
+<PageTitle>@L["ラベルの印刷 - Parallel Factory MES"]</PageTitle>
+
+@if (_items is null)
+{
+    <p class="text-muted">@L["読み込み中..."]</p>
+}
+else
+{
+    var paper = Paper;
+    var sheet = BuildLayout();
+    var excluded = Pending.Count > 0 ? 0 : _selected.Count - (sheet?.Pages.Sum(p => p.Length) ?? 0);
+
+    @* 用紙と余白はこのページだけの指定（ほかの帳票はブラウザの既定のまま） *@
+    @((MarkupString)$"<style>@page {{ {PageRule} }}</style>")
+
+    <div class="no-print">
+        <h1>@Title</h1>
+        <p class="text-muted">@L["印刷するラベルを選んでください。コードの中身は、ロケーションコード・資産番号・治工具コードの文字列だけです。"]</p>
+
+        <div class="card">
+            <div class="form-grid">
+                <div class="form-field">
+                    <label>@L["印刷のしかた"]</label>
+                    <select @bind="_printMode">
+                        <option value="sheet">@L["1枚の紙に並べる（A4）"]</option>
+                        <option value="@OneByOne">@L["1枚ずつ連続（ラベル用紙）"]</option>
+                    </select>
+                </div>
+                @if (IsOneByOne)
+                {
+                    <div class="form-field">
+                        <label>@L["用紙の横（cm）"]</label>
+                        <input type="number" step="0.1" min="@MinPaper" max="@MaxPaper" value="@paper?.Width.ToString(CultureInfo.InvariantCulture)"
+                               @onchange="e => _paperWidth = ToPaper(e.Value)" />
+                    </div>
+                    <div class="form-field">
+                        <label>@L["用紙の縦（cm）"]</label>
+                        <input type="number" step="0.1" min="@MinPaper" max="@MaxPaper" value="@paper?.Height.ToString(CultureInfo.InvariantCulture)"
+                               @onchange="e => _paperHeight = ToPaper(e.Value)" />
+                    </div>
+                }
+                <div class="form-field">
+                    <label>@L["コードの種類"]</label>
+                    <select @bind="_codeType" @bind:after="ResetSizes">
+                        <option value="@PrintCodeTypes.Code128">@L["バーコード（Code128）"]</option>
+                        <option value="@PrintCodeTypes.QrCode">@L["QRコード"]</option>
+                        <option value="@PrintCodeTypes.Both">@L["バーコードとQRコードの両方"]</option>
+                        <option value="@PrintCodeTypes.Code39">@L["バーコード（Code39）"]</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>@L["併記の位置"]</label>
+                    <select @bind="_direction" @bind:after="ResetSizes">
+                        <option value="column-reverse">@L["上"]</option>
+                        <option value="column">@L["下"]</option>
+                        <option value="row-reverse">@L["左"]</option>
+                        <option value="row">@L["右"]</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>@L["併記する項目"]</label>
+                    <div class="actions">
+                        <label><input type="checkbox" style="width:auto;" @bind="_showCode" @bind:after="ResetSizes" /> @L["コードの文字列"]</label>
+                        @if (Kind != Locations)
+                        {
+                            <label><input type="checkbox" style="width:auto;" @bind="_showName" @bind:after="ResetSizes" /> @L["名称"]</label>
+                        }
+                        @if (Kind == Locations)
+                        {
+                            <label><input type="checkbox" style="width:auto;" @bind="_showShelfNo" @bind:after="ResetSizes" /> @L["棚番"]</label>
+                        }
+                        @if (Kind != Tools)
+                        {
+                            <label><input type="checkbox" style="width:auto;" @bind="_showWorkCenter" @bind:after="ResetSizes" /> @L["作業区"]</label>
+                        }
+                    </div>
+                </div>
+            </div>
+            @if (IsOneByOne)
+            {
+                <p class="text-muted">@L["1ページに1枚ずつ印刷します。用紙の大きさを空にすると、選んだ中でいちばん大きいラベルに合わせます。プリンター側の用紙の設定も同じ寸法にし、倍率100%で印刷してください。"]</p>
+            }
+            else
+            {
+                <p class="text-muted">@L["大きさは、A4 縦の用紙に倍率100%で印刷したときの値です（コードの大きさは読み取りに必要な余白を含みます）。印刷の画面で「用紙に合わせる」などの拡大・縮小を選ばないでください。"]</p>
+            }
+        </div>
+
+        <div class="card">
+            <div class="actions" style="margin-bottom:8px;">
+                <input type="search" placeholder="@L["コード・名称で絞り込み"]" @bind="_keyword" @bind:event="oninput" />
+                <button type="button" class="btn btn-secondary btn-sm" @onclick="SelectVisible">@L["表示中をすべて選ぶ"]</button>
+                <button type="button" class="btn btn-secondary btn-sm" @onclick="ClearSelection">@L["選択をすべて外す"]</button>
+            </div>
+            @if (Visible.Count == 0)
+            {
+                <p class="text-muted">@L["対象がありません。"]</p>
+            }
+            else
+            {
+                <div style="overflow:auto;max-height:420px;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>@L["印刷"]</th>
+                                <th>@L["コード"]</th>
+                                <th>@L["コードの大きさ（横×縦）"]</th>
+                                <th>@L["全体の大きさ（横×縦）"]</th>
+                                <th>@L["注意"]</th>
+                                <th>@(Kind == Locations ? L["棚番"] : L["名称"])</th>
+                                @if (Kind != Tools)
+                                {
+                                    <th>@L["作業区"]</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Visible)
+                            {
+                                var size = _selected.Contains(item.Id) ? _sizes.GetValueOrDefault(item.Id) : null;
+                                <tr @key="item.Id">
+                                    <td>
+                                        <input type="checkbox" style="width:auto;" aria-label="@item.Code" checked="@_selected.Contains(item.Id)"
+                                               @onchange="e => Toggle(item.Id, e.Value is true)" />
+                                    </td>
+                                    <td>@item.Code</td>
+                                    <td>@(size is null ? "-" : Cm(size.CodeWidth, size.CodeHeight))</td>
+                                    <td>@(size is null ? "-" : Cm(size.Width, size.Height))</td>
+                                    <td style="white-space:normal;min-width:220px;">
+                                        @if (!CanEncode(item))
+                                        {
+                                            <div class="text-danger">@L["この種類のコードで表せない文字があるため印刷しません。QRコードを選んでください。"]</div>
+                                        }
+                                        else if (size is not null && !Fits(size, paper))
+                                        {
+                                            <div class="text-danger">
+                                                @(IsOneByOne
+                                                    ? L["入力した用紙に収まらないため印刷しません。用紙の大きさを見直すか、QRコードを選んでください。"]
+                                                    : L["用紙に収まらないため印刷しません。QRコードを選ぶか、併記する項目を減らしてください。"])
+                                            </div>
+                                        }
+                                        @if (_ambiguousCodes.Contains(item.Code))
+                                        {
+                                            <div class="text-danger">@L["大文字と小文字だけが違うコードがあるため、読み取っても1件に決まりません。"]</div>
+                                        }
+                                    </td>
+                                    <td>@((Kind == Locations ? item.ShelfNo : item.Name) ?? "-")</td>
+                                    @if (Kind != Tools)
+                                    {
+                                        <td>@(item.WorkCenter ?? "-")</td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            <p>
+                @L["{0} 件を選択中", _selected.Count]
+                @if (sheet is not null)
+                {
+                    <br />
+                    @L["最大の大きさ（横×縦）：コード {0}、全体 {1}", Cm(sheet.MaxCodeWidth, sheet.MaxCodeHeight), Cm(sheet.MaxWidth, sheet.MaxHeight)]
+                    <br />
+                    @(IsOneByOne
+                        ? L["1ページ 1 枚、全 {0} ページ", sheet.Pages.Count]
+                        : L["1ページ {0} 枚（横 {1} × 縦 {2}）、全 {3} ページ", sheet.Columns * sheet.Rows, sheet.Columns, sheet.Rows, sheet.Pages.Count])
+                }
+            </p>
+            @if (_measureFailed)
+            {
+                <p class="text-danger">@L["ラベルの大きさを測れないため印刷できません。更新の前の画面がブラウザに残っていることがあります。Ctrl＋F5 で読み込み直してください（タブレットでは、ブラウザの閲覧データのキャッシュを消してから開き直します）。"]</p>
+            }
+            @if (excluded > 0)
+            {
+                <p class="text-danger">@L["選択したうち {0} 件は印刷されません。一覧の注意を確認してください。", excluded]</p>
+            }
+        </div>
+    </div>
+
+    @if (sheet is not null)
+    {
+        <PrintButton Label="@L["ラベルを印刷 / PDF出力"]" />
+
+        <div class="print-sheet label-pages">
+            @foreach (var page in sheet.Pages)
+            {
+                <div class="label-page @(IsOneByOne ? "label-page-single" : null)" style="@sheet.PageStyle">
+                    @foreach (var item in page)
+                    {
+                        @LabelOf(item)
+                    }
+                </div>
+            }
+        </div>
+    }
+
+    @* まだ大きさの分からないものだけを画面の外に描いて測る *@
+    <div class="print-sheet label-measure no-print" aria-hidden="true" @ref="_measureBox">
+        @foreach (var item in Pending)
+        {
+            @LabelOf(item)
+        }
+    </div>
+}
+
+@code {
+    private const string Locations = "locations";
+    private const string Equipments = "equipments";
+    private const string Tools = "tools";
+
+    private const string OneByOne = "one-by-one";
+
+    /// <summary>CSS の 1cm（96dpi）</summary>
+    private const double PxPerCm = 96 / 2.54;
+
+    /// <summary>A4 縦から上下左右 10mm の余白を除いた範囲。端数で次のページへあふれないよう 1px 控える</summary>
+    private const double PageWidth = (19.0 * PxPerCm) - 1;
+    private const double PageHeight = (27.7 * PxPerCm) - 1;
+
+    /// <summary>ラベルとラベルの間（px）</summary>
+    private const double Gap = 6;
+
+    /// <summary>1枚ずつ印刷するときに入力できる用紙の大きさ（cm）</summary>
+    private const decimal MinPaper = 1;
+    private const decimal MaxPaper = 50;
+
+    /// <summary>印刷するマスタ（locations / equipments / tools）</summary>
+    [Parameter] public string Kind { get; set; } = "";
+
+    private sealed record LabelItem(int Id, string Code, string? Name, string? ShelfNo, string? WorkCenter);
+
+    private sealed record LabelSize(double CodeWidth, double CodeHeight, double Width, double Height);
+
+    private sealed record SheetLayout(
+        int Columns, int Rows, double MaxCodeWidth, double MaxCodeHeight, double MaxWidth, double MaxHeight,
+        List<LabelItem[]> Pages, string PageStyle);
+
+    private sealed record PaperSize(decimal Width, decimal Height);
+
+    private List<LabelItem>? _items;
+    private HashSet<string> _ambiguousCodes = [];
+    private readonly HashSet<int> _selected = [];
+
+    /// <summary>今の設定（種類・併記）で測った大きさ。設定を変えたら測り直す</summary>
+    private readonly Dictionary<int, LabelSize> _sizes = [];
+    private int _revision;
+    private ElementReference _measureBox;
+
+    /// <summary>大きさを測れなかった（画面を読み込み直すまで印刷できない）</summary>
+    private bool _measureFailed;
+
+    private string _codeType = PrintCodeTypes.Code128;
+    private string _direction = "column";
+    private string _printMode = "sheet";
+
+    /// <summary>1枚ずつ（1ラベル＝1ページ）印刷するか</summary>
+    private bool IsOneByOne => _printMode == OneByOne;
+
+    /// <summary>入力した用紙の大きさ（cm）。null は選んだ中でいちばん大きいラベルに合わせる</summary>
+    private decimal? _paperWidth;
+    private decimal? _paperHeight;
+    private bool _showCode = true;
+    private bool _showName;
+    private bool _showShelfNo;
+    private bool _showWorkCenter;
+    private string _keyword = string.Empty;
+
+    private string Title => Kind switch
+    {
+        Locations => L["ロケーションのラベル"],
+        Equipments => L["設備のラベル"],
+        _ => L["治工具のラベル"],
+    };
+
+    private List<LabelItem> Visible =>
+        [.. (_items ?? []).Where(i => _keyword.Trim() is var word
+            && (i.Code.Contains(word, StringComparison.OrdinalIgnoreCase)
+                || i.Name?.Contains(word, StringComparison.OrdinalIgnoreCase) == true))];
+
+    private IEnumerable<LabelItem> Printable => (_items ?? []).Where(i => _selected.Contains(i.Id) && CanEncode(i));
+
+    private List<LabelItem> Pending => [.. Printable.Where(i => !_sizes.ContainsKey(i.Id))];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _items = null;
+        _selected.Clear();
+        ResetSizes();
+
+        // 種類は工場の設定を初期値にする（ここで変えても設定は変わらない）。知らない種類は PrintCode と同じく Code128
+        var settings = await Http.GetFromJsonAsync<PrintSettingsResponse>("api/print-settings");
+        _codeType = settings is not null && PrintCodeTypes.All.Contains(settings.CodeType)
+            ? settings.CodeType
+            : PrintCodeTypes.Code128;
+
+        List<LabelItem> items = Kind switch
+        {
+            Locations => [.. (await Http.GetFromJsonAsync<List<LocationResponse>>("api/locations") ?? [])
+                .Select(x => new LabelItem(x.Id, x.Code, null, x.ShelfNo, WorkCenterOf(x.WorkCenterCode, x.WorkCenterName)))],
+            Equipments => [.. (await Http.GetFromJsonAsync<List<EquipmentResponse>>("api/equipments") ?? [])
+                .Select(x => new LabelItem(x.Id, x.AssetNo, x.Name, null, WorkCenterOf(x.WorkCenterCode, x.WorkCenterName)))],
+            Tools => [.. (await Http.GetFromJsonAsync<List<ToolResponse>>("api/tools") ?? [])
+                .Select(x => new LabelItem(x.Id, x.Code, x.Name, null, null))],
+            _ => [],
+        };
+        // 選ぶ欄は大文字小文字を区別せずに探すので、それだけが違うコードは1件に決まらない
+        _ambiguousCodes = [.. items.GroupBy(i => i.Code, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() > 1).SelectMany(g => g).Select(i => i.Code)];
+        _items = items;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var batch = Pending;
+        if (batch.Count == 0 || _measureFailed)
+        {
+            return;
+        }
+        var revision = _revision;
+        double[][] sizes;
+        try
+        {
+            sizes = await JS.InvokeAsync<double[][]>("mesApp.measureLabels", _measureBox);
+        }
+        catch (JSException)
+        {
+            // 更新直後にブラウザが前の版の app.js を使っている場合など。大きさが分からないと印刷できないので、読み込み直してもらう
+            _measureFailed = true;
+            StateHasChanged();
+            return;
+        }
+        // 測っている間に設定や選択が変わったら捨てる（変わった後の描画でもう一度測る）
+        if (revision != _revision || sizes.Length != batch.Count)
+        {
+            return;
+        }
+        for (var i = 0; i < batch.Count; i++)
+        {
+            _sizes[batch[i].Id] = new LabelSize(sizes[i][0], sizes[i][1], sizes[i][2], sizes[i][3]);
+        }
+        StateHasChanged();
+    }
+
+    private void ResetSizes()
+    {
+        _sizes.Clear();
+        _revision++;
+    }
+
+    private void Toggle(int id, bool selected)
+    {
+        _revision++;
+        if (selected)
+        {
+            _selected.Add(id);
+        }
+        else
+        {
+            _selected.Remove(id);
+        }
+    }
+
+    private void SelectVisible()
+    {
+        _revision++;
+        _selected.UnionWith(Visible.Select(i => i.Id));
+    }
+
+    private void ClearSelection()
+    {
+        _revision++;
+        _selected.Clear();
+    }
+
+    private bool CanEncode(LabelItem item) => _codeType switch
+    {
+        PrintCodeTypes.Code128 or PrintCodeTypes.Both => Code128.CanEncode(item.Code),
+        PrintCodeTypes.Code39 => Code39.CanEncode(item.Code),
+        _ => true,
+    };
+
+    /// <summary>1枚ずつ印刷するときの用紙。何も選んでいなければ（大きさが決まらなければ）null</summary>
+    private PaperSize? Paper
+    {
+        get
+        {
+            var sizes = Printable.Select(i => _sizes.GetValueOrDefault(i.Id)).OfType<LabelSize>().ToList();
+            var width = _paperWidth ?? (sizes.Count == 0 ? null : RoundUp(sizes.Max(s => s.Width)));
+            var height = _paperHeight ?? (sizes.Count == 0 ? null : RoundUp(sizes.Max(s => s.Height)));
+            return width is { } w && height is { } h ? new PaperSize(w, h) : null;
+        }
+    }
+
+    /// <summary>px を 0.1cm 単位に切り上げる（<see cref="Fits"/> が控える 1px を足しておく）</summary>
+    private static decimal? RoundUp(double px) => Math.Ceiling((decimal)((px + 1) / PxPerCm) * 10) / 10;
+
+    private static decimal? ToPaper(object? value) =>
+        decimal.TryParse(value?.ToString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var cm)
+        && cm is >= MinPaper and <= MaxPaper ? cm : null;
+
+    private string PageRule => !IsOneByOne
+        ? "size: A4 portrait; margin: 10mm;"
+        : Paper is { } paper
+            ? string.Create(CultureInfo.InvariantCulture, $"size: {paper.Width}cm {paper.Height}cm; margin: 0;")
+            : "margin: 0;";
+
+    private bool Fits(LabelSize size, PaperSize? paper) => !IsOneByOne
+        ? size.Width <= PageWidth && size.Height <= PageHeight
+        : paper is not null
+            && size.Width <= ((double)paper.Width * PxPerCm) - 1 && size.Height <= ((double)paper.Height * PxPerCm) - 1;
+
+    /// <summary>
+    /// ページに分ける。並べるときは、いちばん大きいラベルに合わせて列と行を決める。測り終わるまでは null
+    /// </summary>
+    private SheetLayout? BuildLayout()
+    {
+        if (Pending.Count > 0)
+        {
+            return null;
+        }
+        var paper = Paper;
+        var items = Printable.Where(i => Fits(_sizes[i.Id], paper)).ToList();
+        if (items.Count == 0)
+        {
+            return null;
+        }
+        var sizes = items.Select(i => _sizes[i.Id]).ToList();
+        var width = sizes.Max(s => s.Width);
+        var height = sizes.Max(s => s.Height);
+        if (IsOneByOne)
+        {
+            // 高さは 1px 控える（端数で白紙のページが挟まらないように）
+            return new SheetLayout(1, 1, sizes.Max(s => s.CodeWidth), sizes.Max(s => s.CodeHeight), width, height,
+                [.. items.Chunk(1)], string.Create(CultureInfo.InvariantCulture,
+                    $"width:{paper!.Width}cm;height:calc({paper.Height}cm - 1px);"));
+        }
+        var columns = (int)((PageWidth + Gap) / (width + Gap));
+        var rows = (int)((PageHeight + Gap) / (height + Gap));
+        return new SheetLayout(columns, rows, sizes.Max(s => s.CodeWidth), sizes.Max(s => s.CodeHeight), width, height,
+            [.. items.Chunk(columns * rows)], string.Create(CultureInfo.InvariantCulture,
+                $"grid-template-columns:repeat({columns},{width:0.###}px);grid-auto-rows:{height:0.###}px;gap:{Gap}px;"));
+    }
+
+    private IEnumerable<string> TextsOf(LabelItem item) =>
+        new[]
+        {
+            _showCode ? item.Code : null,
+            _showName ? item.Name : null,
+            _showShelfNo ? item.ShelfNo : null,
+            _showWorkCenter ? item.WorkCenter : null,
+        }.OfType<string>().Where(t => !string.IsNullOrWhiteSpace(t));
+
+    private static string? WorkCenterOf(string? code, string? name) => code is null ? null : $"{code} {name}";
+
+    private static string Cm(double width, double height) => string.Create(CultureInfo.InvariantCulture,
+        $"{width / PxPerCm:0.0} × {height / PxPerCm:0.0} cm");
+
+    private RenderFragment LabelOf(LabelItem item) =>
+        @<div class="code-label" style="flex-direction:@_direction;" @key="item.Id">
+            <div class="code-label-code">
+                @if (_codeType is PrintCodeTypes.Code128 or PrintCodeTypes.Both)
+                {
+                    @((MarkupString)Code128.ToSvg(item.Code))
+                }
+                @if (_codeType is PrintCodeTypes.QrCode or PrintCodeTypes.Both)
+                {
+                    @((MarkupString)QrCodeSvg.ToSvg(item.Code))
+                }
+                @if (_codeType is PrintCodeTypes.Code39)
+                {
+                    @* Code39 の図は左右の余白を持たないので、読み取りに要る10モジュール分をここで足す *@
+                    <div style="padding:0 20px;">@((MarkupString)Code39.ToSvg(item.Code))</div>
+                }
+            </div>
+            @if (TextsOf(item).ToList() is { Count: > 0 } texts)
+            {
+                <div class="code-label-text">
+                    @foreach (var text in texts)
+                    {
+                        <div>@text</div>
+                    }
+                </div>
+            }
+        </div>;
+}
