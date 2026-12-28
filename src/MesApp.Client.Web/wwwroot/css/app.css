@@ -287,6 +287,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 .btn-danger { background: var(--danger); color: var(--on-danger); }
 .btn-danger:hover { background: var(--danger-hover); }
 .btn-sm { padding: 2px 8px; font-size: 12px; }
+/* ファイル選択をボタンの見た目にする（Shared/NonconformancePhotos）。入力欄は透明にして重ね、キーボードでも選べるように残す */
+.file-btn { position: relative; overflow: hidden; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file-btn:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 /* バッジ・メッセージ */
 .badge {

@@ -54,6 +54,9 @@ Decide which database to use before you start operating. If you switch the setti
 
 ## Backups  {#backup}
 
+[Photos of nonconformances](quality.html#nc-photos) are also stored in the database, so a database backup includes them.
+The database grows as photos are added (up to 10 MB per nonconformance with the default limits).
+
 ### SQLite
 
 <div class="warn">

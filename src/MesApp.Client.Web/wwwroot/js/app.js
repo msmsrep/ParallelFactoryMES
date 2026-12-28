@@ -1,4 +1,4 @@
-// Parallel Factory MES クライアント用JS（帳票印刷・バーコード/QRスキャン・CSVダウンロード。Spec.md 3.8）
+// Parallel Factory MES クライアント用JS（帳票印刷・バーコード/QRスキャン・CSVダウンロード・写真。Spec.md 3.8）
 window.mesApp = {
     // 表示言語（Spec.md 7.9）。ブラウザごとに保存する。保存領域が使えなければ既定の言語で動く
     culture: {
@@ -36,6 +36,47 @@ window.mesApp = {
         link.click();
         document.body.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+
+    // 不適合の写真（Spec.md 3.3）。画像の処理はブラウザに任せ、サーバーには収まった画像だけを送る
+    photos: {
+        createUrl: (bytes, contentType) => URL.createObjectURL(new Blob([bytes], { type: contentType })),
+        revokeUrl: url => URL.revokeObjectURL(url),
+
+        // 上限（バイト）に収まる JPEG にする。画像として読めない・収まらないときは null。
+        // 描き直すので、撮影場所などの付帯情報は残らない。向きは描くときに反映される
+        compress: async (bytes, maxBytes) => {
+            let bitmap;
+            try {
+                bitmap = await createImageBitmap(new Blob([bytes]), { imageOrientation: 'from-image' });
+            } catch {
+                return null;
+            }
+            try {
+                const canvas = document.createElement('canvas');
+                // 端末によっては大きな canvas を描けない（約1,600万画素まで）ので、先にそこまで縮める
+                let scale = Math.min(1, Math.sqrt(16000000 / (bitmap.width * bitmap.height)));
+                // 長辺が320を切ると傷などが見分けられないので、そこで諦める
+                while (Math.max(bitmap.width, bitmap.height) * scale >= 320) {
+                    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+                    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+                    const context = canvas.getContext('2d');
+                    context.fillStyle = '#fff'; // JPEG は透明を持てない（塗らないと黒くなる）
+                    context.fillRect(0, 0, canvas.width, canvas.height);
+                    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+                    for (const quality of [0.85, 0.7]) {
+                        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+                        if (blob && blob.size <= maxBytes) {
+                            return new Uint8Array(await blob.arrayBuffer());
+                        }
+                    }
+                    scale *= 0.8;
+                }
+                return null;
+            } finally {
+                bitmap.close();
+            }
+        },
     },
 
     // カメラでのバーコード・QRコードの読み取り（Spec.md 3.8）。同時に開くカメラは1つだけ

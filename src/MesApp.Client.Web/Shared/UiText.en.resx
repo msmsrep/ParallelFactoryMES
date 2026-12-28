@@ -5061,4 +5061,100 @@
   <data name="USBリーダーで読み取るコード" xml:space="preserve">
     <value>Code scanned with a USB reader</value>
   </data>
+  <data name="写真" xml:space="preserve">
+    <value>Photos</value>
+  </data>
+  <data name="不適合 {0} の写真 {1} 枚をまだ保存できていません。" xml:space="preserve">
+    <value>{1} photo(s) of nonconformance {0} have not been saved yet.</value>
+  </data>
+  <data name="写真をもう一度送る" xml:space="preserve">
+    <value>Send photos again</value>
+  </data>
+  <data name="写真を破棄" xml:space="preserve">
+    <value>Discard photos</value>
+  </data>
+  <data name="写真を閉じる" xml:space="preserve">
+    <value>Close photos</value>
+  </data>
+  <data name="写真（{0}）" xml:space="preserve">
+    <value>Photos ({0})</value>
+  </data>
+  <data name="撮影" xml:space="preserve">
+    <value>Take photo</value>
+  </data>
+  <data name="画像ファイルを選ぶ" xml:space="preserve">
+    <value>Choose image files</value>
+  </data>
+  <data name="JPEG / PNG、{0} 枚まで・1枚 {1} MB まで" xml:space="preserve">
+    <value>JPEG / PNG, up to {0} photos, {1} MB each</value>
+  </data>
+  <data name="上限（1枚 {0} MB）を超える写真があります。圧縮しますか？" xml:space="preserve">
+    <value>Some photos exceed the limit ({0} MB each). Compress them?</value>
+  </data>
+  <data name="はい、圧縮する" xml:space="preserve">
+    <value>Yes, compress</value>
+  </data>
+  <data name="いいえ、保存しない" xml:space="preserve">
+    <value>No, do not save</value>
+  </data>
+  <data name="処理しています..." xml:space="preserve">
+    <value>Processing...</value>
+  </data>
+  <data name="不適合の写真" xml:space="preserve">
+    <value>Nonconformance photo</value>
+  </data>
+  <data name="写真を表示できませんでした。" xml:space="preserve">
+    <value>The photo could not be displayed.</value>
+  </data>
+  <data name="小さくする" xml:space="preserve">
+    <value>Shrink</value>
+  </data>
+  <data name="拡大" xml:space="preserve">
+    <value>Enlarge</value>
+  </data>
+  <data name="外す" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="削除する（元に戻せません）" xml:space="preserve">
+    <value>Delete (cannot be undone)</value>
+  </data>
+  <data name="写真の上限を取得できませんでした。" xml:space="preserve">
+    <value>The photo limits could not be loaded.</value>
+  </data>
+  <data name="写真の保存に失敗しました。" xml:space="preserve">
+    <value>Failed to save the photo.</value>
+  </data>
+  <data name="不適合 {0} に写真を保存しました。" xml:space="preserve">
+    <value>The photos were saved to nonconformance {0}.</value>
+  </data>
+  <data name="写真を読み込めませんでした。" xml:space="preserve">
+    <value>The photos could not be loaded.</value>
+  </data>
+  <data name="写真は1件の不適合に {0} 枚までです。今 {1} 枚あり、{2} 枚を足すと超えるため、追加しませんでした。" xml:space="preserve">
+    <value>Up to {0} photos are allowed per nonconformance. There are {1} now, and adding {2} would exceed the limit, so none were added.</value>
+  </data>
+  <data name="{0}：大きすぎるため読み込めません（{1} MB まで）。" xml:space="preserve">
+    <value>{0}: too large to load (up to {1} MB).</value>
+  </data>
+  <data name="{0}：JPEG か PNG の画像だけを保存できます。" xml:space="preserve">
+    <value>{0}: only JPEG or PNG images can be saved.</value>
+  </data>
+  <data name="{0}：上限に収まるまで圧縮できなかったため、保存しませんでした。" xml:space="preserve">
+    <value>{0}: not saved because it could not be compressed to fit the limit.</value>
+  </data>
+  <data name="{0}：圧縮しました（{1} → {2}）。" xml:space="preserve">
+    <value>{0}: compressed ({1} → {2}).</value>
+  </data>
+  <data name="写真を圧縮できませんでした。" xml:space="preserve">
+    <value>The photos could not be compressed.</value>
+  </data>
+  <data name="写真の削除に失敗しました。" xml:space="preserve">
+    <value>Failed to delete the photo.</value>
+  </data>
+  <data name="写真の処理が終わっていません。圧縮するかどうかを選んでから起票してください。" xml:space="preserve">
+    <value>The photos are not ready yet. Choose whether to compress them before raising the nonconformance.</value>
+  </data>
+  <data name="不適合 {0} は起票しましたが、保存できなかった写真があります。起票欄の「写真をもう一度送る」を押してください。" xml:space="preserve">
+    <value>Nonconformance {0} was raised, but some photos could not be saved. Press "Send photos again" in the entry form.</value>
+  </data>
 </root>
