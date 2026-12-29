@@ -30,11 +30,12 @@ else
     <div class="card">
         <strong>@L["使う機能"]</strong>
         <p>@string.Join(L["、"].Value, OnboardingCatalog.Features.Where(f => _selection.Features.Contains(f.Key)).Select(f => OnboardingCatalog.Text(f.Title)))</p>
-        <AuthorizeView Roles="@MesRoleGroups.UserAdmin">
-            <div class="actions">
+        <div class="actions">
+            <a class="btn btn-secondary btn-sm" href="onboarding/usage">@L["品目ごとの使い方を見る・印刷する"]</a>
+            <AuthorizeView Roles="@MesRoleGroups.UserAdmin">
                 <button class="btn btn-secondary btn-sm" @onclick="Edit">@L["機能を選び直す"]</button>
-            </div>
-        </AuthorizeView>
+            </AuthorizeView>
+        </div>
     </div>
     <OnboardingChecklist />
 }

@@ -1,0 +1,303 @@
+@* 登録したマスタの名前が入った「使い方」（Spec.md 3.8・6.1。業務プロセスには当たらない共通基盤。docs-dev/OnboardingTasks.md ONB-04）。
+   値は API がその時点のマスタから返し、手順の文だけをここで組み立てる。保存しないので、マスタを変えて開き直せば手順も変わる *@
+@page "/onboarding/usage"
+@attribute [Authorize]
+@inject HttpClient Http
+
+<PageTitle>@L["使い方 - Parallel Factory MES"]</PageTitle>
+
+<div class="no-print">
+    <h1>@L["品目ごとの使い方"]</h1>
+    <p class="text-muted">@L["登録してある工順・部材・検査基準と、使う機能に合わせて、製造指図から始まる日々の手順を出します。印刷して現場に貼れます。"]</p>
+    <div class="card">
+        <div class="form-grid">
+            <div class="form-field">
+                <label>@L["作る品目"]</label>
+                <OptionSelect TItem="ProductResponse" Endpoint="api/products/options"
+                              Value="_productId" ValueChanged="SelectAsync"
+                              Filter="p => p.Type != ProductType.Material"
+                              ValueOf="p => p.Id" CodeOf="p => p.Code"
+                              LabelOf='@(p => $"{p.Code} {p.Name}")' />
+            </div>
+        </div>
+        <div class="actions">
+            @if (_sections.Count > 0)
+            {
+                <PrintButton Label="@L["使い方を印刷 / PDF出力"]" />
+            }
+            <a class="btn btn-secondary" href="onboarding">@L["導入ナビへ戻る"]</a>
+        </div>
+    </div>
+    <Notice Error="@_error" />
+
+    @foreach (var (step, check) in Gaps)
+    {
+        <div class="card" @key="step.Key">
+            <strong>@L["足りないもの：{0}", OnboardingCatalog.Text(step.Title)]</strong>
+            <p>@OnboardingCatalog.Text(step.Description)</p>
+            @if (check is not null)
+            {
+                <OnboardingCheckAlert Step="step" Check="check" />
+            }
+            <div class="actions">
+                <a class="btn btn-sm" href="@($"{step.Path}?tab={step.MasterTab}")">@L["画面を開く"]</a>
+                <a class="btn btn-sm btn-secondary" href="@GuideLinks.Of(step.Guide)" target="_blank" rel="noopener">@L["ガイドを読む"]</a>
+            </div>
+        </div>
+    }
+</div>
+
+@if (_usage is null)
+{
+    @if (_error is null)
+    {
+        <p class="text-muted">@L["読み込み中..."]</p>
+    }
+}
+else if (_sections.Count > 0)
+{
+    var no = 0;
+    <div class="print-sheet usage-sheet">
+        <h1>@L["使い方：{0}", ProductName]</h1>
+        <p class="text-muted">
+            @L["印刷日：{0}。マスタか使う機能を変えたら、印刷し直してください。", DateTime.Today.ToString("yyyy-MM-dd")]
+        </p>
+        @foreach (var section in _sections)
+        {
+            <section>
+                <h2>@EnumLabels.Role(section.Role)</h2>
+                <ol start="@(no + 1)">
+                    @foreach (var step in section.Steps)
+                    {
+                        no++;
+                        <li>
+                            <a href="@step.Path">@NavMenuLabels.Of(step.Path, L)</a>
+                            <div>@step.Text</div>
+                            @if (step.Notes.Count > 0)
+                            {
+                                <ul>
+                                    @foreach (var note in step.Notes)
+                                    {
+                                        <li>@note</li>
+                                    }
+                                </ul>
+                            }
+                        </li>
+                    }
+                </ol>
+            </section>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>手順1つ。Path は開く画面（<c>NavMenuLabels</c> で画面名にする）、Notes は工程ごと・部材ごとの補足</summary>
+    private sealed record UsageStep(string Path, string Text, List<string> Notes);
+
+    /// <summary>続けて同じ役割の人が行う手順のまとまり</summary>
+    private sealed record Section(string Role, List<UsageStep> Steps);
+
+    private int _productId;
+    private OnboardingUsageResponse? _usage;
+    /// <summary>入庫先。実績入力の画面と同じ推奨の先頭（D-40-40-03）。候補が無ければ null</summary>
+    private string? _outputLocation;
+    private List<Section> _sections = [];
+    private string? _error;
+
+    private string ProductName => $"{_usage!.Product!.Code} {_usage.Product.Name}";
+
+    /// <summary>足りないものと、その登録の手順の定義。サーバーだけが新しくて定義に無いものは飛ばす</summary>
+    private IEnumerable<(OnboardingStep Step, OnboardingCheckResult? Check)> Gaps =>
+        (_usage?.Gaps ?? [])
+            .Select(g => (Step: OnboardingCatalog.Steps.FirstOrDefault(s => s.Key == g.StepKey), g.Check))
+            .Where(g => g.Step is not null).Select(g => (g.Step!, g.Check));
+
+    protected override Task OnInitializedAsync() => LoadAsync("api/onboarding/usage");
+
+    private Task SelectAsync(int productId)
+    {
+        _productId = productId;
+        return productId == 0 ? Task.CompletedTask : LoadAsync($"api/onboarding/usage?productId={productId}");
+    }
+
+    private async Task LoadAsync(string url)
+    {
+        _error = null;
+        _usage = null;
+        _sections = [];
+        using var response = await Http.GetAsync(url);
+        if (await response.ReadErrorAsync(L["読み込みに失敗しました。"]) is { } error)
+        {
+            _error = error;
+            return;
+        }
+        var usage = await response.Content.ReadFromJsonAsync<OnboardingUsageResponse>();
+        if (usage?.Product is { } product)
+        {
+            _productId = product.Id;
+            _outputLocation = (await Http.GetFromJsonAsync<List<LocationRecommendationResponse>>(
+                $"api/locations/recommendations?productId={product.Id}&limit=1"))?.FirstOrDefault()?.Code;
+        }
+        _usage = usage;
+        if (usage is { Product: not null, Processes.Count: > 0 })
+        {
+            _sections = Build(usage, usage.Product);
+        }
+    }
+
+    private bool Uses(string feature) => _usage!.Features.Contains(feature);
+
+    /// <summary>行う順に手順を並べる。選んでいない機能の手順は足さないので、番号は自然に詰まる</summary>
+    private List<Section> Build(OnboardingUsageResponse usage, OnboardingUsageProduct product)
+    {
+        var sections = new List<Section>();
+        void Add(string role, string path, string text, params IEnumerable<string> notes)
+        {
+            if (sections.LastOrDefault()?.Role != role)
+            {
+                sections.Add(new Section(role, []));
+            }
+            sections[^1].Steps.Add(new UsageStep(path, text, [.. notes]));
+        }
+
+        if (Uses(OnboardingCatalog.Materials))
+        {
+            AddMaterials(usage, Add);
+        }
+
+        Add(MesRoles.ProductionManager, "manufacturing-orders",
+            L["「指図登録」で品目「{0}」を選び、数量を入れて「登録」を押す。", ProductName]);
+        Add(MesRoles.ProductionManager, "manufacturing-orders",
+            L["登録した指図の「詳細」を開き、「承認」、「工程展開」の順に押す。作業指示が {0} 件できる：{1}。",
+                usage.Processes.Count, string.Join(" → ", usage.Processes.Select(p => p.Name))]);
+        if (Uses(OnboardingCatalog.Dispatch))
+        {
+            Add(MesRoles.ProductionManager, "dispatch",
+                L["作業指示ごとに作業者と設備を選び、「割当」を押す。"],
+                usage.Processes.Where(p => p.Equipments.Count > 0)
+                    .Select(p => L["「{0}」の設備：{1}", p.Name, Join(p.Equipments)].Value));
+        }
+
+        foreach (var process in usage.Processes)
+        {
+            AddProcess(usage, process, process == usage.Processes[^1], Add);
+        }
+
+        if (!usage.AutoApprovesWorkOrders)
+        {
+            Add(MesRoles.ProductionManager, "work-orders",
+                L["作業指示ごとに「実績入力」を開き、一番下の「製造完了承認」を押す。全部を承認すると、製造指図が完了する。"]);
+        }
+
+        if (usage.FinalInspectionItems.Count > 0)
+        {
+            Add(MesRoles.QualityControl, "inspections",
+                L["検査種別「完成品検査」と、できあがったロットを選び、「検査指示を発行」を押す。"]);
+            AddInspectionResult(usage.FinalInspectionItems, Add);
+        }
+
+        // 半製品は次の品目の部材になるので、出荷の手順は製品だけに出す
+        if (Uses(OnboardingCatalog.Shipping) && product.Type == ProductType.Product)
+        {
+            Add(MesRoles.Logistics, "shipping",
+                L["出荷先を入れ、品目「{0}」と数量を選んで「明細に追加」、「出荷指示を作成」の順に押す。", ProductName]);
+            Add(MesRoles.QualityAssurance, "shipment-judgments",
+                L["対象の出荷指示を選び、判定を「{0}」にして「判定を登録」を押す。続けて、一覧の「承認」を押す。",
+                    EnumLabels.Of(ShipmentJudgmentResult.Approved)]);
+            Add(MesRoles.Logistics, "shipping",
+                L["出荷指示で出荷するロットと数量を選び、「出荷実行・完了報告」を押す。"]);
+        }
+        return sections;
+    }
+
+    private delegate void AddStep(string role, string path, string text, params IEnumerable<string> notes);
+
+    private void AddMaterials(OnboardingUsageResponse usage, AddStep add)
+    {
+        // 同じ部材を複数の工程で使うことがあるので、受入では1回だけ挙げる
+        var purchased = usage.Materials.Where(m => m.Type == ProductType.Material).DistinctBy(m => m.Code).ToList();
+        if (purchased.Count > 0)
+        {
+            add(MesRoles.Logistics, "receiving",
+                L["部材が届いたら、品目・数量・入庫先を入れて「受入登録」を押す。"],
+                purchased.Select(m => m.IsAlternative ? L["{0}（代替部品）", MaterialName(m)].Value : MaterialName(m)));
+        }
+        var inspected = purchased.Where(m => m.ReceivingInspectionItems.Count > 0).ToList();
+        if (inspected.Count > 0)
+        {
+            add(MesRoles.QualityControl, "inspections",
+                L["検査種別「受入検査」と、受け入れたロットを選び、「検査指示を発行」を押す。判定が済むまで、そのロットは使えない。"],
+                inspected.Select(MaterialName));
+            AddInspectionResult([.. inspected.SelectMany(m => m.ReceivingInspectionItems).Distinct()], add);
+        }
+        var made = usage.Materials.Where(m => m.Type != ProductType.Material).DistinctBy(m => m.Code).ToList();
+        if (made.Count > 0)
+        {
+            add(MesRoles.ProductionManager, "manufacturing-orders",
+                L["部材に使う半製品の在庫が足りなければ、先に製造指図で作る。手順は、その品目の使い方を見る。"],
+                made.Select(MaterialName));
+        }
+    }
+
+    private void AddProcess(OnboardingUsageResponse usage, OnboardingUsageProcess process, bool isFinal, AddStep add)
+    {
+        var start = new List<string>();
+        if (process.RequiredSkill is { } skill)
+        {
+            start.Add(L["着手できるのは、スキル・資格「{0}」を持つ人だけ。", skill]);
+        }
+        if (process.Checklist is { } checklist)
+        {
+            start.Add(L["着手の前に、一覧の「段取り」を開いて、チェックリスト「{0}」を記録する。", checklist]);
+        }
+        if (process.WorkProcedure is { } procedure)
+        {
+            start.Add(L["作業のしかたは、同じ画面の作業手順書「{0}」で確かめる。", procedure]);
+        }
+        add(MesRoles.Operator, "work-orders",
+            L["工程「{0}」の作業指示の「実績入力」を開き、「着手」を押す。", process.Name], start);
+
+        var record = new List<string>();
+        if (process.ControlItems.Count > 0)
+        {
+            record.Add(L["製造条件を記録する：{0}。", Join(process.ControlItems)]);
+        }
+        var consumed = usage.Materials.Where(m => m.ConsumedAtSequence == process.Sequence).ToList();
+        var main = consumed.Where(m => !m.IsAlternative).ToList();
+        if (main.Count > 0)
+        {
+            record.Add(L["「バックフラッシュ」にチェックを入れると、作った数に合わせて部材の在庫が減る。1{0}あたり：{1}。",
+                usage.Product!.Unit, Join(main.Select(m => L["{0} を {1} {2}", MaterialName(m), m.QuantityPer.ToString("0.######"), m.Unit].Value))]);
+        }
+        var alternatives = consumed.Where(m => m.IsAlternative).ToList();
+        if (alternatives.Count > 0)
+        {
+            // バックフラッシュは主材料を全数引くので、代替品と併用すると二重に減る
+            record.Add(L["代替部品（{0}）を使うときは、バックフラッシュを使わず、「部材投入」で使った部材を全部記録する。",
+                Join(alternatives.Select(MaterialName))]);
+        }
+        add(MesRoles.Operator, "work-orders",
+            (isFinal, _outputLocation) switch
+            {
+                (false, _) => L["作業が終わったら、工程「{0}」の良品数と不良数を入れて「実績を登録」を押す。", process.Name],
+                (true, { } location) => L["作業が終わったら、最終工程「{0}」の良品数と不良数を入れ、入庫先の棚「{1}」を選んで「実績を登録」を押す。", process.Name, location],
+                _ => L["作業が終わったら、最終工程「{0}」の良品数と不良数を入れ、入庫先の棚を選んで「実績を登録」を押す。", process.Name],
+            }, record);
+
+        if (process.InspectionItems.Count > 0)
+        {
+            add(MesRoles.QualityControl, "inspections",
+                L["検査種別「工程内検査」と、工程「{0}」の作業指示を選び、「検査指示を発行」を押す。", process.Name]);
+            AddInspectionResult(process.InspectionItems, add);
+        }
+    }
+
+    private void AddInspectionResult(List<string> items, AddStep add) =>
+        add(MesRoles.QualityControl, "inspections",
+            L["検査指示の「詳細・実績入力」で結果を入れて「検査実績を登録」を押し、「判定する」、「検査承認」の順に押す。"],
+            [L["検査項目：{0}", Join(items)].Value]);
+
+    private static string MaterialName(OnboardingUsageMaterial material) => $"{material.Code} {material.Name}";
+
+    private string Join(IEnumerable<string> names) => string.Join(L["、"].Value, names);
+}

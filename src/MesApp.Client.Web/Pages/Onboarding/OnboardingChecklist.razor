@@ -69,9 +69,7 @@ else
         <p>@OnboardingCatalog.Text(item.Step.Description)</p>
         @foreach (var check in item.Progress.Checks)
         {
-            <div class="alert alert-warning">
-                @CheckText(item.Step, check)
-            </div>
+            <OnboardingCheckAlert Step="item.Step" Check="check" />
         }
         <div class="actions">
             @if (item.Step.Path is { } path)
@@ -81,39 +79,6 @@ else
             <a class="btn btn-sm btn-secondary" href="@GuideLinks.Of(item.Step.Guide)" target="_blank" rel="noopener">@L["ガイドを読む"]</a>
         </div>
     </text>;
-
-    private string CheckText(OnboardingStep step, OnboardingCheckResult check)
-    {
-        var title = step.Checks?.FirstOrDefault(c => c.Key == check.Key)?.Title;
-        var text = title is null ? check.Key : OnboardingCatalog.Text(title);
-        if (check.Items.Count == 0)
-        {
-            return text;
-        }
-        var names = string.Join(L["、"].Value, check.Items.Select(i => ItemText(check.Key, i)));
-        return check.Total > check.Items.Count
-            ? L["{0}：{1} ほか {2} 件", text, names, check.Total - check.Items.Count]
-            : L["{0}：{1}", text, names];
-    }
-
-    /// <summary>関係するコードは「確認」によって意味が違うので、何のコードかを添える</summary>
-    private string ItemText(string checkKey, OnboardingCheckItem item)
-    {
-        var name = $"{item.Code} {item.Name}";
-        if (item.RelatedCode is null)
-        {
-            return name;
-        }
-        if (checkKey == OnboardingCatalog.MaterialsWithUnknownSequence.Key)
-        {
-            return L["{0}（親品目 {1}）", name, item.RelatedCode];
-        }
-        if (checkKey == OnboardingCatalog.ProcessesWithoutQualifiedUser.Key)
-        {
-            return L["{0}（必要なスキル {1}）", name, item.RelatedCode];
-        }
-        return L["{0}（製造指図 {1}）", name, item.RelatedCode];
-    }
 
     private static string BadgeClass(OnboardingStepStatus status) => status switch
     {

@@ -20,7 +20,8 @@ namespace MesApp.Api.Services;
 /// 業務で止まる条件（消費工程のずれ・スキル）は、工程展開・着手と同じ Policy で判定する。ここに書き写さない。
 /// </para>
 /// </summary>
-public sealed class OnboardingService(MesAppDbContext db, IBusinessDateService businessDate, IAuditLogger auditLogger)
+public sealed class OnboardingService(
+    MesAppDbContext db, IBusinessDateService businessDate, WorkOrderApprovalSettings approvalSettings, IAuditLogger auditLogger)
 {
     /// <summary>「確認」1つにつき返す件数。品目が多い工場で応答が膨らまないようにする（残りは総数で分かる）</summary>
     public const int MaxCheckItems = 10;
@@ -200,11 +201,11 @@ public sealed class OnboardingService(MesAppDbContext db, IBusinessDateService b
         }
         if (checkKey == OnboardingCatalog.ProcessesWithoutQualifiedUser.Key)
         {
-            return ProcessesWithoutQualifiedUserAsync(checkKey, ct);
+            return ProcessesWithoutQualifiedUserAsync(ProducedProducts, ct);
         }
         if (checkKey == OnboardingCatalog.MaterialsWithUnknownSequence.Key)
         {
-            return MaterialsWithUnknownSequenceAsync(checkKey, ct);
+            return MaterialsWithUnknownSequenceAsync(ProducedProducts, ct);
         }
         if (checkKey == OnboardingCatalog.OnlyAdministrators.Key)
         {
@@ -260,15 +261,17 @@ public sealed class OnboardingService(MesAppDbContext db, IBusinessDateService b
     }
 
     /// <summary>工程展開で断られる部材。工順がまだ無い品目は「工順の無い製品・半製品」で挙がるので、ここでは挙げない</summary>
-    private async Task<OnboardingCheckResult> MaterialsWithUnknownSequenceAsync(string checkKey, CancellationToken ct)
+    private async Task<OnboardingCheckResult> MaterialsWithUnknownSequenceAsync(
+        IQueryable<Product> products, CancellationToken ct)
     {
+        var checkKey = OnboardingCatalog.MaterialsWithUnknownSequence.Key;
         var sequences = (await db.Routings.AsNoTracking()
-                .Where(r => ProducedProducts.Any(p => p.Id == r.ProductId))
+                .Where(r => products.Any(p => p.Id == r.ProductId))
                 .Select(r => new { r.ProductId, r.Sequence }).ToListAsync(ct))
             .GroupBy(r => r.ProductId)
             .ToDictionary(g => g.Key, g => g.Select(r => r.Sequence).ToHashSet());
         var lines = await db.BomItems.AsNoTracking()
-            .Where(b => b.RoutingSequence != null && ProducedProducts.Any(p => p.Id == b.ParentProductId))
+            .Where(b => b.RoutingSequence != null && products.Any(p => p.Id == b.ParentProductId))
             .Select(b => new
             {
                 b.ParentProductId,
@@ -285,10 +288,12 @@ public sealed class OnboardingService(MesAppDbContext db, IBusinessDateService b
     }
 
     /// <summary>必要スキルを満たす有効な利用者が1人もいない工程（着手で必ず断られる）</summary>
-    private async Task<OnboardingCheckResult> ProcessesWithoutQualifiedUserAsync(string checkKey, CancellationToken ct)
+    private async Task<OnboardingCheckResult> ProcessesWithoutQualifiedUserAsync(
+        IQueryable<Product> products, CancellationToken ct)
     {
+        var checkKey = OnboardingCatalog.ProcessesWithoutQualifiedUser.Key;
         var required = await db.Routings.AsNoTracking()
-            .Where(r => r.RequiredSkillId != null && ProducedProducts.Any(p => p.Id == r.ProductId))
+            .Where(r => r.RequiredSkillId != null && products.Any(p => p.Id == r.ProductId))
             .Select(r => new { SkillId = r.RequiredSkillId!.Value, r.Process!.Code, r.Process.Name })
             .Distinct()
             .ToListAsync(ct);
@@ -322,6 +327,122 @@ public sealed class OnboardingService(MesAppDbContext db, IBusinessDateService b
     private IQueryable<AppUser> ActiveUsersIn(params string[] roles) =>
         db.Users.AsNoTracking().Where(u => u.IsActive && db.UserRoles.Any(ur => ur.UserId == u.Id
             && db.Roles.Any(r => r.Id == ur.RoleId && roles.Contains(r.Name!))));
+
+    // ---- 使い方 ----
+
+    /// <summary>
+    /// 品目の工順・部材・検査基準の名前（使い方の手順に入れる値）。有効な製品・半製品でなければ null。
+    /// 品目を省くと、工順のある品目を優先してコード順の最初を選ぶ
+    /// </summary>
+    public async Task<OnboardingUsageResponse?> GetUsageAsync(int? productId, CancellationToken ct)
+    {
+        var features = (await GetSelectionAsync(ct)).Features;
+        if (features.Count == 0)
+        {
+            features = [OnboardingCatalog.Base];
+        }
+        var usesMaterials = features.Contains(OnboardingCatalog.Materials);
+        var usesInspection = features.Contains(OnboardingCatalog.Inspection);
+
+        var products = productId is { } id
+            ? ProducedProducts.Where(p => p.Id == id)
+            : ProducedProducts.OrderBy(p => db.Routings.Any(r => r.ProductId == p.Id) ? 0 : 1).ThenBy(p => p.Code);
+        var product = await products
+            .Select(p => new OnboardingUsageProduct(p.Id, p.Code, p.Name, p.Unit, p.Type)).FirstOrDefaultAsync(ct);
+        if (product is null)
+        {
+            return productId is not null
+                ? null
+                : new OnboardingUsageResponse(features, null, [], [], [], approvalSettings.AutoApprove,
+                    [new OnboardingUsageGap("products", null)]);
+        }
+
+        var routing = await db.Routings.AsNoTracking().AsSplitQuery()
+            .Include(r => r.Process).Include(r => r.RequiredSkill).Include(r => r.WorkProcedure).Include(r => r.Checklist)
+            .Include(r => r.Equipment).Include(r => r.EquipmentCandidates).ThenInclude(e => e.Equipment)
+            .Include(r => r.ControlItemLinks).ThenInclude(l => l.ControlItem)
+            .Where(r => r.ProductId == product.Id).OrderBy(r => r.Sequence).ToListAsync(ct);
+
+        var processes = new List<OnboardingUsageProcess>();
+        foreach (var step in routing)
+        {
+            processes.Add(new OnboardingUsageProcess(step.Sequence, step.Process!.Code, step.Process.Name,
+                step.RequiredSkill?.Name, step.WorkProcedure?.Title, step.Checklist?.Name,
+                [.. step.EquipmentCandidates.Select(e => e.Equipment!).Append(step.Equipment)
+                    .Where(e => e is { IsActive: true }).DistinctBy(e => e!.Id)
+                    .OrderBy(e => e!.AssetNo, StringComparer.Ordinal).Select(e => e!.Name)],
+                usesInspection
+                    ? [.. step.ControlItemLinks.Select(l => l.ControlItem!)
+                        .OrderBy(c => c.Code, StringComparer.Ordinal).Select(c => c.Name)]
+                    : [],
+                usesInspection
+                    ? await InspectionItemNamesAsync(InspectionType.InProcess, product.Id, step.ProcessId, ct)
+                    : []));
+        }
+
+        var materials = new List<OnboardingUsageMaterial>();
+        if (usesMaterials)
+        {
+            var finalSequence = routing.LastOrDefault()?.Sequence;
+            foreach (var line in await db.BomItems.AsNoTracking().Include(b => b.ChildProduct)
+                         .Where(b => b.ParentProductId == product.Id).OrderBy(b => b.ChildProduct!.Code).ToListAsync(ct))
+            {
+                var child = line.ChildProduct!;
+                materials.Add(new OnboardingUsageMaterial(child.Code, child.Name, child.Unit, child.Type, line.QuantityPer,
+                    line.IsAlternative, line.RoutingSequence ?? finalSequence,
+                    usesInspection ? await InspectionItemNamesAsync(InspectionType.Receiving, child.Id, null, ct) : []));
+            }
+        }
+
+        var finalInspection = usesInspection
+            ? await InspectionItemNamesAsync(InspectionType.FinalProduct, product.Id, null, ct)
+            : [];
+        return new OnboardingUsageResponse(features, product, processes, materials, finalInspection,
+            approvalSettings.AutoApprove,
+            await UsageGapsAsync(product, routing.Count > 0, usesMaterials, materials.Count > 0,
+                usesInspection, finalInspection.Count > 0, ct));
+    }
+
+    /// <summary>この品目に足りないもの。導入の手順の順に並べる</summary>
+    private async Task<List<OnboardingUsageGap>> UsageGapsAsync(OnboardingUsageProduct product, bool hasRouting,
+        bool usesMaterials, bool hasBom, bool usesInspection, bool hasFinalInspection, CancellationToken ct)
+    {
+        var target = ProducedProducts.Where(p => p.Id == product.Id);
+        var gaps = new List<OnboardingUsageGap>();
+        if (!hasRouting)
+        {
+            gaps.Add(new OnboardingUsageGap("routing", null));
+        }
+        else if (await ProcessesWithoutQualifiedUserAsync(target, ct) is { Total: > 0 } unqualified)
+        {
+            gaps.Add(new OnboardingUsageGap("routing", unqualified));
+        }
+        if (usesMaterials && !hasBom)
+        {
+            gaps.Add(new OnboardingUsageGap("bom", null));
+        }
+        // MBOM のずれは、材料の機能を選んでいなくても工程展開で断られる
+        else if (await MaterialsWithUnknownSequenceAsync(target, ct) is { Total: > 0 } unknown)
+        {
+            gaps.Add(new OnboardingUsageGap("bom", unknown));
+        }
+        if (!await db.Locations.AnyAsync(l => l.IsActive, ct))
+        {
+            gaps.Add(new OnboardingUsageGap("locations", null));
+        }
+        // 「確認」と同じく、完成品検査の基準を求めるのは製品だけ
+        if (usesInspection && !hasFinalInspection && product.Type == ProductType.Product)
+        {
+            gaps.Add(new OnboardingUsageGap("inspection-items", null));
+        }
+        return gaps;
+    }
+
+    /// <summary>検査指示を発行したときに選ばれる基準の名前（発行と同じ Policy で選ぶ）</summary>
+    private Task<List<string>> InspectionItemNamesAsync(
+        InspectionType type, int productId, int? processId, CancellationToken ct) =>
+        db.InspectionItems.AsNoTracking().Where(InspectionItemPolicy.Applicable(type, productId, processId))
+            .OrderBy(i => i.Code).Select(i => i.Name).ToListAsync(ct);
 
     private static OnboardingCheckResult ToResult(string checkKey, IEnumerable<OnboardingCheckItem> items)
     {

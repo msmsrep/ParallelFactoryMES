@@ -2886,4 +2886,7 @@
   <data name="「{0}」は必ず選んでください。" xml:space="preserve">
     <value>"{0}" must be selected.</value>
   </data>
+  <data name="品目ID {0} は、有効な製品・半製品として登録されていません。" xml:space="preserve">
+    <value>Product ID {0} is not registered as an active finished or semi-finished product.</value>
+  </data>
 </root>

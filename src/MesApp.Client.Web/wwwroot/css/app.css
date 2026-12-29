@@ -411,6 +411,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
     margin-bottom: 16px;
 }
 .print-sheet h1 { text-align: center; font-size: 18px; letter-spacing: 4px; }
+/* 導入ナビの使い方（Pages/Onboarding/OnboardingUsage）。1つの手順がページをまたがず、長いコードも紙からはみ出さないようにする */
+.usage-sheet { overflow-wrap: anywhere; }
+.usage-sheet li { break-inside: avoid; margin-bottom: 6px; }
+.usage-sheet li li { margin-bottom: 0; }
+.usage-sheet h2 { break-after: avoid; }
 .label-sheet { width: 320px; }
 /* ラベルは幅が決まっているので、長い項目名（英語表示など）や品目名は折り返してはみ出さないようにする */
 .label-sheet .table th, .label-sheet .table td { white-space: normal; }

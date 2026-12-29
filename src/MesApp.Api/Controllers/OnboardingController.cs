@@ -1,3 +1,4 @@
+using MesApp.Api.Localization;
 using MesApp.Api.Services;
 using MesApp.Core.Constants;
 using MesApp.Core.Contracts.Onboarding;
@@ -37,4 +38,13 @@ public class OnboardingController(OnboardingService onboarding) : ControllerBase
     [HttpGet("progress")]
     public async Task<ActionResult<OnboardingProgressResponse>> GetProgress(CancellationToken ct) =>
         await onboarding.GetProgressAsync(ct);
+
+    /// <summary>
+    /// 登録したマスタの名前が入った「使い方」に要る値。品目を省くと、工順のある品目のうちコード順で最初のものを返す
+    /// </summary>
+    [HttpGet("usage")]
+    public async Task<ActionResult<OnboardingUsageResponse>> GetUsage([FromQuery] int? productId, CancellationToken ct) =>
+        await onboarding.GetUsageAsync(productId, ct) is { } usage
+            ? usage
+            : this.NotFoundProblem(ApiText.T("品目ID {0} は、有効な製品・半製品として登録されていません。", productId!.Value));
 }

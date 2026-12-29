@@ -371,6 +371,116 @@ public class SetupTests
         Assert.Equal(OnboardingStepStatus.Completed, (await ProgressAsync(admin)).Steps.Single(x => x.Key == "reconcile-stock").Status);
     }
 
+    // ---- 使い方（ONB-04）----
+
+    [Fact]
+    public async Task 使い方は工順と部材と検査基準の今の名前を返し_選んでいない機能の値は返さない()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+
+        // 品目が無ければ、品目の登録を案内する
+        var usage = await UsageAsync(admin);
+        Assert.Null(usage.Product);
+        Assert.Equal(["base"], usage.Features);
+        Assert.Equal(["products"], usage.Gaps.Select(x => x.StepKey));
+
+        var cut = await MasterTests.CreateProcessAsync(admin, "PR-01", "切断");
+        var pack = await MasterTests.CreateProcessAsync(admin, "PR-02", "梱包");
+        await MasterTests.CreateProductAsync(admin, "FG-00", "工順なし", ProductType.Product);
+        var product = await MasterTests.CreateProductAsync(admin, "FG-01", "完成品", ProductType.Product);
+        var material = await MasterTests.CreateProductAsync(admin, "RM-01", "鋼材", ProductType.Material);
+        async Task SaveRoutingAsync(params (int Sequence, int ProcessId)[] steps) =>
+            (await admin.PutAsJsonAsync($"/api/products/{product.Id}/routing", steps
+                .Select(x => new RoutingStepRequest(x.Sequence, x.ProcessId, 0m, 0m, null, null, null, null, null)).ToList()))
+            .EnsureSuccessStatusCode();
+        await SaveRoutingAsync((10, cut.Id), (20, pack.Id));
+        (await admin.PutAsJsonAsync($"/api/products/{product.Id}/bom", new List<BomItemRequest>
+        {
+            new(material.Id, 2m, MakeOrBuy.Outsourced, null),
+        })).EnsureSuccessStatusCode();
+        foreach (var item in new[]
+                 {
+                     new InspectionItemRequest("INS-01", "寸法", product.Id, null, InspectionType.FinalProduct, null, null, null, null, null),
+                     new InspectionItemRequest("INS-02", "切断面", null, cut.Id, InspectionType.InProcess, null, null, null, null, null),
+                     new InspectionItemRequest("INS-03", "材質", material.Id, null, InspectionType.Receiving, null, null, null, null, null),
+                 })
+        {
+            (await admin.PostAsJsonAsync("/api/inspection-items", item)).EnsureSuccessStatusCode();
+        }
+
+        // 品目を省くと、工順のある品目を優先する。base だけなら部材と検査は返さない
+        (await SelectAsync(admin, "base")).EnsureSuccessStatusCode();
+        usage = await UsageAsync(admin);
+        Assert.Equal("FG-01", usage.Product!.Code);
+        Assert.Equal(["切断", "梱包"], usage.Processes.Select(x => x.Name));
+        Assert.Empty(usage.Materials);
+        Assert.Empty(usage.FinalInspectionItems);
+        Assert.All(usage.Processes, x => Assert.Empty(x.InspectionItems));
+        Assert.False(usage.AutoApprovesWorkOrders);
+        Assert.Equal(["locations"], usage.Gaps.Select(x => x.StepKey));
+
+        (await SelectAsync(admin, "base", "materials", "inspection")).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync("/api/locations", new LocationRequest("LOC-P", LocationAreaType.ProductWarehouse, null))).EnsureSuccessStatusCode();
+        usage = await UsageAsync(admin, product.Id);
+        Assert.Empty(usage.Gaps);
+        var line = Assert.Single(usage.Materials);
+        // 消費工程が未指定の部材は、工程展開と同じく最終工程で消費する
+        Assert.Equal(("RM-01", 2m, 20), (line.Code, line.QuantityPer, line.ConsumedAtSequence));
+        Assert.Equal(["材質"], line.ReceivingInspectionItems);
+        Assert.Equal(["切断面"], usage.Processes[0].InspectionItems);
+        Assert.Empty(usage.Processes[1].InspectionItems);
+        Assert.Equal(["寸法"], usage.FinalInspectionItems);
+
+        // 工程の名前と順序を変えると、使い方も変わる
+        await SaveRoutingAsync((10, pack.Id), (20, cut.Id));
+        (await admin.PutAsJsonAsync($"/api/processes/{cut.Id}", new ProcessRequest("PR-01", "レーザー切断", MakeOrBuy.InHouse))).EnsureSuccessStatusCode();
+        Assert.Equal(["梱包", "レーザー切断"], (await UsageAsync(admin, product.Id)).Processes.Select(x => x.Name));
+    }
+
+    [Fact]
+    public async Task 使い方は足りないものを挙げ_全ロールで読める()
+    {
+        using var factory = new ApiFactory();
+        using var admin = await TestAuth.CreateAdminClientAsync(factory);
+        (await SelectAsync(admin, "base", "materials", "inspection")).EnsureSuccessStatusCode();
+        var product = await MasterTests.CreateProductAsync(admin, "FG-01", "完成品", ProductType.Product);
+        var material = await MasterTests.CreateProductAsync(admin, "RM-01", "鋼材", ProductType.Material);
+
+        var usage = await UsageAsync(admin, product.Id);
+        Assert.Empty(usage.Processes);
+        Assert.Equal(["routing", "bom", "locations", "inspection-items"], usage.Gaps.Select(x => x.StepKey));
+        // 画面は手順の定義から登録画面へのリンクを作る
+        Assert.All(usage.Gaps, x => Assert.NotNull(OnboardingCatalog.Steps.Single(d => d.Key == x.StepKey).MasterTab));
+
+        // ほかの品目の消費工程のずれは挙げない
+        var process = await MasterTests.CreateProcessAsync(admin, "PR-01", "組立");
+        var other = await MasterTests.CreateProductAsync(admin, "FG-02", "別の品目", ProductType.Product);
+        foreach (var id in new[] { product.Id, other.Id })
+        {
+            (await admin.PutAsJsonAsync($"/api/products/{id}/routing", new List<RoutingStepRequest>
+            {
+                new(10, process.Id, 0m, 0m, null, null, null, null, null),
+            })).EnsureSuccessStatusCode();
+            (await admin.PutAsJsonAsync($"/api/products/{id}/bom", new List<BomItemRequest>
+            {
+                new(material.Id, 1m, MakeOrBuy.Outsourced, null, RoutingSequence: id == other.Id ? 99 : 10),
+            })).EnsureSuccessStatusCode();
+        }
+        Assert.DoesNotContain((await UsageAsync(admin, product.Id)).Gaps, x => x.StepKey == "bom");
+        Assert.Equal(["RM-01"], (await UsageAsync(admin, other.Id)).Gaps.Single(x => x.StepKey == "bom").Check!.Items.Select(x => x.Code));
+
+        // 部材と、存在しない品目には使い方が無い
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/onboarding/usage?productId={material.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync("/api/onboarding/usage?productId=99999")).StatusCode);
+
+        foreach (var role in MesRoles.All)
+        {
+            using var client = await TestAuth.CreateUserClientAsync(factory, admin, $"u-{role}", "Passw0rd123", role);
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/onboarding/usage")).StatusCode);
+        }
+    }
+
     [Fact]
     public void 導入ナビの定義の全文言に英訳がある()
     {
@@ -432,6 +542,9 @@ public class SetupTests
 
     private static async Task<OnboardingProgressResponse> ProgressAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<OnboardingProgressResponse>("/api/onboarding/progress"))!;
+
+    private static async Task<OnboardingUsageResponse> UsageAsync(HttpClient client, int? productId = null) =>
+        (await client.GetFromJsonAsync<OnboardingUsageResponse>($"/api/onboarding/usage{(productId is null ? null : $"?productId={productId}")}"))!;
 
     private static OnboardingStep Definition(OnboardingStepProgress step) =>
         OnboardingCatalog.Steps.Single(x => x.Key == step.Key);

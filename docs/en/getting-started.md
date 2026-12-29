@@ -145,6 +145,18 @@ You can also open it at any time from **Administration → Setup Guide**.
 - Things worth checking, such as products without a routing or orders waiting for approval, are listed by name.
 - Only a system administrator can choose the features. You can add or remove them later with **Change the features**. Features you did not choose are hidden from the menu, but permissions do not change. You can show them at any time with **Show all** at the bottom of the menu.
 
+#### Print the instructions for a product  {#usage}
+
+Press **View or print the instructions for a product** in the Setup Guide to show the day-to-day steps, starting from the manufacturing order, grouped by the role in charge.
+The names of the registered processes, materials, inspection items and put-away location are filled in, so you can use the page as it is as instructions on the shop floor.
+
+1. Select the **Product to make**. At first, a product that has a routing is selected.
+2. Press **Print / save the instructions as PDF**. It fits the width of A4 paper, and runs over several pages when long.
+
+- Only the steps for the features in use are shown. For example, if you did not choose the inspection feature, the inspection steps are not shown.
+- If something is missing, such as a routing, it is listed with a link to the screen where you register it. For a product without a routing, only this list is shown instead of the steps.
+- Printed copies do not change by themselves. Print them again after changing the routing, the materials or the features in use.
+
 ### Register master data
 
 You need to register master data before you can start work. In particular, unless you register them in the order **Processes → Products → Routings (BOP)**,
