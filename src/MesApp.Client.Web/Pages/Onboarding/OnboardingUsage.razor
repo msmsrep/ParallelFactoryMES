@@ -104,6 +104,9 @@ else if (_sections.Count > 0)
     private List<Section> _sections = [];
     private string? _error;
 
+    /// <summary>読み込みの世代番号（品目を続けて選んだとき、古い応答で新しい品目の手順を上書きしない）</summary>
+    private int _generation;
+
     private string ProductName => $"{_usage!.Product!.Code} {_usage.Product.Name}";
 
     /// <summary>足りないものと、その登録の手順の定義。サーバーだけが新しくて定義に無いものは飛ばす</summary>
@@ -122,22 +125,34 @@ else if (_sections.Count > 0)
 
     private async Task LoadAsync(string url)
     {
+        var generation = ++_generation;
         _error = null;
         _usage = null;
         _sections = [];
         using var response = await Http.GetAsync(url);
         if (await response.ReadErrorAsync(L["読み込みに失敗しました。"]) is { } error)
         {
-            _error = error;
+            if (generation == _generation)
+            {
+                _error = error;
+            }
             return;
         }
         var usage = await response.Content.ReadFromJsonAsync<OnboardingUsageResponse>();
-        if (usage?.Product is { } product)
+        string? outputLocation = null;
+        if (usage?.Product is { } product && generation == _generation)
         {
-            _productId = product.Id;
-            _outputLocation = (await Http.GetFromJsonAsync<List<LocationRecommendationResponse>>(
+            outputLocation = (await Http.GetFromJsonAsync<List<LocationRecommendationResponse>>(
                 $"api/locations/recommendations?productId={product.Id}&limit=1"))?.FirstOrDefault()?.Code;
         }
+        if (generation != _generation)
+        {
+            // 別の品目を選び直している。古い応答は捨てる
+            return;
+        }
+        // 品目・入庫先・手順は、途中で別の品目と混ざらないよう最後にまとめて入れ替える
+        _productId = usage?.Product?.Id ?? _productId;
+        _outputLocation = outputLocation;
         _usage = usage;
         if (usage is { Product: not null, Processes.Count: > 0 })
         {
