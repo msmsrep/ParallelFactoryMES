@@ -4,13 +4,13 @@ using Microsoft.Extensions.Localization;
 namespace MesApp.Client.Web.Layout;
 
 /// <summary>
-/// メニューの表示名をパスから引く（導入ナビで、機能ごとに使うメニューを挙げるため）。
-/// <c>NavMenu.razor</c> と同じ文言にする（食い違いは <c>SetupTests</c> が見つける）
+/// メニューの表示名をパスから引く（<c>NavMenu.razor</c> と、導入ナビで機能ごとに使うメニューを挙げるところで使う）
 /// </summary>
 public static class NavMenuLabels
 {
     public static string Of(string path, IStringLocalizer<UiText> L) => path switch
     {
+        "" => L["ダッシュボード"],
         "production-plans" => L["生産計画・予実"],
         "manufacturing-orders" => L["製造指図"],
         "dispatch" => L["差立"],
@@ -32,10 +32,14 @@ public static class NavMenuLabels
         "traceability" => L["トレーサビリティ"],
         "maintenance" => L["設備保全"],
         "tool-management" => L["治工具管理"],
+        "onboarding" => L["導入ナビ"],
+        "masters" => L["マスタ管理"],
         "actual-csv" => L["実績CSV取込"],
+        "audit-logs" => L["監査ログ"],
         "folder-link" => L["フォルダ連携"],
         "api-keys" => L["APIキー"],
         "webhooks" => L["Webhook"],
+        "about" => L["このアプリについて"],
         _ => path,
     };
 }

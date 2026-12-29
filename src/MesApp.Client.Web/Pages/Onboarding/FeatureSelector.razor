@@ -54,7 +54,7 @@ else
         <h2 style="margin-top: 0;">@L["この選び方で必要なこと"]</h2>
         <p>@L["準備 {0} 件、最初の1件まで {1} 件", CountSteps(_features, OnboardingStepPhase.Preparation), CountSteps(_features, OnboardingStepPhase.FirstRun)]</p>
         <p>@L["使うメニュー：{0}", MenuNames(OnboardingCatalog.Features.Where(f => _features.Contains(f.Key)).SelectMany(f => f.Menus).Distinct())]</p>
-        <p class="text-muted">@L["選択は導入の案内に使うだけです。権限は変わらず、選ばなかった機能の画面も開けます。"]</p>
+        <p class="text-muted">@L["選ばなかった機能はメニューから隠れますが、権限は変わりません。メニューの一番下の「すべて表示」で、いつでも出せます。"]</p>
         <div class="actions">
             <button type="button" class="btn" disabled="@_busy" @onclick="SaveAsync">@L["この機能で進める"]</button>
             @if (Selection.IsSelected)

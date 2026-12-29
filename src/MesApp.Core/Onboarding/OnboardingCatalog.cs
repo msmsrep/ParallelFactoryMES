@@ -33,7 +33,12 @@ public static class OnboardingCatalog
     /// </summary>
     public static IReadOnlyList<string> AlwaysMenus { get; } = ["", "onboarding", "masters", "audit-logs", "about"];
 
-    /// <summary>機能の一覧（選択肢に出す順）。1つのメニュー・タブが複数の機能に属してよい</summary>
+    /// <summary>
+    /// 機能の一覧（選択肢に出す順）。1つのメニュー・タブが複数の機能に属してよい。
+    /// タブは、登録したものを使う機能に入れる（作業手順書・チェックリストは作業指示の画面で使うので <see cref="Base"/>、
+    /// 設備イベントの受信には設備の登録が要るので <see cref="Integration"/> にも設備）。
+    /// 工程管理項目と不良理由は実績入力で使うが、品質の記録なので <see cref="Inspection"/> に入れ、最小の構成には出さない
+    /// </summary>
     public static IReadOnlyList<OnboardingFeature> Features { get; } =
     [
         new(Base, "製造の実績をつける",
@@ -46,7 +51,7 @@ public static class OnboardingCatalog
             ["inspections", "nonconformances", "quality-analysis"],
             ["inspection", "control-items", "inspection-devices", "defect-reasons"]),
         new(Shipping, "出荷まで管理する",
-            ["shipping", "shipment-judgments", "inventory", "picking", "traceability"],
+            ["shipping", "shipment-judgments", "inventory", "picking", "stocktakes", "traceability"],
             ["locations", "users"]),
         new(Dispatch, "人と設備を割り当てる",
             ["dispatch"],
@@ -68,7 +73,7 @@ public static class OnboardingCatalog
             ["locations"]),
         new(Integration, "ほかのシステムとつなぐ",
             ["actual-csv", "folder-link", "api-keys", "webhooks"],
-            ["equipment-alarm-codes"]),
+            ["equipments", "equipment-alarm-codes"]),
     ];
 
     /// <summary>ひな形</summary>

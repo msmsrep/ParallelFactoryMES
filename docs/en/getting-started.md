@@ -143,7 +143,7 @@ You can also open it at any time from **Administration → Setup Guide**.
 
 - The status of each step is judged from the registered data, so master data imported from CSV counts too. Steps marked "Note" cannot be judged, so check for yourself that they are done.
 - Things worth checking, such as products without a routing or orders waiting for approval, are listed by name.
-- Only a system administrator can choose the features. You can add or remove them later with **Change the features**. Your choice does not change permissions, and you can still use the screens of features you did not choose.
+- Only a system administrator can choose the features. You can add or remove them later with **Change the features**. Features you did not choose are hidden from the menu, but permissions do not change. You can show them at any time with **Show all** at the bottom of the menu.
 
 ### Register master data
 

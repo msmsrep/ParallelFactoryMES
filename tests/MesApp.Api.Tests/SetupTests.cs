@@ -399,14 +399,6 @@ public class SetupTests
         Assert.All(paths, path => Assert.Contains(path, routes));
 
         var root = RepositoryRoot();
-        // 導入ナビが挙げるメニューの名前は、メニューの表示と同じにする
-        var menuLabels = Labels("Layout/NavMenu.razor", "<NavLink href=\"([^\"]+)\">@L\\[\"([^\"]+)\"\\]");
-        var guideLabels = Labels("Layout/NavMenuLabels.cs", "\"([^\"]+)\" => L\\[\"([^\"]+)\"\\]");
-        Assert.All(OnboardingCatalog.Features.SelectMany(f => f.Menus), path => Assert.Equal(menuLabels[path], guideLabels[path]));
-        Dictionary<string, string> Labels(string file, string pattern) =>
-            Regex.Matches(File.ReadAllText(Path.Combine(root, "src/MesApp.Client.Web", file)), pattern)
-                .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
-
         var tabs = Regex.Matches(File.ReadAllText(Path.Combine(root, "src/MesApp.Client.Web/Pages/MastersPage.razor")), "case \"([^\"]+)\":")
             .Select(m => m.Groups[1].Value).ToHashSet();
         // どのタブもいずれかの機能に属する（タブを足したときの登録漏れを防ぐ）
@@ -415,7 +407,13 @@ public class SetupTests
         {
             Assert.Equal(x.Path == "masters", x.MasterTab is not null);
             Assert.True(x.MasterTab is null || tabs.Contains(x.MasterTab), x.Key);
-            Assert.All(x.Features, f => Assert.True(OnboardingCatalog.IsFeature(f), f));
+            // 手順の行き先は、その機能だけを選んでもメニューとタブに残る（隠した画面へ案内しない）
+            Assert.All(x.Features, key =>
+            {
+                var feature = OnboardingCatalog.Features.Single(f => f.Key == key);
+                Assert.True(x.Path is null || OnboardingCatalog.AlwaysMenus.Contains(x.Path) || feature.Menus.Contains(x.Path), $"{x.Key}/{key}");
+                Assert.True(x.MasterTab is null || feature.MasterTabs.Contains(x.MasterTab), $"{x.Key}/{key}");
+            });
 
             // 章は日英の両方にあること
             var guide = x.Guide.Split('#');

@@ -5190,8 +5190,8 @@
   <data name="準備 {0} 件、最初の1件まで {1} 件" xml:space="preserve">
     <value>Preparation steps: {0}. Steps for the first order: {1}.</value>
   </data>
-  <data name="選択は導入の案内に使うだけです。権限は変わらず、選ばなかった機能の画面も開けます。" xml:space="preserve">
-    <value>The selection is only used to guide the setup. Permissions do not change, and you can still open the screens of features you did not choose.</value>
+  <data name="選ばなかった機能はメニューから隠れますが、権限は変わりません。メニューの一番下の「すべて表示」で、いつでも出せます。" xml:space="preserve">
+    <value>Features you do not choose are hidden from the menu, but permissions do not change. You can show them at any time with "Show all" at the bottom of the menu.</value>
   </data>
   <data name="この機能で進める" xml:space="preserve">
     <value>Continue with these features</value>
@@ -5261,5 +5261,14 @@
   </data>
   <data name="準備 {0} 件。使うメニュー：{1}" xml:space="preserve">
     <value>Preparation steps: {0}. Menus used: {1}</value>
+  </data>
+  <data name="すべて表示" xml:space="preserve">
+    <value>Show all</value>
+  </data>
+  <data name="使う機能だけ表示" xml:space="preserve">
+    <value>Show only features in use</value>
+  </data>
+  <data name="使う機能に要るタブだけを表示しています。メニューの一番下の「すべて表示」で、全部のタブを出せます。" xml:space="preserve">
+    <value>Only the tabs needed for the features in use are shown. Choose "Show all" at the bottom of the menu to show every tab.</value>
   </data>
 </root>

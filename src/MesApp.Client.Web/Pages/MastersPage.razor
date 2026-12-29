@@ -1,5 +1,7 @@
 ﻿@page "/masters"
 @attribute [Authorize]
+@implements IDisposable
+@inject OnboardingState Onboarding
 
 <PageTitle>@L["マスタ管理 - Parallel Factory MES"]</PageTitle>
 
@@ -8,23 +10,17 @@
 
 <CsvBundlePanel BaseUrl="api/masters/csv" Label="@L["マスタ"]" CanExport="true" OnImported="Reload" />
 
+@if (Onboarding.IsFiltering)
+{
+    <p class="text-muted">@L["使う機能に要るタブだけを表示しています。メニューの一番下の「すべて表示」で、全部のタブを出せます。"]</p>
+}
+
 <div class="tabs">
-    <button class="@TabClass("products")" @onclick='() => _tab = "products"'>@L["品目・MBOM・工順"]</button>
-    <button class="@TabClass("processes")" @onclick='() => _tab = "processes"'>@L["工程"]</button>
-    <button class="@TabClass("work-centers")" @onclick='() => _tab = "work-centers"'>@L["作業区"]</button>
-    <button class="@TabClass("equipments")" @onclick='() => _tab = "equipments"'>@L["設備（BOE）"]</button>
-    <button class="@TabClass("equipment-alarm-codes")" @onclick='() => _tab = "equipment-alarm-codes"'>@L["停止原因の対応表"]</button>
-    <button class="@TabClass("tools")" @onclick='() => _tab = "tools"'>@L["治工具"]</button>
-    <button class="@TabClass("locations")" @onclick='() => _tab = "locations"'>@L["ロケーション"]</button>
-    <button class="@TabClass("inspection")" @onclick='() => _tab = "inspection"'>@L["検査項目・基準"]</button>
-    <button class="@TabClass("control-items")" @onclick='() => _tab = "control-items"'>@L["工程管理項目"]</button>
-    <button class="@TabClass("inspection-devices")" @onclick='() => _tab = "inspection-devices"'>@L["検査機・測定器"]</button>
-    <button class="@TabClass("work-procedures")" @onclick='() => _tab = "work-procedures"'>@L["作業手順書"]</button>
-    <button class="@TabClass("checklists")" @onclick='() => _tab = "checklists"'>@L["チェックリスト"]</button>
-    <button class="@TabClass("defect-reasons")" @onclick='() => _tab = "defect-reasons"'>@L["不良理由"]</button>
-    <button class="@TabClass("skills")" @onclick='() => _tab = "skills"'>@L["スキル・資格"]</button>
-    <button class="@TabClass("shifts")" @onclick='() => _tab = "shifts"'>@L["勤務シフト"]</button>
-    <button class="@TabClass("users")" @onclick='() => _tab = "users"'>@L["ユーザー"]</button>
+    @* 導入ナビで選んだ機能のタブだけを出す（未選択なら全部）。URL で開いた隠れたタブは、開いている間は出す *@
+    @foreach (var (key, title) in Tabs.Where(t => t.Key == _tab || Onboarding.ShowsMasterTab(t.Key)))
+    {
+        <button class="@TabClass(key)" @key="key" @onclick="() => _tab = key">@title</button>
+    }
 </div>
 
 @* 一括取込の後は、開いているタブを作り直して一覧を読み直す *@
@@ -89,9 +85,35 @@
     [SupplyParameterFromQuery(Name = "tab")]
     private string? RequestedTab { get; set; }
 
+    private IEnumerable<(string Key, string Title)> Tabs =>
+    [
+        ("products", L["品目・MBOM・工順"]),
+        ("processes", L["工程"]),
+        ("work-centers", L["作業区"]),
+        ("equipments", L["設備（BOE）"]),
+        ("equipment-alarm-codes", L["停止原因の対応表"]),
+        ("tools", L["治工具"]),
+        ("locations", L["ロケーション"]),
+        ("inspection", L["検査項目・基準"]),
+        ("control-items", L["工程管理項目"]),
+        ("inspection-devices", L["検査機・測定器"]),
+        ("work-procedures", L["作業手順書"]),
+        ("checklists", L["チェックリスト"]),
+        ("defect-reasons", L["不良理由"]),
+        ("skills", L["スキル・資格"]),
+        ("shifts", L["勤務シフト"]),
+        ("users", L["ユーザー"]),
+    ];
+
     private string _tab = DefaultTab;
     private string? _appliedTab;
     private int _reloadKey;
+
+    protected override void OnInitialized() => Onboarding.Changed += Refresh;
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Onboarding.Changed -= Refresh;
 
     protected override void OnParametersSet()
     {

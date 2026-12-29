@@ -1,6 +1,7 @@
 using Bunit;
 using MesApp.Client.Web;
 using MesApp.Client.Web.Auth;
+using MesApp.Client.Web.Shared;
 using MesApp.Core.Constants;
 using MesApp.Core.Contracts.Auth;
 using Microsoft.AspNetCore.Components;
@@ -34,6 +35,11 @@ public class AuthorizationTests : BunitContext
         // レイアウトの明るさの切替（ThemeSelector）が保存済みの選択を読む
         JSInterop.Setup<string?>("mesAppTheme.get").SetResult("light");
         JSInterop.Setup<string?>("mesAppTheme.getColor").SetResult("green");
+
+        // メニューが、導入ナビで選んだ機能を読む
+        Services.AddSingleton(new OnboardingState(
+            new HttpClient(new LayoutTests.SelectionHandler()) { BaseAddress = new Uri("http://localhost/") }, tokenStore, JSInterop.JSRuntime));
+        JSInterop.Setup<bool>("mesApp.menu.getShowAll").SetResult(false);
     }
 
     private NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();

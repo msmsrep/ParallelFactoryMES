@@ -12,6 +12,8 @@ next_title: Production management
 **Left menu: Administration → Master Data**
 
 Switch between the kinds of master data with the tabs at the top of the screen.
+If the features to use have been chosen in the [Setup Guide](getting-started.html#setup-guide), only the tabs those features need are shown.
+To use the other tabs, choose **Show all** at the bottom of the left menu.
 
 <div class="warn">
 <p><strong>The order of registration matters.</strong> You cannot create a routing (BOP) until the processes are registered,

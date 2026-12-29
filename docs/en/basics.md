@@ -37,7 +37,11 @@ After you sign in, the screen consists of the menu on the left and the work area
 | Administration | Setup Guide | Choosing the features to use, and the steps from preparation to your first order ([Follow the Setup Guide](getting-started.html#setup-guide)) |
 | | Master Data | Registering and editing all kinds of master data |
 
-Every menu item is shown to everyone, regardless of role. However, **for operations you are not permitted to perform,
+When you choose the features to use in the [Setup Guide](getting-started.html#setup-guide), the menu and the tabs of Master Data show only what those features need.
+Choose **Show all** at the bottom of the menu to show everything on that device, and **Show only features in use** to go back.
+Until you choose the features, everything is shown.
+
+Most menu items are shown regardless of role (Audit Log, Folder integration, API keys and Webhooks are shown to system administrators only). However, **for operations you are not permitted to perform,
 the buttons and forms (for registering, approving and so on) are not shown at all** (you can still view the lists).
 
 ## Common operations

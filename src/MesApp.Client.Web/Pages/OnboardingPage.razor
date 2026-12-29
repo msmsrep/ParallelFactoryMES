@@ -2,6 +2,7 @@
 @page "/onboarding"
 @attribute [Authorize]
 @inject HttpClient Http
+@inject OnboardingState Onboarding
 
 <PageTitle>@L["導入ナビ - Parallel Factory MES"]</PageTitle>
 
@@ -43,8 +44,12 @@ else
     private bool _editing;
     private string? _message;
 
-    protected override async Task OnInitializedAsync() =>
+    protected override async Task OnInitializedAsync()
+    {
         _selection = await Http.GetFromJsonAsync<OnboardingSelectionResponse>("api/onboarding/selection");
+        // 別の端末で変えられていたら、メニューもここで合わせる
+        Onboarding.Set(_selection!);
+    }
 
     private void Edit()
     {
@@ -55,6 +60,7 @@ else
     private void Saved(OnboardingSelectionResponse selection)
     {
         _selection = selection;
+        Onboarding.Set(selection);
         _editing = false;
         _message = L["使う機能を保存しました。"];
     }
