@@ -4,6 +4,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using MesApp.Api.Services;
+using MesApp.Client.Web.Layout;
+using MesApp.Client.Web.Shared;
 using MesApp.Core.Constants;
 using MesApp.Core.Contracts.Audit;
 using MesApp.Core.Contracts.Auth;
@@ -19,6 +21,7 @@ using MesApp.Core.Entities;
 using MesApp.Core.Onboarding;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 
 namespace MesApp.Api.Tests;
 
@@ -525,8 +528,13 @@ public class SetupTests
                 Assert.True(x.MasterTab is null || feature.MasterTabs.Contains(x.MasterTab), $"{x.Key}/{key}");
             });
 
-            // 章は日英の両方にあること
-            var guide = x.Guide.Split('#');
+        });
+        // どのメニューも章の対応を持つ（章が無い画面は null と書く。書き忘れと区別するため）
+        Assert.Equal(OnboardingCatalog.Features.SelectMany(f => f.Menus).Distinct().Order(), OnboardingCatalog.MenuGuides.Keys.Order());
+        // 章は日英の両方にあること
+        Assert.All(OnboardingCatalog.Steps.Select(x => x.Guide).Concat(OnboardingCatalog.MenuGuides.Values.OfType<string>()), chapter =>
+        {
+            var guide = chapter.Split('#');
             foreach (var directory in new[] { "docs", "docs/en" })
             {
                 var file = Path.Combine(root, directory, Path.ChangeExtension(guide[0], ".md"));
@@ -535,6 +543,81 @@ public class SetupTests
             }
         });
         Assert.All(OnboardingCatalog.Presets.SelectMany(p => p.Features), f => Assert.True(OnboardingCatalog.IsFeature(f), f));
+    }
+
+    // ---- 公開ガイドへの書き出し（Spec.md 3.8。docs-dev/OnboardingTasks.md ONB-05） ----
+
+    /// <summary>公開ガイドの定義（docs/_data/onboarding.json）を書き直すときに立てる環境変数</summary>
+    private const string UpdateGuideVariable = "MESAPP_UPDATE_ONBOARDING_GUIDE";
+
+    private static readonly JsonSerializerOptions GuideJson = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    /// <summary>公開ガイドが使う形にした定義。並びは定義のまま（アプリのチェックリストと同じ順になる）</summary>
+    private static string GuideDefinition()
+    {
+        using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
+        var ui = services.GetRequiredService<IStringLocalizer<UiText>>();
+
+        // 日本語と英語を並べる。画面と同じ引き方で訳すため、表示言語を切り替えて2回引く
+        static object Both(Func<string> text)
+        {
+            var original = CultureInfo.CurrentUICulture;
+            try
+            {
+                CultureInfo.CurrentUICulture = new CultureInfo("ja");
+                var ja = text();
+                CultureInfo.CurrentUICulture = new CultureInfo("en");
+                return new { ja, en = text() };
+            }
+            finally
+            {
+                CultureInfo.CurrentUICulture = original;
+            }
+        }
+
+        return JsonSerializer.Serialize(new
+        {
+            Features = OnboardingCatalog.Features.Select(f => new { f.Key, Title = Both(() => OnboardingCatalog.Text(f.Title)) }),
+            Presets = OnboardingCatalog.Presets.Select(p => new { p.Key, Title = Both(() => OnboardingCatalog.Text(p.Title)), p.Features }),
+            Steps = OnboardingCatalog.Steps.Select(x => new
+            {
+                x.Key,
+                Phase = JsonNamingPolicy.CamelCase.ConvertName(x.Phase.ToString()),
+                Title = Both(() => OnboardingCatalog.Text(x.Title)),
+                Description = Both(() => OnboardingCatalog.Text(x.Description)),
+                x.Features,
+                x.Guide,
+                x.OnlyWhenAddedLater,
+            }),
+            // 1つのメニューが複数の機能に属するので、メニューごとに1行にまとめる
+            Menus = OnboardingCatalog.Features.SelectMany(f => f.Menus).Distinct().Select(path => new
+            {
+                Path = path,
+                Title = Both(() => NavMenuLabels.Of(path, ui)),
+                Features = OnboardingCatalog.Features.Where(f => f.Menus.Contains(path)).Select(f => f.Key),
+                Guide = OnboardingCatalog.MenuGuides[path],
+            }),
+        }, GuideJson).ReplaceLineEndings("\n") + "\n";
+    }
+
+    [Fact]
+    public void 公開ガイドの導入ナビの定義がアプリの定義と同じ()
+    {
+        var path = Path.Combine(RepositoryRoot(), "docs/_data/onboarding.json");
+        var current = GuideDefinition();
+        if (Environment.GetEnvironmentVariable(UpdateGuideVariable) == "1")
+        {
+            File.WriteAllText(path, current);
+        }
+        var saved = File.Exists(path) ? File.ReadAllText(path).ReplaceLineEndings("\n") : "";
+        Assert.True(saved == current,
+            $"公開ガイドの docs/_data/onboarding.json が、導入ナビの定義（OnboardingCatalog と訳・メニュー名）と違います。" +
+            $"$env:{UpdateGuideVariable}='1' を立ててこのテストを流すと書き直されます。書き直したファイルは同じコミットに入れてください。");
     }
 
     private static Task<HttpResponseMessage> SelectAsync(HttpClient client, params string[] features) =>

@@ -29,6 +29,7 @@ next_title: 導入と初期設定
 
 <div class="cards">
   <a href="getting-started.html"><strong>はじめて使う方</strong><small>システムの起動、初期管理者の作成、ログインまで</small></a>
+  <a href="start-small.html"><strong>小規模の工場の方</strong><small>使う機能だけを選んで、最初の1件までを進める手順</small></a>
   <a href="masters.html"><strong>導入担当の方</strong><small>工程・品目・工順など、最初に登録すべきマスタ</small></a>
   <a href="execution.html"><strong>現場作業者の方</strong><small>作業指示の確認、段取り記録、実績入力</small></a>
   <a href="logistics.html"><strong>倉庫・物流担当の方</strong><small>受入、在庫操作、出庫・払出、出荷、棚卸</small></a>

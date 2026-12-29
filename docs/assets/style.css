@@ -390,6 +390,38 @@ ol.steps > li::before {
   justify-content: center;
 }
 
+/* ---------- 小さく始める導入（start-small.md） ---------- */
+/* 手順の番号は「準備」から「最初の1件」まで通す（アプリの導入ナビと同じ） */
+#start-small { counter-reset: step; }
+#start-small ol.steps { counter-reset: none; }
+#start-small li p { margin: 2px 0 0; }
+#start-small .for { margin-left: 6px; color: var(--text-muted); font-size: 12.5px; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.presets button {
+  font: inherit;
+  font-size: 14px;
+  padding: 5px 16px;
+  color: var(--accent);
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.presets button:hover { background: var(--accent-soft); }
+.presets button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+.picker fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 6px 16px;
+  margin: 14px 0;
+  padding: 10px 16px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.picker legend { padding: 0 6px; font-size: 13px; color: var(--text-muted); }
+.picker label { cursor: pointer; }
+.picker small { color: var(--text-muted); }
+
 /* ---------- flow ---------- */
 .flow {
   display: flex;

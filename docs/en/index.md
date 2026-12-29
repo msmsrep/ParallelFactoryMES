@@ -29,6 +29,7 @@ To try the screens without installing anything, open the [demo](../demo/?lang=en
 
 <div class="cards">
   <a href="getting-started.html"><strong>First-time users</strong><small>Starting the system, creating the initial administrator and signing in</small></a>
+  <a href="start-small.html"><strong>Small factories</strong><small>Choose only the features you need and follow the steps to your first order</small></a>
   <a href="masters.html"><strong>Implementation staff</strong><small>The master data to register first: processes, items, routings and more</small></a>
   <a href="execution.html"><strong>Operators</strong><small>Checking work orders, recording setups and entering actuals</small></a>
   <a href="logistics.html"><strong>Warehouse and logistics staff</strong><small>Receiving, inventory operations, issuing, shipping and stocktaking</small></a>

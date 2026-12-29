@@ -76,6 +76,39 @@ public static class OnboardingCatalog
             ["equipments", "equipment-alarm-codes"]),
     ];
 
+    /// <summary>
+    /// メニューのパス → 日々の使い方を説明するユーザーガイドの章（公開ガイドの「小さく始める導入」で使う）。
+    /// ガイドに章の無い画面は null にして、画面の名前だけを出す
+    /// </summary>
+    public static IReadOnlyDictionary<string, string?> MenuGuides { get; } = new Dictionary<string, string?>
+    {
+        ["manufacturing-orders"] = "production.html",
+        ["work-orders"] = "execution.html",
+        ["process-progress"] = "execution.html#progress",
+        ["receiving"] = "logistics.html#receiving",
+        ["inventory"] = "logistics.html#stock-ops",
+        ["picking"] = "logistics.html#picking",
+        ["stocktakes"] = "logistics.html",
+        ["traceability"] = "assurance.html",
+        ["inspections"] = "quality.html",
+        ["nonconformances"] = "quality.html#nc-action",
+        ["quality-analysis"] = "quality.html",
+        ["shipping"] = "logistics.html",
+        ["shipment-judgments"] = "assurance.html",
+        ["dispatch"] = "execution.html",
+        ["maintenance"] = "maintenance.html",
+        ["tool-management"] = "maintenance.html#tool-management",
+        ["production-plans"] = "production.html#plan",
+        ["work-time"] = "execution.html#work-time",
+        ["productivity"] = null,
+        ["transfer-orders"] = "logistics.html#transfer",
+        ["warehouse-operations"] = null,
+        ["actual-csv"] = "masters.html#actual-csv",
+        ["folder-link"] = "integration.html#folder-link",
+        ["api-keys"] = "integration.html#api-keys",
+        ["webhooks"] = "integration.html#webhooks",
+    };
+
     /// <summary>ひな形</summary>
     public static IReadOnlyList<OnboardingPreset> Presets { get; } =
     [

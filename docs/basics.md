@@ -3,8 +3,8 @@ layout: default
 title: 画面構成と共通操作
 nav_url: basics.html
 lead: すべての画面に共通する見かたと操作です。最初にここを読んでおくと、以降の説明がスムーズです。
-prev_url: getting-started.html
-prev_title: 導入と初期設定
+prev_url: start-small.html
+prev_title: 小さく始める導入
 next_url: walkthrough.html
 next_title: サンプルで見る 製造から出荷まで
 ---

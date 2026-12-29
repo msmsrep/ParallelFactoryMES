@@ -5,8 +5,8 @@ nav_url: getting-started.html
 lead: The steps from starting the system to creating the initial administrator account, signing in and adding users. The person setting up the system does this once, at the start.
 prev_url: index.html
 prev_title: About this guide
-next_url: basics.html
-next_title: Screen layout and common operations
+next_url: start-small.html
+next_title: Starting small
 ---
 
 ## Choosing how to install
@@ -143,6 +143,7 @@ You can also open it at any time from **Administration → Setup Guide**.
 
 - The status of each step is judged from the registered data, so master data imported from CSV counts too. Steps marked "Note" cannot be judged, so check for yourself that they are done.
 - Things worth checking, such as products without a routing or orders waiting for approval, are listed by name.
+- **See the steps for these features in the guide** opens this guide with only the steps for the features you chose ([Starting small](start-small.html)). To check the steps before installing, choose the features on the same page.
 - Only a system administrator can choose the features. You can add or remove them later with **Change the features**. Features you did not choose are hidden from the menu, but permissions do not change. You can show them at any time with **Show all** at the bottom of the menu.
 
 #### Print the instructions for a product  {#usage}

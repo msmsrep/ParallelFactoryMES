@@ -5289,6 +5289,9 @@
   <data name="使い方を印刷 / PDF出力" xml:space="preserve">
     <value>Print / save the instructions as PDF</value>
   </data>
+  <data name="この機能の手順をガイドで見る" xml:space="preserve">
+    <value>See the steps for these features in the guide</value>
+  </data>
   <data name="導入ナビへ戻る" xml:space="preserve">
     <value>Back to the Setup Guide</value>
   </data>

@@ -3,8 +3,8 @@ layout: default
 title: Screen layout and common operations
 nav_url: basics.html
 lead: How to read and use the parts common to every screen. Reading this first makes the rest of the guide easier to follow.
-prev_url: getting-started.html
-prev_title: Installation and initial setup
+prev_url: start-small.html
+prev_title: Starting small
 next_url: walkthrough.html
 next_title: "Sample walkthrough: from production to shipping"
 ---
