@@ -561,14 +561,20 @@
   <data name="工順を登録する" xml:space="preserve">
     <value>Register routings</value>
   </data>
-  <data name="品目ごとに、どの工程をどの順で行うかを登録します。工順の無い品目は、製造指図を作業指示に展開できません。" xml:space="preserve">
-    <value>For each product, register which processes are done and in what order. A manufacturing order for a product without a routing cannot be released into work orders.</value>
+  <data name="品目の一覧で「MBOM・工順」を押し、「工程を追加」で工程を行う順に並べて「工順を保存」を押します。工順の無い品目は、製造指図を作業指示に展開できません。" xml:space="preserve">
+    <value>In the product list, press MBOM / Routing, use Add process to list the processes in the order they are done, and press Save routing. A manufacturing order for a product without a routing cannot be released into work orders.</value>
+  </data>
+  <data name="部材を登録する" xml:space="preserve">
+    <value>Register materials</value>
+  </data>
+  <data name="製品に使う部材を、品目として種別「部材」で登録します。MBOMと受入で選べるようになります。" xml:space="preserve">
+    <value>Register the materials used in your products as products with the type Material. You can then select them in MBOMs and receiving.</value>
   </data>
   <data name="MBOMを登録する" xml:space="preserve">
     <value>Register MBOMs</value>
   </data>
-  <data name="製品1つを作るのに使う部材と数量を登録します。" xml:space="preserve">
-    <value>Register the materials and quantities used to make one unit of a product.</value>
+  <data name="品目の一覧で作る品目の「MBOM・工順」を押し、1つ作るのに使う部材と数量を入れて「MBOMを保存」を押します。" xml:space="preserve">
+    <value>In the product list, press MBOM / Routing for the product you make, enter the materials and quantities used to make one unit, and press Save MBOM.</value>
   </data>
   <data name="ロケーションを登録する" xml:space="preserve">
     <value>Register locations</value>
@@ -687,8 +693,8 @@
   <data name="製造指図を承認して工程展開する" xml:space="preserve">
     <value>Approve and release the manufacturing order</value>
   </data>
-  <data name="製造指図を承認してから工程展開すると、工程ごとの作業指示ができます。" xml:space="preserve">
-    <value>Approve the manufacturing order and then release it to create a work order for each operation.</value>
+  <data name="製造指図の一覧で「詳細」を開き、「承認」、「工程展開」の順に押します。工程ごとの作業指示ができます。" xml:space="preserve">
+    <value>In the manufacturing order list, open Details, then press Approve and Release to Processes. A work order is created for each operation.</value>
   </data>
   <data name="作業指示に人と設備を割り当てる" xml:space="preserve">
     <value>Assign people and equipment to work orders</value>
@@ -699,8 +705,8 @@
   <data name="実績を入れて完了を承認する" xml:space="preserve">
     <value>Enter results and approve completion</value>
   </data>
-  <data name="作業指示に着手し、できた数を報告して完了にします。全部の作業指示の完了を承認すると、製造指図が完了します。" xml:space="preserve">
-    <value>Start the work order, report the quantity made and mark it complete. When completion of all the work orders is approved, the manufacturing order is complete.</value>
+  <data name="作業指示の一覧で「実績入力」を開き、着手して、できた数を報告します。最終工程では入庫先も選びます。完了にしたら、同じ画面の一番下の「製造完了承認」を押します。全部の作業指示を承認すると、製造指図が完了します。" xml:space="preserve">
+    <value>In the work order list, open Record Results, start the work and report the quantity made. For the final process, also choose the put-away location. Once the work order is complete, press Approve Production Completion at the bottom of the same screen. When all the work orders are approved, the manufacturing order is complete.</value>
   </data>
   <data name="検査して判定する" xml:space="preserve">
     <value>Inspect and judge</value>

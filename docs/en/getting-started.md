@@ -128,6 +128,25 @@ and link them to users from "Skills & Qualifications" in each user's row.
 
 ## What to do next
 
+### Follow the Setup Guide  {#setup-guide}
+
+When you start using the system, the **Setup Guide** takes you step by step from preparation to your first order.
+While there are no manufacturing orders and the features to use have not been chosen, a notice is shown at the top of the system administrator's dashboard.
+You can also open it at any time from **Administration → Setup Guide**.
+
+<ol class="steps">
+<li>Press <strong>Open the Setup Guide</strong>.</li>
+<li>Choose a <strong>template</strong> ("Results only, to start", "Results and inventory" or "From receiving to shipping"), or check the <strong>features</strong> you use. The number of preparation steps and the menus used are shown right away.</li>
+<li>Press <strong>Continue with these features</strong> to show the list of steps.</li>
+<li>Press <strong>Open the screen</strong> under <strong>Next</strong> at the top and register the data. When you open the Setup Guide again, it has moved on to the next step.</li>
+</ol>
+
+- The status of each step is judged from the registered data, so master data imported from CSV counts too. Steps marked "Note" cannot be judged, so check for yourself that they are done.
+- Things worth checking, such as products without a routing or orders waiting for approval, are listed by name.
+- Only a system administrator can choose the features. You can add or remove them later with **Change the features**. Your choice does not change permissions, and you can still use the screens of features you did not choose.
+
+### Register master data
+
 You need to register master data before you can start work. In particular, unless you register them in the order **Processes → Products → Routings (BOP)**,
 you cannot release manufacturing orders to processes. Continue to [Master data](masters.html).
 

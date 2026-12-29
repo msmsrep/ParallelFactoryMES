@@ -1,0 +1,131 @@
+@* 導入のチェックリスト（Spec.md 3.8 導入ナビ）。進み具合は開くたびに API が登録データから判定する。画面では判定しない *@
+@inject HttpClient Http
+
+@if (_steps is null)
+{
+    <p>@L["読み込み中..."]</p>
+}
+else
+{
+    <div class="card">
+        @if (_next is { } next)
+        {
+            <h2 style="margin-top: 0;">@L["次にやること：{0}", OnboardingCatalog.Text(next.Step.Title)]</h2>
+            @Details(next, true)
+        }
+        else
+        {
+            <h2 style="margin-top: 0;">@L["すべての手順が完了しました"]</h2>
+            <p>@L["「案内」の手順は登録データから判定できないため、済んでいるかを確かめてください。"]</p>
+        }
+    </div>
+
+    @foreach (var phase in _steps.GroupBy(s => s.Step.Phase))
+    {
+        <div class="card">
+            <h2 style="margin-top: 0;">@(phase.Key == OnboardingStepPhase.Preparation ? L["準備"] : L["最初の1件"])</h2>
+            <p class="text-muted">
+                @L["{0} / {1} 件が完了", phase.Count(s => s.Progress.Status == OnboardingStepStatus.Completed),
+                    phase.Count(s => s.Progress.Status != OnboardingStepStatus.Guidance)]
+            </p>
+            @foreach (var item in phase)
+            {
+                <div class="csv-import mt-2" @key="item.Step.Key">
+                    <p style="margin-top: 0;">
+                        <span class="badge @BadgeClass(item.Progress.Status)">@StatusLabel(item.Progress.Status)</span>
+                        <strong>@item.No. @OnboardingCatalog.Text(item.Step.Title)</strong>
+                    </p>
+                    @* 次にやる1件の中身は一番上に出しているので、繰り返さない *@
+                    @if (item != _next)
+                    {
+                        @Details(item, false)
+                    }
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private sealed record Item(int No, OnboardingStep Step, OnboardingStepProgress Progress);
+
+    private List<Item>? _steps;
+    private Item? _next;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var progress = await Http.GetFromJsonAsync<OnboardingProgressResponse>("api/onboarding/progress");
+        // サーバーだけが新しいとき、この画面の定義に無い手順は飛ばす
+        _steps = (progress?.Steps ?? [])
+            .Select(p => (Step: OnboardingCatalog.Steps.FirstOrDefault(s => s.Key == p.Key), Progress: p))
+            .Where(x => x.Step is not null)
+            .Select((x, i) => new Item(i + 1, x.Step!, x.Progress))
+            .ToList();
+        _next = _steps.FirstOrDefault(s => s.Progress.Status == OnboardingStepStatus.Incomplete);
+    }
+
+    /// <summary>何をするか・確認・リンク。「次にやること」と一覧で同じものを出す</summary>
+    private RenderFragment Details(Item item, bool primary) => @<text>
+        <p>@OnboardingCatalog.Text(item.Step.Description)</p>
+        @foreach (var check in item.Progress.Checks)
+        {
+            <div class="alert alert-warning">
+                @CheckText(item.Step, check)
+            </div>
+        }
+        <div class="actions">
+            @if (item.Step.Path is { } path)
+            {
+                <a class="btn btn-sm @(primary ? null : "btn-secondary")" href="@(item.Step.MasterTab is { } tab ? $"{path}?tab={tab}" : path)">@L["画面を開く"]</a>
+            }
+            <a class="btn btn-sm btn-secondary" href="@GuideLinks.Of(item.Step.Guide)" target="_blank" rel="noopener">@L["ガイドを読む"]</a>
+        </div>
+    </text>;
+
+    private string CheckText(OnboardingStep step, OnboardingCheckResult check)
+    {
+        var title = step.Checks?.FirstOrDefault(c => c.Key == check.Key)?.Title;
+        var text = title is null ? check.Key : OnboardingCatalog.Text(title);
+        if (check.Items.Count == 0)
+        {
+            return text;
+        }
+        var names = string.Join(L["、"].Value, check.Items.Select(i => ItemText(check.Key, i)));
+        return check.Total > check.Items.Count
+            ? L["{0}：{1} ほか {2} 件", text, names, check.Total - check.Items.Count]
+            : L["{0}：{1}", text, names];
+    }
+
+    /// <summary>関係するコードは「確認」によって意味が違うので、何のコードかを添える</summary>
+    private string ItemText(string checkKey, OnboardingCheckItem item)
+    {
+        var name = $"{item.Code} {item.Name}";
+        if (item.RelatedCode is null)
+        {
+            return name;
+        }
+        if (checkKey == OnboardingCatalog.MaterialsWithUnknownSequence.Key)
+        {
+            return L["{0}（親品目 {1}）", name, item.RelatedCode];
+        }
+        if (checkKey == OnboardingCatalog.ProcessesWithoutQualifiedUser.Key)
+        {
+            return L["{0}（必要なスキル {1}）", name, item.RelatedCode];
+        }
+        return L["{0}（製造指図 {1}）", name, item.RelatedCode];
+    }
+
+    private static string BadgeClass(OnboardingStepStatus status) => status switch
+    {
+        OnboardingStepStatus.Completed => "badge-success",
+        OnboardingStepStatus.Guidance => "badge-info",
+        _ => "badge-warning",
+    };
+
+    private string StatusLabel(OnboardingStepStatus status) => status switch
+    {
+        OnboardingStepStatus.Completed => L["完了"],
+        OnboardingStepStatus.Guidance => L["案内"],
+        _ => L["未完了"],
+    };
+}

@@ -34,7 +34,8 @@ After you sign in, the screen consists of the menu on the left and the work area
 | | Traceability | Tracing lots |
 | Equipment & Maintenance | Maintenance | Operation records, maintenance plans, orders and results, procedures |
 | | Tool Management | Usage records and life management |
-| Administration | Master Data | Registering and editing all kinds of master data |
+| Administration | Setup Guide | Choosing the features to use, and the steps from preparation to your first order ([Follow the Setup Guide](getting-started.html#setup-guide)) |
+| | Master Data | Registering and editing all kinds of master data |
 
 Every menu item is shown to everyone, regardless of role. However, **for operations you are not permitted to perform,
 the buttons and forms (for registering, approving and so on) are not shown at all** (you can still view the lists).

@@ -143,6 +143,7 @@ public sealed class OnboardingService(MesAppDbContext db, IBusinessDateService b
             "processes" => await db.Processes.AnyAsync(p => p.IsActive, ct),
             "products" => await ProducedProducts.AnyAsync(ct),
             "routing" => await ProducedProducts.AnyAsync(p => db.Routings.Any(r => r.ProductId == p.Id), ct),
+            "materials" => await db.Products.AnyAsync(p => p.IsActive && p.Type == ProductType.Material, ct),
             "bom" => await ProducedProducts.AnyAsync(p => db.BomItems.Any(b => b.ParentProductId == p.Id), ct),
             "locations" => await db.Locations.AnyAsync(l => l.IsActive, ct),
             // 搬送元と搬送先に分かれていること

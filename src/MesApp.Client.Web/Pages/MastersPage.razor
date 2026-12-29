@@ -83,8 +83,27 @@
 </div>
 
 @code {
-    private string _tab = "products";
+    private const string DefaultTab = "products";
+
+    /// <summary>開くタブ（<c>/masters?tab=processes</c>）。導入ナビから直接移るため。省くか知らない値なら最初のタブ</summary>
+    [SupplyParameterFromQuery(Name = "tab")]
+    private string? RequestedTab { get; set; }
+
+    private string _tab = DefaultTab;
+    private string? _appliedTab;
     private int _reloadKey;
+
+    protected override void OnParametersSet()
+    {
+        // 指定が変わったときだけ従う（画面の描き直しで、利用者がボタンで選んだタブを戻さない）
+        if (RequestedTab == _appliedTab)
+        {
+            return;
+        }
+        _appliedTab = RequestedTab;
+        // どのタブもいずれかの機能に属する（SetupTests が確かめる）ので、定義をタブの一覧として使う
+        _tab = OnboardingCatalog.Features.SelectMany(f => f.MasterTabs).FirstOrDefault(t => t == RequestedTab) ?? DefaultTab;
+    }
 
     private void Reload() => _reloadKey++;
 

@@ -219,7 +219,7 @@ public class SetupTests
 
         Assert.Equal(byScreen, byCsv);
         var progress = JsonSerializer.Deserialize<OnboardingProgressResponse>(byCsv)!;
-        Assert.Equal(["processes", "products", "routing", "bom", "locations", "location-areas", "users", "standard-times", "shipment-judges"],
+        Assert.Equal(["processes", "products", "routing", "materials", "bom", "locations", "location-areas", "users", "standard-times", "shipment-judges"],
             progress.Steps.Where(x => x.Status == OnboardingStepStatus.Completed).Select(x => x.Key));
         Assert.Equal(["FG-02"], Codes(progress, "routing", OnboardingCatalog.ProductsWithoutRouting));
     }
@@ -240,6 +240,15 @@ public class SetupTests
         Assert.Equal(OnboardingStepStatus.Incomplete, progress.Steps.Single(x => x.Key == "products").Status);
         Assert.Equal(OnboardingStepStatus.Incomplete, progress.Steps.Single(x => x.Key == "processes").Status);
         Assert.Null(Check(progress, "routing", OnboardingCatalog.ProductsWithoutRouting));
+
+        // 製品だけでは部材の手順は完了にならず、無効な部材も数えない
+        var retiredMaterial = await MasterTests.CreateProductAsync(admin, "RM-OLD", "廃止した部材", ProductType.Material);
+        (await admin.DeleteAsync($"/api/products/{retiredMaterial.Id}")).EnsureSuccessStatusCode();
+        var productOnly = await MasterTests.CreateProductAsync(admin, "FG-00", "製品だけ", ProductType.Product);
+        progress = await ProgressAsync(admin);
+        Assert.Equal(OnboardingStepStatus.Completed, progress.Steps.Single(x => x.Key == "products").Status);
+        Assert.Equal(OnboardingStepStatus.Incomplete, progress.Steps.Single(x => x.Key == "materials").Status);
+        (await admin.DeleteAsync($"/api/products/{productOnly.Id}")).EnsureSuccessStatusCode();
 
         // 資格の要る工程と、工順に無い工程順序で消費する部材
         var skill = (await (await admin.PostAsJsonAsync("/api/skills", new SkillRequest("SK-01", "溶接", SkillType.Certification, true)))
@@ -390,6 +399,14 @@ public class SetupTests
         Assert.All(paths, path => Assert.Contains(path, routes));
 
         var root = RepositoryRoot();
+        // 導入ナビが挙げるメニューの名前は、メニューの表示と同じにする
+        var menuLabels = Labels("Layout/NavMenu.razor", "<NavLink href=\"([^\"]+)\">@L\\[\"([^\"]+)\"\\]");
+        var guideLabels = Labels("Layout/NavMenuLabels.cs", "\"([^\"]+)\" => L\\[\"([^\"]+)\"\\]");
+        Assert.All(OnboardingCatalog.Features.SelectMany(f => f.Menus), path => Assert.Equal(menuLabels[path], guideLabels[path]));
+        Dictionary<string, string> Labels(string file, string pattern) =>
+            Regex.Matches(File.ReadAllText(Path.Combine(root, "src/MesApp.Client.Web", file)), pattern)
+                .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+
         var tabs = Regex.Matches(File.ReadAllText(Path.Combine(root, "src/MesApp.Client.Web/Pages/MastersPage.razor")), "case \"([^\"]+)\":")
             .Select(m => m.Groups[1].Value).ToHashSet();
         // どのタブもいずれかの機能に属する（タブを足したときの登録漏れを防ぐ）

@@ -29,10 +29,9 @@ public static class OnboardingCatalog
     public const string Integration = "integration";
 
     /// <summary>
-    /// 選んだ機能に関係なく常に出すメニュー（ダッシュボード・マスタ管理・監査ログ・このアプリについて）。
-    /// 導入ナビ自身は、画面を作るとき（ONB-02）に足す
+    /// 選んだ機能に関係なく常に出すメニュー（ダッシュボード・導入ナビ・マスタ管理・監査ログ・このアプリについて）
     /// </summary>
-    public static IReadOnlyList<string> AlwaysMenus { get; } = ["", "masters", "audit-logs", "about"];
+    public static IReadOnlyList<string> AlwaysMenus { get; } = ["", "onboarding", "masters", "audit-logs", "about"];
 
     /// <summary>機能の一覧（選択肢に出す順）。1つのメニュー・タブが複数の機能に属してよい</summary>
     public static IReadOnlyList<OnboardingFeature> Features { get; } =
@@ -115,11 +114,14 @@ public static class OnboardingCatalog
             "作っている製品か半製品を1つ登録します。部材は、材料と在庫を管理するときに登録します。",
             [Base], "masters", "products", "masters.html"),
         new("routing", OnboardingStepPhase.Preparation, "工順を登録する",
-            "品目ごとに、どの工程をどの順で行うかを登録します。工順の無い品目は、製造指図を作業指示に展開できません。",
+            "品目の一覧で「MBOM・工順」を押し、「工程を追加」で工程を行う順に並べて「工順を保存」を押します。工順の無い品目は、製造指図を作業指示に展開できません。",
             [Base], "masters", "products", "masters.html#bop",
             Checks: [ProductsWithoutRouting, ProcessesWithoutQualifiedUser]),
+        new("materials", OnboardingStepPhase.Preparation, "部材を登録する",
+            "製品に使う部材を、品目として種別「部材」で登録します。MBOMと受入で選べるようになります。",
+            [Materials], "masters", "products", "masters.html"),
         new("bom", OnboardingStepPhase.Preparation, "MBOMを登録する",
-            "製品1つを作るのに使う部材と数量を登録します。",
+            "品目の一覧で作る品目の「MBOM・工順」を押し、1つ作るのに使う部材と数量を入れて「MBOMを保存」を押します。",
             [Materials], "masters", "products", "masters.html#mbom",
             Checks: [ProductsWithoutBom, MaterialsWithUnknownSequence]),
         new("locations", OnboardingStepPhase.Preparation, "ロケーションを登録する",
@@ -184,14 +186,14 @@ public static class OnboardingCatalog
             "作る品目と数量を決めて、製造指図を1件登録します。",
             [Base], "manufacturing-orders", null, "production.html"),
         new("first-expansion", OnboardingStepPhase.FirstRun, "製造指図を承認して工程展開する",
-            "製造指図を承認してから工程展開すると、工程ごとの作業指示ができます。",
+            "製造指図の一覧で「詳細」を開き、「承認」、「工程展開」の順に押します。工程ごとの作業指示ができます。",
             [Base], "manufacturing-orders", null, "production.html",
             Checks: [OrdersAwaitingApproval, OrdersAwaitingExpansion]),
         new("first-dispatch", OnboardingStepPhase.FirstRun, "作業指示に人と設備を割り当てる",
             "差立で、作業指示に担当者と設備を割り当てます。",
             [Dispatch], "dispatch", null, "execution.html"),
         new("first-completion", OnboardingStepPhase.FirstRun, "実績を入れて完了を承認する",
-            "作業指示に着手し、できた数を報告して完了にします。全部の作業指示の完了を承認すると、製造指図が完了します。",
+            "作業指示の一覧で「実績入力」を開き、着手して、できた数を報告します。最終工程では入庫先も選びます。完了にしたら、同じ画面の一番下の「製造完了承認」を押します。全部の作業指示を承認すると、製造指図が完了します。",
             [Base], "work-orders", null, "execution.html",
             Checks: [WorkOrdersNotStarted, WorkOrdersInProgress, WorkOrdersAwaitingApproval]),
         new("first-inspection", OnboardingStepPhase.FirstRun, "検査して判定する",
