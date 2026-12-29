@@ -17,6 +17,7 @@ public class MesAppDbContext(DbContextOptions<MesAppDbContext> options)
     public DbSet<WebhookOutbox> WebhookOutbox => Set<WebhookOutbox>();
     public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<OnboardingSelection> OnboardingSelections => Set<OnboardingSelection>();
 
     // マスタ系（Spec.md 5.1）
     public DbSet<Product> Products => Set<Product>();

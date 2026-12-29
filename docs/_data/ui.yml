@@ -25,6 +25,19 @@ ja:
   og_image: assets/og.png
   og_image_alt: Parallel Factory MES のダッシュボード画面
   og_locale: ja_JP
+  # 小さく始める導入（start-small.md ＋ _includes/start-small.html）
+  start_small:
+    pick: 使う機能を選ぶ
+    presets: ひな形
+    features: 機能
+    required: 必須
+    preparation: 準備
+    added_later: 実績だけで始めて、後から機能を足したときは、次も行います。
+    first_run: 最初の1件
+    daily: 日々使う画面
+    daily_lead: 選んだ機能で使う画面です。操作のしかたは、それぞれの章で説明しています。
+    read: 説明を読む
+    separator: 、
 en:
   site_title: Parallel Factory MES User Guide
   site_description: User manual for Parallel Factory MES, a manufacturing execution system
@@ -48,3 +61,15 @@ en:
   og_image: assets/en/og.png
   og_image_alt: The Parallel Factory MES dashboard screen
   og_locale: en_US
+  start_small:
+    pick: Choose the features to use
+    presets: Templates
+    features: Features
+    required: Required
+    preparation: Preparation
+    added_later: If you started with results only and added features later, also do this.
+    first_run: Your first order
+    daily: Screens for daily work
+    daily_lead: These are the screens used by the features you chose. Each chapter explains how to use them.
+    read: Read more
+    separator: ", "

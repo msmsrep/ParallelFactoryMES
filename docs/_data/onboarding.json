@@ -1,0 +1,980 @@
+{
+  "features": [
+    {
+      "key": "base",
+      "title": {
+        "ja": "製造の実績をつける",
+        "en": "Record production results"
+      }
+    },
+    {
+      "key": "materials",
+      "title": {
+        "ja": "材料と在庫を管理する",
+        "en": "Manage materials and inventory"
+      }
+    },
+    {
+      "key": "inspection",
+      "title": {
+        "ja": "検査と不適合を記録する",
+        "en": "Record inspections and nonconformances"
+      }
+    },
+    {
+      "key": "shipping",
+      "title": {
+        "ja": "出荷まで管理する",
+        "en": "Manage through to shipping"
+      }
+    },
+    {
+      "key": "dispatch",
+      "title": {
+        "ja": "人と設備を割り当てる",
+        "en": "Assign people and equipment"
+      }
+    },
+    {
+      "key": "maintenance",
+      "title": {
+        "ja": "設備の点検・保全をする",
+        "en": "Inspect and maintain equipment"
+      }
+    },
+    {
+      "key": "tools",
+      "title": {
+        "ja": "治工具を管理する",
+        "en": "Manage tools"
+      }
+    },
+    {
+      "key": "planning",
+      "title": {
+        "ja": "生産計画と実績を比べる",
+        "en": "Compare production plans with actuals"
+      }
+    },
+    {
+      "key": "analysis",
+      "title": {
+        "ja": "作業時間と生産性を見る",
+        "en": "Track work time and productivity"
+      }
+    },
+    {
+      "key": "warehouse",
+      "title": {
+        "ja": "倉庫の搬送を指示する",
+        "en": "Direct warehouse transfers"
+      }
+    },
+    {
+      "key": "integration",
+      "title": {
+        "ja": "ほかのシステムとつなぐ",
+        "en": "Connect to other systems"
+      }
+    }
+  ],
+  "presets": [
+    {
+      "key": "records",
+      "title": {
+        "ja": "まず実績だけ",
+        "en": "Results only, to start"
+      },
+      "features": [
+        "base"
+      ]
+    },
+    {
+      "key": "records-stock",
+      "title": {
+        "ja": "実績と在庫",
+        "en": "Results and inventory"
+      },
+      "features": [
+        "base",
+        "materials"
+      ]
+    },
+    {
+      "key": "receiving-shipping",
+      "title": {
+        "ja": "受入から出荷まで",
+        "en": "From receiving to shipping"
+      },
+      "features": [
+        "base",
+        "materials",
+        "inspection",
+        "shipping"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "key": "processes",
+      "phase": "preparation",
+      "title": {
+        "ja": "工程を登録する",
+        "en": "Register processes"
+      },
+      "description": {
+        "ja": "切断・組立・梱包など、工場で行う作業の区切りを登録します。",
+        "en": "Register the steps of work done in your factory, such as cutting, assembly and packing."
+      },
+      "features": [
+        "base"
+      ],
+      "guide": "masters.html",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "products",
+      "phase": "preparation",
+      "title": {
+        "ja": "品目を登録する",
+        "en": "Register products"
+      },
+      "description": {
+        "ja": "作っている製品か半製品を1つ登録します。部材は、材料と在庫を管理するときに登録します。",
+        "en": "Register one product or semi-finished good that you make. Register materials when you manage materials and inventory."
+      },
+      "features": [
+        "base"
+      ],
+      "guide": "masters.html",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "routing",
+      "phase": "preparation",
+      "title": {
+        "ja": "工順を登録する",
+        "en": "Register routings"
+      },
+      "description": {
+        "ja": "品目の一覧で「MBOM・工順」を押し、「工程を追加」で工程を行う順に並べて「工順を保存」を押します。工順の無い品目は、製造指図を作業指示に展開できません。",
+        "en": "In the product list, press MBOM / Routing, use Add process to list the processes in the order they are done, and press Save routing. A manufacturing order for a product without a routing cannot be released into work orders."
+      },
+      "features": [
+        "base"
+      ],
+      "guide": "masters.html#bop",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "materials",
+      "phase": "preparation",
+      "title": {
+        "ja": "部材を登録する",
+        "en": "Register materials"
+      },
+      "description": {
+        "ja": "製品に使う部材を、品目として種別「部材」で登録します。MBOMと受入で選べるようになります。",
+        "en": "Register the materials used in your products as products with the type Material. You can then select them in MBOMs and receiving."
+      },
+      "features": [
+        "materials"
+      ],
+      "guide": "masters.html",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "bom",
+      "phase": "preparation",
+      "title": {
+        "ja": "MBOMを登録する",
+        "en": "Register MBOMs"
+      },
+      "description": {
+        "ja": "品目の一覧で作る品目の「MBOM・工順」を押し、1つ作るのに使う部材と数量を入れて「MBOMを保存」を押します。",
+        "en": "In the product list, press MBOM / Routing for the product you make, enter the materials and quantities used to make one unit, and press Save MBOM."
+      },
+      "features": [
+        "materials"
+      ],
+      "guide": "masters.html#mbom",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "locations",
+      "phase": "preparation",
+      "title": {
+        "ja": "ロケーションを登録する",
+        "en": "Register locations"
+      },
+      "description": {
+        "ja": "できあがった製品を置く場所を登録します。在庫を管理しない工場でも、最終工程の実績に入庫先が1つ要ります。",
+        "en": "Register where finished products are kept. Even if you do not manage inventory, results for the final operation need one put-away location."
+      },
+      "features": [
+        "base"
+      ],
+      "guide": "masters.html",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "location-areas",
+      "phase": "preparation",
+      "title": {
+        "ja": "ロケーションを区分けする",
+        "en": "Divide locations into areas"
+      },
+      "description": {
+        "ja": "部材倉庫・工程内・製品倉庫など、搬送元と搬送先になる区分のロケーションを2種類以上登録します。",
+        "en": "Register locations in at least two area types to transfer from and to, such as material warehouse, in-process and product warehouse."
+      },
+      "features": [
+        "warehouse"
+      ],
+      "guide": "masters.html",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "users",
+      "phase": "preparation",
+      "title": {
+        "ja": "利用者を登録する",
+        "en": "Register users"
+      },
+      "description": {
+        "ja": "作業する人のアカウントを作り、担当に合ったロールを付けます。",
+        "en": "Create accounts for the people who do the work, and give them roles that match their jobs."
+      },
+      "features": [
+        "base"
+      ],
+      "guide": "getting-started.html#add-users",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "equipments",
+      "phase": "preparation",
+      "title": {
+        "ja": "設備を登録する",
+        "en": "Register equipment"
+      },
+      "description": {
+        "ja": "作業に割り当てる設備や、点検・保全の対象にする設備を登録します。",
+        "en": "Register the equipment that you assign to work or that you inspect and maintain."
+      },
+      "features": [
+        "dispatch",
+        "maintenance"
+      ],
+      "guide": "masters.html",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "skills",
+      "phase": "preparation",
+      "title": {
+        "ja": "必要ならスキル・資格を登録する",
+        "en": "Register skills and qualifications if needed"
+      },
+      "description": {
+        "ja": "資格のある人だけが行う工程があれば、スキル・資格を登録して、工順と利用者に付けます。無ければ省けます。",
+        "en": "If only qualified people may do a process, register the skill or qualification and add it to the routing and the users. Otherwise, skip this step."
+      },
+      "features": [
+        "dispatch"
+      ],
+      "guide": "masters.html",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "inspection-items",
+      "phase": "preparation",
+      "title": {
+        "ja": "検査項目・基準を登録する",
+        "en": "Register inspection items and criteria"
+      },
+      "description": {
+        "ja": "検査で測る項目と、合格とする範囲を登録します。",
+        "en": "Register what is measured in inspections and the range that passes."
+      },
+      "features": [
+        "inspection"
+      ],
+      "guide": "masters.html#inspection-items",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "defect-reasons",
+      "phase": "preparation",
+      "title": {
+        "ja": "不良理由を登録する",
+        "en": "Register defect reasons"
+      },
+      "description": {
+        "ja": "不良の数を理由別に記録できるように、よくある理由を登録します。",
+        "en": "Register common reasons so that defect quantities can be recorded by reason."
+      },
+      "features": [
+        "inspection"
+      ],
+      "guide": "masters.html",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "tools",
+      "phase": "preparation",
+      "title": {
+        "ja": "治工具を登録する",
+        "en": "Register tools"
+      },
+      "description": {
+        "ja": "金型や切削工具など、使用回数や寿命を管理する治工具を登録します。",
+        "en": "Register the tools whose usage count or life you manage, such as dies and cutting tools."
+      },
+      "features": [
+        "tools"
+      ],
+      "guide": "masters.html#tools",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "maintenance-plans",
+      "phase": "preparation",
+      "title": {
+        "ja": "保全計画を登録する",
+        "en": "Register maintenance plans"
+      },
+      "description": {
+        "ja": "設備の点検・保全の予定を登録します。",
+        "en": "Register the schedule for equipment inspection and maintenance."
+      },
+      "features": [
+        "maintenance"
+      ],
+      "guide": "maintenance.html",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "standard-times",
+      "phase": "preparation",
+      "title": {
+        "ja": "工順に標準時間を入れる",
+        "en": "Enter standard times in routings"
+      },
+      "description": {
+        "ja": "実際の作業時間と比べられるように、工順の工程に標準作業時間を入れます。",
+        "en": "Enter standard work times for the operations in the routing so that they can be compared with actual work times."
+      },
+      "features": [
+        "analysis"
+      ],
+      "guide": "masters.html#bop",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "shifts",
+      "phase": "preparation",
+      "title": {
+        "ja": "勤務シフトを登録する",
+        "en": "Register shifts"
+      },
+      "description": {
+        "ja": "昼勤・夜勤などの時間帯を登録します。",
+        "en": "Register the hours of each shift, such as day and night."
+      },
+      "features": [
+        "analysis"
+      ],
+      "guide": "masters.html",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "production-plans",
+      "phase": "preparation",
+      "title": {
+        "ja": "生産計画を登録する",
+        "en": "Register production plans"
+      },
+      "description": {
+        "ja": "日ごと・品目ごとに、作る予定の数を登録します。",
+        "en": "Register the quantities you plan to make by day and by product."
+      },
+      "features": [
+        "planning"
+      ],
+      "guide": "production.html#plan",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "shipment-judges",
+      "phase": "preparation",
+      "title": {
+        "ja": "出荷判定をする人を決める",
+        "en": "Decide who makes shipment judgments"
+      },
+      "description": {
+        "ja": "出荷には、承認済みの出荷判定が要ります。判定する人に、品質保証かシステム管理者のロールを付けます。",
+        "en": "Shipping requires an approved shipment judgment. Give the person who judges the Quality assurance or System administrator role."
+      },
+      "features": [
+        "shipping"
+      ],
+      "guide": "roles.html",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "reconcile-stock",
+      "phase": "preparation",
+      "title": {
+        "ja": "棚卸で在庫を現物と合わせる",
+        "en": "Match inventory to the actual stock with a stocktake"
+      },
+      "description": {
+        "ja": "これまでの実績で、完成品の在庫が積まれています。使い始める前に棚卸をして、現物の数と合わせます。",
+        "en": "Your results so far have added finished products to inventory. Before you start, do a stocktake to match the quantities to the actual stock."
+      },
+      "features": [
+        "materials",
+        "shipping"
+      ],
+      "guide": "logistics.html",
+      "onlyWhenAddedLater": true
+    },
+    {
+      "key": "opening-stock",
+      "phase": "preparation",
+      "title": {
+        "ja": "今ある在庫を登録する",
+        "en": "Register the stock you have now"
+      },
+      "description": {
+        "ja": "手元にある部材を、置き場所ごとに受入で登録します。",
+        "en": "Register the materials you have on hand as receipts, for each location."
+      },
+      "features": [
+        "materials"
+      ],
+      "guide": "logistics.html#receiving",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "integration-settings",
+      "phase": "preparation",
+      "title": {
+        "ja": "連携の設定をする",
+        "en": "Set up integration"
+      },
+      "description": {
+        "ja": "つなぐ相手に合わせて、フォルダ連携・APIキー・Webhookのどれを使うかを決めて設定します。",
+        "en": "Decide whether to use folder integration, API keys or webhooks for the systems you connect to, and set them up."
+      },
+      "features": [
+        "integration"
+      ],
+      "guide": "integration.html",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "backup",
+      "phase": "preparation",
+      "title": {
+        "ja": "バックアップを決める",
+        "en": "Decide on backups"
+      },
+      "description": {
+        "ja": "本番の記録を入れ始める前に、データのバックアップの取り方と置き場所を決めます。",
+        "en": "Before you start entering real records, decide how to back up the data and where to keep the backups."
+      },
+      "features": [
+        "base"
+      ],
+      "guide": "database.html#backup",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "first-receiving",
+      "phase": "firstRun",
+      "title": {
+        "ja": "部材を受け入れる",
+        "en": "Receive materials"
+      },
+      "description": {
+        "ja": "届いた部材を受入で登録します。在庫が増え、ロットが作られます。",
+        "en": "Register delivered materials as receipts. This adds to inventory and creates lots."
+      },
+      "features": [
+        "materials"
+      ],
+      "guide": "logistics.html#receiving",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "first-order",
+      "phase": "firstRun",
+      "title": {
+        "ja": "製造指図を登録する",
+        "en": "Create a manufacturing order"
+      },
+      "description": {
+        "ja": "作る品目と数量を決めて、製造指図を1件登録します。",
+        "en": "Decide on a product and quantity, and create one manufacturing order."
+      },
+      "features": [
+        "base"
+      ],
+      "guide": "production.html",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "first-expansion",
+      "phase": "firstRun",
+      "title": {
+        "ja": "製造指図を承認して工程展開する",
+        "en": "Approve and release the manufacturing order"
+      },
+      "description": {
+        "ja": "製造指図の一覧で「詳細」を開き、「承認」、「工程展開」の順に押します。工程ごとの作業指示ができます。",
+        "en": "In the manufacturing order list, open Details, then press Approve and Release to Processes. A work order is created for each operation."
+      },
+      "features": [
+        "base"
+      ],
+      "guide": "production.html",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "first-dispatch",
+      "phase": "firstRun",
+      "title": {
+        "ja": "作業指示に人と設備を割り当てる",
+        "en": "Assign people and equipment to work orders"
+      },
+      "description": {
+        "ja": "差立で、作業指示に担当者と設備を割り当てます。",
+        "en": "In Dispatching, assign a person and equipment to the work order."
+      },
+      "features": [
+        "dispatch"
+      ],
+      "guide": "execution.html",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "first-completion",
+      "phase": "firstRun",
+      "title": {
+        "ja": "実績を入れて完了を承認する",
+        "en": "Enter results and approve completion"
+      },
+      "description": {
+        "ja": "作業指示の一覧で「実績入力」を開き、着手して、できた数を報告します。最終工程では入庫先も選びます。完了にしたら、同じ画面の一番下の「製造完了承認」を押します。全部の作業指示を承認すると、製造指図が完了します。",
+        "en": "In the work order list, open Record Results, start the work and report the quantity made. For the final process, also choose the put-away location. Once the work order is complete, press Approve Production Completion at the bottom of the same screen. When all the work orders are approved, the manufacturing order is complete."
+      },
+      "features": [
+        "base"
+      ],
+      "guide": "execution.html",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "first-inspection",
+      "phase": "firstRun",
+      "title": {
+        "ja": "検査して判定する",
+        "en": "Inspect and judge"
+      },
+      "description": {
+        "ja": "検査指示を発行し、測った値を入れて、合格か不合格かを判定します。",
+        "en": "Issue an inspection order, enter the measured values and judge pass or fail."
+      },
+      "features": [
+        "inspection"
+      ],
+      "guide": "quality.html#issue-inspection",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "first-shipment-judgment",
+      "phase": "firstRun",
+      "title": {
+        "ja": "出荷判定を承認する",
+        "en": "Approve a shipment judgment"
+      },
+      "description": {
+        "ja": "出荷指示を作り、出荷してよいかを判定して承認します。承認済みの判定が無いと出荷できません。",
+        "en": "Create a shipping order, judge whether it may be shipped and approve the judgment. You cannot ship without an approved judgment."
+      },
+      "features": [
+        "shipping"
+      ],
+      "guide": "assurance.html",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "first-shipping",
+      "phase": "firstRun",
+      "title": {
+        "ja": "出荷する",
+        "en": "Ship"
+      },
+      "description": {
+        "ja": "出荷管理で、判定が承認された出荷指示を実行します。",
+        "en": "In Shipping, execute the shipping order whose judgment was approved."
+      },
+      "features": [
+        "shipping"
+      ],
+      "guide": "logistics.html",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "first-transfer",
+      "phase": "firstRun",
+      "title": {
+        "ja": "搬送を実行する",
+        "en": "Carry out a transfer"
+      },
+      "description": {
+        "ja": "搬送指示を作り、運び終えたら実行を記録します。",
+        "en": "Create a transfer order, and record it as done when the goods have been moved."
+      },
+      "features": [
+        "warehouse"
+      ],
+      "guide": "logistics.html#transfer",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "first-work-time",
+      "phase": "firstRun",
+      "title": {
+        "ja": "作業時間を記録する",
+        "en": "Record work time"
+      },
+      "description": {
+        "ja": "作業にかかった時間を記録します。",
+        "en": "Record the time the work took."
+      },
+      "features": [
+        "analysis"
+      ],
+      "guide": "execution.html#work-time",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "first-tool-usage",
+      "phase": "firstRun",
+      "title": {
+        "ja": "治工具の利用実績を記録する",
+        "en": "Record tool usage"
+      },
+      "description": {
+        "ja": "使った治工具と、使用回数か使用時間を記録します。",
+        "en": "Record the tool used and its usage count or hours."
+      },
+      "features": [
+        "tools"
+      ],
+      "guide": "maintenance.html#tool-management",
+      "onlyWhenAddedLater": false
+    },
+    {
+      "key": "first-maintenance",
+      "phase": "firstRun",
+      "title": {
+        "ja": "保全実績を登録する",
+        "en": "Record maintenance results"
+      },
+      "description": {
+        "ja": "計画から保全指示を発行し、行った点検・保全の結果を登録します。",
+        "en": "Issue a maintenance order from the plan, and record the results of the inspection or maintenance."
+      },
+      "features": [
+        "maintenance"
+      ],
+      "guide": "maintenance.html",
+      "onlyWhenAddedLater": false
+    }
+  ],
+  "menus": [
+    {
+      "path": "manufacturing-orders",
+      "title": {
+        "ja": "製造指図",
+        "en": "Manufacturing Orders"
+      },
+      "features": [
+        "base"
+      ],
+      "guide": "production.html"
+    },
+    {
+      "path": "work-orders",
+      "title": {
+        "ja": "作業指示",
+        "en": "Work Orders"
+      },
+      "features": [
+        "base"
+      ],
+      "guide": "execution.html"
+    },
+    {
+      "path": "process-progress",
+      "title": {
+        "ja": "工程進捗・トラブル",
+        "en": "Process Progress & Issues"
+      },
+      "features": [
+        "base"
+      ],
+      "guide": "execution.html#progress"
+    },
+    {
+      "path": "receiving",
+      "title": {
+        "ja": "受入",
+        "en": "Receiving"
+      },
+      "features": [
+        "materials"
+      ],
+      "guide": "logistics.html#receiving"
+    },
+    {
+      "path": "inventory",
+      "title": {
+        "ja": "在庫照会・操作",
+        "en": "Inventory"
+      },
+      "features": [
+        "materials",
+        "shipping"
+      ],
+      "guide": "logistics.html#stock-ops"
+    },
+    {
+      "path": "picking",
+      "title": {
+        "ja": "出庫・払出",
+        "en": "Picking & Issuing"
+      },
+      "features": [
+        "materials",
+        "shipping"
+      ],
+      "guide": "logistics.html#picking"
+    },
+    {
+      "path": "stocktakes",
+      "title": {
+        "ja": "棚卸",
+        "en": "Stocktaking"
+      },
+      "features": [
+        "materials",
+        "shipping"
+      ],
+      "guide": "logistics.html"
+    },
+    {
+      "path": "traceability",
+      "title": {
+        "ja": "トレーサビリティ",
+        "en": "Traceability"
+      },
+      "features": [
+        "materials",
+        "shipping"
+      ],
+      "guide": "assurance.html"
+    },
+    {
+      "path": "inspections",
+      "title": {
+        "ja": "検査管理",
+        "en": "Inspections"
+      },
+      "features": [
+        "inspection"
+      ],
+      "guide": "quality.html"
+    },
+    {
+      "path": "nonconformances",
+      "title": {
+        "ja": "不適合管理",
+        "en": "Nonconformances"
+      },
+      "features": [
+        "inspection"
+      ],
+      "guide": "quality.html#nc-action"
+    },
+    {
+      "path": "quality-analysis",
+      "title": {
+        "ja": "品質分析",
+        "en": "Quality Analysis"
+      },
+      "features": [
+        "inspection"
+      ],
+      "guide": "quality.html"
+    },
+    {
+      "path": "shipping",
+      "title": {
+        "ja": "出荷管理",
+        "en": "Shipping"
+      },
+      "features": [
+        "shipping"
+      ],
+      "guide": "logistics.html"
+    },
+    {
+      "path": "shipment-judgments",
+      "title": {
+        "ja": "出荷判定",
+        "en": "Shipment Judgments"
+      },
+      "features": [
+        "shipping"
+      ],
+      "guide": "assurance.html"
+    },
+    {
+      "path": "dispatch",
+      "title": {
+        "ja": "差立",
+        "en": "Dispatching"
+      },
+      "features": [
+        "dispatch"
+      ],
+      "guide": "execution.html"
+    },
+    {
+      "path": "maintenance",
+      "title": {
+        "ja": "設備保全",
+        "en": "Maintenance"
+      },
+      "features": [
+        "maintenance"
+      ],
+      "guide": "maintenance.html"
+    },
+    {
+      "path": "tool-management",
+      "title": {
+        "ja": "治工具管理",
+        "en": "Tool Management"
+      },
+      "features": [
+        "tools"
+      ],
+      "guide": "maintenance.html#tool-management"
+    },
+    {
+      "path": "production-plans",
+      "title": {
+        "ja": "生産計画・予実",
+        "en": "Production Plan vs. Actual"
+      },
+      "features": [
+        "planning"
+      ],
+      "guide": "production.html#plan"
+    },
+    {
+      "path": "work-time",
+      "title": {
+        "ja": "作業時間",
+        "en": "Work Time"
+      },
+      "features": [
+        "analysis"
+      ],
+      "guide": "execution.html#work-time"
+    },
+    {
+      "path": "productivity",
+      "title": {
+        "ja": "生産性モニタリング",
+        "en": "Productivity Monitoring"
+      },
+      "features": [
+        "analysis"
+      ],
+      "guide": "execution.html#productivity"
+    },
+    {
+      "path": "transfer-orders",
+      "title": {
+        "ja": "搬送指示",
+        "en": "Transfer Orders"
+      },
+      "features": [
+        "warehouse"
+      ],
+      "guide": "logistics.html#transfer"
+    },
+    {
+      "path": "warehouse-operations",
+      "title": {
+        "ja": "倉庫業務",
+        "en": "Warehouse Operations"
+      },
+      "features": [
+        "warehouse"
+      ],
+      "guide": "logistics.html#warehouse-operations"
+    },
+    {
+      "path": "actual-csv",
+      "title": {
+        "ja": "実績CSV取込",
+        "en": "Actuals CSV Import"
+      },
+      "features": [
+        "integration"
+      ],
+      "guide": "masters.html#actual-csv"
+    },
+    {
+      "path": "folder-link",
+      "title": {
+        "ja": "フォルダ連携",
+        "en": "Folder integration"
+      },
+      "features": [
+        "integration"
+      ],
+      "guide": "integration.html#folder-link"
+    },
+    {
+      "path": "api-keys",
+      "title": {
+        "ja": "APIキー",
+        "en": "API keys"
+      },
+      "features": [
+        "integration"
+      ],
+      "guide": "integration.html#api-keys"
+    },
+    {
+      "path": "webhooks",
+      "title": {
+        "ja": "Webhook",
+        "en": "Webhooks"
+      },
+      "features": [
+        "integration"
+      ],
+      "guide": "integration.html#webhooks"
+    }
+  ]
+}

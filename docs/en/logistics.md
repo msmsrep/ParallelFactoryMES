@@ -267,3 +267,48 @@ To abandon it, cancel the stocktake itself with **Cancel**.
 <p>If there is no target inventory when creating a stocktake, an error occurs (<code>There is no target stock.</code>).
 Review the location you specified.</p>
 </div>
+
+---
+
+## Warehouse task progress and sample storage  {#warehouse-operations}
+
+**Left menu: Logistics & Inventory → Warehouse Operations**
+
+### Viewing warehouse task progress
+
+This table shows how many orders for issue picking, shipping, stock moves ([transfer orders](#transfer)) and stocktakes were created in the period, and how many are left.
+At first it covers the last week. When you change the **Start Date (production date)** or **End Date (production date)**, it is recalculated right away.
+
+| Column | Meaning |
+|---|---|
+| Ordered | The number of orders created in the period. Canceled orders are not counted |
+| Completed | Those that are finished |
+| Open | Those that are left, including stocktakes pending approval |
+| Oldest open | The number of days since the oldest open order was created |
+
+Receiving is recorded without creating an order, so it is not in this table.
+
+### Taking a sample
+
+Register samples that you keep, for example as retained samples for inspections (System administrator and Quality control).
+
+<ol class="steps">
+<li>Enter or scan the <strong>Source lot number</strong> and press <strong>Search</strong>. Only lots that are in stock are found.</li>
+<li>Specify the <strong>Quantity</strong> and <strong>Storage location</strong>.</li>
+<li>Enter <strong>Retain until</strong> if needed. If you leave it blank, expiry is not checked.</li>
+<li>Press <strong>Register sample</strong>. The sample gets a sample number and appears in <strong>Retained samples</strong>.</li>
+</ol>
+
+<div class="note">
+<p>The sampled quantity is removed from stock as soon as you register it, so that it is not shipped or consumed.
+If the same lot is on more than one shelf, it is taken from the shelf with the most stock.</p>
+</div>
+
+### Ending the storage of a sample
+
+On the row in **Retained samples**, press **Issue** when the sample was used, or **Scrap** when it was thrown away.
+The stock was already reduced when the sample was taken, so it does not move here. You can end the storage before the retention date. It takes effect as soon as you press the button and cannot be undone.
+
+- Samples within 30 days of the retention date show the number of days left, and those past it are marked **Expired**.
+- Check **Past retention date only** to see only the samples you need to decide on.
+- Issued and scrapped samples disappear from the list. Check **Include ended** to show them.

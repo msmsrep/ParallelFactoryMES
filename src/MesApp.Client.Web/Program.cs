@@ -39,6 +39,8 @@ builder.Services.AddScoped(sp =>
     return WithLanguage(new HttpClient(handler) { BaseAddress = baseAddress });
 });
 
+builder.Services.AddScoped<OnboardingState>();
+
 var host = builder.Build();
 
 // 表示言語を先に決める（HttpClient の Accept-Language と訳の読み込みがこれに従う。Spec.md 7.9）
@@ -46,6 +48,9 @@ await AppCulture.ApplyStoredAsync(host.Services.GetRequiredService<IJSRuntime>()
 
 // 起動時のサイレントリフレッシュ（リフレッシュCookieが残っていればセッション復元）
 await host.Services.GetRequiredService<AuthService>().InitializeAsync();
+
+// 使う機能の選択を先に読む（全部のメニューが一瞬出てから減るのを避ける。読めなくても起動は続ける）
+await host.Services.GetRequiredService<OnboardingState>().EnsureLoadedAsync();
 
 await host.RunAsync();
 

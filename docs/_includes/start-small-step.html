@@ -1,0 +1,4 @@
+{%- comment -%} 手順1つ（start-small.html から。s・t・ob・lang を使う）。必須の機能以外は、どの機能の手順かを添える {%- endcomment -%}
+<strong>{{ s.title[lang] }}</strong>
+{%- unless s.features contains "base" %} <small class="for">{% for k in s.features %}{% assign f = ob.features | where: "key", k | first %}{{ f.title[lang] }}{% unless forloop.last %}{{ t.separator }}{% endunless %}{% endfor %}</small>{% endunless %}
+<p>{{ s.description[lang] }} <a href="{{ s.guide }}" aria-label="{{ t.read }}: {{ s.title[lang] }}">{{ t.read }}</a></p>

@@ -16,6 +16,8 @@ ja:
         url: index.html
       - title: 導入と初期設定
         url: getting-started.html
+      - title: 小さく始める導入
+        url: start-small.html
       - title: 画面構成と共通操作
         url: basics.html
       - title: サンプルで見る 製造から出荷まで
@@ -88,6 +90,8 @@ en:
         url: index.html
       - title: Installation and initial setup
         url: getting-started.html
+      - title: Starting small
+        url: start-small.html
       - title: Screen layout and common operations
         url: basics.html
       - title: "Sample walkthrough: from production to shipping"

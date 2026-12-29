@@ -16,6 +16,15 @@ internal sealed class NumberSequenceConfiguration : IEntityTypeConfiguration<Num
     }
 }
 
+internal sealed class OnboardingSelectionConfiguration : IEntityTypeConfiguration<OnboardingSelection>
+{
+    public void Configure(EntityTypeBuilder<OnboardingSelection> e)
+    {
+        e.HasKey(x => x.FeatureKey);
+        e.Property(x => x.FeatureKey).HasMaxLength(50);
+    }
+}
+
 internal sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
 {
     public void Configure(EntityTypeBuilder<RefreshToken> e)

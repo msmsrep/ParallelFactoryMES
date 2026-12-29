@@ -4,6 +4,7 @@ using MesApp.Core.Constants;
 using MesApp.Core.Contracts.Dashboard;
 using MesApp.Core.Contracts.Production;
 using MesApp.Core.Entities;
+using MesApp.Core.Onboarding;
 
 namespace MesApp.Core.Localization;
 
@@ -218,6 +219,11 @@ public static class EnumLabels
         [DashboardAxis.Product] = "品目",
         [DashboardAxis.Shift] = "直",
         [DashboardAxis.Line] = "ライン",
+        [OnboardingStepPhase.Preparation] = "準備",
+        [OnboardingStepPhase.FirstRun] = "最初の1件",
+        [OnboardingStepStatus.Incomplete] = "未完了",
+        [OnboardingStepStatus.Completed] = "完了",
+        [OnboardingStepStatus.Guidance] = "案内",
         [DashboardAxis.WorkCenter] = "作業区",
         [DashboardAxis.Equipment] = "設備",
     };
@@ -246,7 +252,7 @@ public static class EnumLabels
         RoleOriginals.TryGetValue(role, out var original) ? Translate(original) : role;
 
     /// <summary>原文を現在の表示言語へ訳す。訳が無ければ原文を返す</summary>
-    private static string Translate(string original)
+    internal static string Translate(string original)
     {
         try
         {

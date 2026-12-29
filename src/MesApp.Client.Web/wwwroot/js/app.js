@@ -11,6 +11,16 @@ window.mesApp = {
         setDocumentLang: (name) => { document.documentElement.lang = name; },
     },
 
+    // メニューの「すべて表示」（Spec.md 6.1）。端末ごとに保存し、工場で選んだ機能は変えない
+    menu: {
+        getShowAll: () => {
+            try { return localStorage.getItem('mesapp.showAllMenus') === '1'; } catch { return false; }
+        },
+        setShowAll: (value) => {
+            try { localStorage.setItem('mesapp.showAllMenus', value ? '1' : '0'); } catch { /* 保存できなくても切替自体は続ける */ }
+        },
+    },
+
     // 帳票・ラベル出力（ブラウザの印刷ダイアログ経由でPDF保存も可能）
     print: () => window.print(),
 

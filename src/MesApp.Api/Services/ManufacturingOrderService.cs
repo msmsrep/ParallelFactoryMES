@@ -1,5 +1,6 @@
 using MesApp.Core.Localization;
 using MesApp.Api.Localization;
+using MesApp.Api.Policies;
 using MesApp.Api.Services.Webhooks;
 using MesApp.Core.Abstractions;
 using MesApp.Core.Constants;
@@ -256,7 +257,7 @@ public sealed class ManufacturingOrderService(
             .Where(b => b.ParentProductId == order.ProductId)
             .ToListAsync(ct);
         var sequences = routing.Select(r => r.Sequence).ToHashSet();
-        if (bom.FirstOrDefault(b => b.RoutingSequence is { } s && !sequences.Contains(s)) is { } orphan)
+        if (bom.FirstOrDefault(b => ProductStructurePolicy.IsUnknownConsumptionSequence(b.RoutingSequence, sequences)) is { } orphan)
         {
             return OrderOutcome.Invalid(ApiText.T(
                 "MBOMの部材 '{0}' の消費工程（工程順序 {1}）が品目 '{2}' の工順にありません。MBOMか工順を直してください。",

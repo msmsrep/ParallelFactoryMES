@@ -1,0 +1,44 @@
+{%- comment -%}
+  「小さく始める導入」の選択と手順（start-small.md。docs-dev/OnboardingTasks.md ONB-05）。
+  - 手順は _data/onboarding.json（アプリの定義から SetupTests が書き出す。手で直さない）、見出しは _data/ui.yml の start_small
+  - ここでは全部の手順を出し、assets/start-small.js が選んだ機能のものだけに絞る。JavaScript が動かなければ全部が見える
+{%- endcomment -%}
+{%- assign t = ui.start_small -%}
+{%- assign ob = site.data.onboarding -%}
+<div id="start-small">
+<div class="picker" hidden>
+<h2 id="features">{{ t.pick }}</h2>
+<div class="presets" role="group" aria-label="{{ t.presets }}">
+{%- for p in ob.presets %}
+<button type="button" data-preset="{{ p.features | join: "," }}" aria-pressed="false">{{ p.title[lang] }}</button>
+{%- endfor %}
+</div>
+<fieldset>
+<legend>{{ t.features }}</legend>
+{%- for f in ob.features %}
+<label><input type="checkbox" value="{{ f.key }}"{% if f.key == "base" %} checked disabled{% endif %}> {{ f.title[lang] }}{% if f.key == "base" %} <small>{{ t.required }}</small>{% endif %}</label>
+{%- endfor %}
+</fieldset>
+</div>
+{%- assign phases = "preparation,firstRun" | split: "," %}
+{%- for phase in phases %}
+{%- assign steps = ob.steps | where: "phase", phase %}
+<h2 id="{% if phase == "preparation" %}preparation{% else %}first-run{% endif %}">{% if phase == "preparation" %}{{ t.preparation }}{% else %}{{ t.first_run }}{% endif %}</h2>
+<ol class="steps">
+{%- for s in steps %}{% unless s.onlyWhenAddedLater %}
+<li data-features="{{ s.features | join: "," }}">{% include start-small-step.html %}</li>
+{%- endunless %}{% endfor %}
+</ol>
+{%- for s in steps %}{% if s.onlyWhenAddedLater %}
+<div class="note" data-features="{{ s.features | join: "," }}"><p>{{ t.added_later }}</p>{% include start-small-step.html %}</div>
+{%- endif %}{% endfor %}
+{%- endfor %}
+<h2 id="daily">{{ t.daily }}</h2>
+<p>{{ t.daily_lead }}</p>
+<ul>
+{%- for m in ob.menus %}
+<li data-features="{{ m.features | join: "," }}"><a href="{{ m.guide }}">{{ m.title[lang] }}</a></li>
+{%- endfor %}
+</ul>
+</div>
+<script src="{{ root }}assets/start-small.js" defer></script>

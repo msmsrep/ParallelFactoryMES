@@ -5166,4 +5166,226 @@
   <data name="ラベルの大きさを測れないため印刷できません。更新の前の画面がブラウザに残っていることがあります。Ctrl＋F5 で読み込み直してください（タブレットでは、ブラウザの閲覧データのキャッシュを消してから開き直します）。" xml:space="preserve">
     <value>Labels cannot be printed because their size could not be measured. The browser may still have the screen from before the update. Reload with Ctrl+F5 (on a tablet, clear the browser cache and open the page again).</value>
   </data>
+  <data name="導入ナビ" xml:space="preserve">
+    <value>Setup Guide</value>
+  </data>
+  <data name="工場で使う機能を選ぶと、必要な準備と最初の1件までの手順が、進める順に並びます。後からいつでも足し引きできます。" xml:space="preserve">
+    <value>Choose the features your factory uses. The preparation you need and the steps up to your first order are then listed in the order to follow. You can add or remove features at any time.</value>
+  </data>
+  <data name="使う機能はまだ選ばれていません。選べるのはシステム管理者だけです。" xml:space="preserve">
+    <value>The features to use have not been chosen yet. Only a system administrator can choose them.</value>
+  </data>
+  <data name="ひな形から選ぶ" xml:space="preserve">
+    <value>Choose from a template</value>
+  </data>
+  <data name="機能" xml:space="preserve">
+    <value>Features</value>
+  </data>
+  <data name="使うメニュー：{0}" xml:space="preserve">
+    <value>Menus used: {0}</value>
+  </data>
+  <data name="この選び方で必要なこと" xml:space="preserve">
+    <value>What this selection requires</value>
+  </data>
+  <data name="準備 {0} 件、最初の1件まで {1} 件" xml:space="preserve">
+    <value>Preparation steps: {0}. Steps for the first order: {1}.</value>
+  </data>
+  <data name="選ばなかった機能はメニューから隠れますが、権限は変わりません。メニューの一番下の「すべて表示」で、いつでも出せます。" xml:space="preserve">
+    <value>Features you do not choose are hidden from the menu, but permissions do not change. You can show them at any time with "Show all" at the bottom of the menu.</value>
+  </data>
+  <data name="この機能で進める" xml:space="preserve">
+    <value>Continue with these features</value>
+  </data>
+  <data name="使う機能の保存に失敗しました。" xml:space="preserve">
+    <value>The features could not be saved.</value>
+  </data>
+  <data name="次にやること：{0}" xml:space="preserve">
+    <value>Next: {0}</value>
+  </data>
+  <data name="すべての手順が完了しました" xml:space="preserve">
+    <value>All steps are completed</value>
+  </data>
+  <data name="「案内」の手順は登録データから判定できないため、済んでいるかを確かめてください。" xml:space="preserve">
+    <value>Steps marked "Note" cannot be judged from the registered data. Check for yourself that they are done.</value>
+  </data>
+  <data name="準備" xml:space="preserve">
+    <value>Preparation</value>
+  </data>
+  <data name="最初の1件" xml:space="preserve">
+    <value>First order</value>
+  </data>
+  <data name="{0} / {1} 件が完了" xml:space="preserve">
+    <value>{0} of {1} completed</value>
+  </data>
+  <data name="画面を開く" xml:space="preserve">
+    <value>Open the screen</value>
+  </data>
+  <data name="ガイドを読む" xml:space="preserve">
+    <value>Read the guide</value>
+  </data>
+  <data name="{0}：{1} ほか {2} 件" xml:space="preserve">
+    <value>{0}: {1} and {2} more</value>
+  </data>
+  <data name="{0}（親品目 {1}）" xml:space="preserve">
+    <value>{0} (parent product {1})</value>
+  </data>
+  <data name="{0}（必要なスキル {1}）" xml:space="preserve">
+    <value>{0} (required skill {1})</value>
+  </data>
+  <data name="{0}（製造指図 {1}）" xml:space="preserve">
+    <value>{0} (manufacturing order {1})</value>
+  </data>
+  <data name="案内" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="導入を始めましょう" xml:space="preserve">
+    <value>Start setting up</value>
+  </data>
+  <data name="工場で使う機能を選ぶと、マスタの登録から最初の1件の完了までを、順に案内します。" xml:space="preserve">
+    <value>Choose the features your factory uses, and you are guided step by step from registering master data to completing your first order.</value>
+  </data>
+  <data name="導入ナビを開く" xml:space="preserve">
+    <value>Open the Setup Guide</value>
+  </data>
+  <data name="導入ナビ - Parallel Factory MES" xml:space="preserve">
+    <value>Setup Guide - Parallel Factory MES</value>
+  </data>
+  <data name="使う機能" xml:space="preserve">
+    <value>Features in use</value>
+  </data>
+  <data name="機能を選び直す" xml:space="preserve">
+    <value>Change the features</value>
+  </data>
+  <data name="使う機能を保存しました。" xml:space="preserve">
+    <value>The features were saved.</value>
+  </data>
+  <data name="準備 {0} 件。使うメニュー：{1}" xml:space="preserve">
+    <value>Preparation steps: {0}. Menus used: {1}</value>
+  </data>
+  <data name="すべて表示" xml:space="preserve">
+    <value>Show all</value>
+  </data>
+  <data name="使う機能だけ表示" xml:space="preserve">
+    <value>Show only features in use</value>
+  </data>
+  <data name="使う機能に要るタブだけを表示しています。メニューの一番下の「すべて表示」で、全部のタブを出せます。" xml:space="preserve">
+    <value>Only the tabs needed for the features in use are shown. Choose "Show all" at the bottom of the menu to show every tab.</value>
+  </data>
+  <data name="品目ごとの使い方を見る・印刷する" xml:space="preserve">
+    <value>View or print the instructions for a product</value>
+  </data>
+  <data name="使い方 - Parallel Factory MES" xml:space="preserve">
+    <value>Instructions - Parallel Factory MES</value>
+  </data>
+  <data name="品目ごとの使い方" xml:space="preserve">
+    <value>Instructions by Product</value>
+  </data>
+  <data name="登録してある工順・部材・検査基準と、使う機能に合わせて、製造指図から始まる日々の手順を出します。印刷して現場に貼れます。" xml:space="preserve">
+    <value>Shows the day-to-day steps, based on the registered routing, materials, inspection criteria and the features in use. You can print them and post them on the shop floor.</value>
+  </data>
+  <data name="作る品目" xml:space="preserve">
+    <value>Product to make</value>
+  </data>
+  <data name="使い方を印刷 / PDF出力" xml:space="preserve">
+    <value>Print / save the instructions as PDF</value>
+  </data>
+  <data name="この機能の手順をガイドで見る" xml:space="preserve">
+    <value>See the steps for these features in the guide</value>
+  </data>
+  <data name="導入ナビへ戻る" xml:space="preserve">
+    <value>Back to the Setup Guide</value>
+  </data>
+  <data name="足りないもの：{0}" xml:space="preserve">
+    <value>Missing: {0}</value>
+  </data>
+  <data name="使い方：{0}" xml:space="preserve">
+    <value>Instructions: {0}</value>
+  </data>
+  <data name="印刷日：{0}。マスタか使う機能を変えたら、印刷し直してください。" xml:space="preserve">
+    <value>Printed on {0}. Print this again after changing the master data or the features in use.</value>
+  </data>
+  <data name="読み込みに失敗しました。" xml:space="preserve">
+    <value>Failed to load.</value>
+  </data>
+  <data name="「指図登録」で品目「{0}」を選び、数量を入れて「登録」を押す。" xml:space="preserve">
+    <value>Under "Register Order", select the product "{0}", enter the quantity and press "Register".</value>
+  </data>
+  <data name="登録した指図の「詳細」を開き、「承認」、「工程展開」の順に押す。作業指示が {0} 件できる：{1}。" xml:space="preserve">
+    <value>Open "Details" of the order, then press "Approve" and "Release to Processes". Work orders created: {0} ({1}).</value>
+  </data>
+  <data name="作業指示ごとに作業者と設備を選び、「割当」を押す。" xml:space="preserve">
+    <value>For each work order, select the operator and equipment, and press "Assign".</value>
+  </data>
+  <data name="「{0}」の設備：{1}" xml:space="preserve">
+    <value>Equipment for "{0}": {1}</value>
+  </data>
+  <data name="作業指示ごとに「実績入力」を開き、一番下の「製造完了承認」を押す。全部を承認すると、製造指図が完了する。" xml:space="preserve">
+    <value>For each work order, open "Record Results" and press "Approve Production Completion" at the bottom. When all are approved, the manufacturing order is completed.</value>
+  </data>
+  <data name="検査種別「完成品検査」と、できあがったロットを選び、「検査指示を発行」を押す。" xml:space="preserve">
+    <value>Select the inspection type "Final inspection" and the finished lot, and press "Issue inspection order".</value>
+  </data>
+  <data name="出荷先を入れ、品目「{0}」と数量を選んで「明細に追加」、「出荷指示を作成」の順に押す。" xml:space="preserve">
+    <value>Enter the destination, select the product "{0}" and the quantity, then press "Add line" and "Create shipping order".</value>
+  </data>
+  <data name="対象の出荷指示を選び、判定を「{0}」にして「判定を登録」を押す。続けて、一覧の「承認」を押す。" xml:space="preserve">
+    <value>Select the shipping order, set the judgment to "{0}" and press "Register judgment". Then press "Approve" in the list.</value>
+  </data>
+  <data name="出荷指示で出荷するロットと数量を選び、「出荷実行・完了報告」を押す。" xml:space="preserve">
+    <value>On the shipping order, select the lot to ship and the quantity, and press "Ship and report completion".</value>
+  </data>
+  <data name="部材が届いたら、品目・数量・入庫先を入れて「受入登録」を押す。" xml:space="preserve">
+    <value>When materials arrive, enter the product, quantity and put-away location, and press "Register receipt".</value>
+  </data>
+  <data name="{0}（代替部品）" xml:space="preserve">
+    <value>{0} (substitute)</value>
+  </data>
+  <data name="検査種別「受入検査」と、受け入れたロットを選び、「検査指示を発行」を押す。判定が済むまで、そのロットは使えない。" xml:space="preserve">
+    <value>Select the inspection type "Receiving inspection" and the received lot, and press "Issue inspection order". The lot cannot be used until it is judged.</value>
+  </data>
+  <data name="部材に使う半製品の在庫が足りなければ、先に製造指図で作る。手順は、その品目の使い方を見る。" xml:space="preserve">
+    <value>If a semi-finished product used as a material is short, make it first with a manufacturing order. See the instructions for that product.</value>
+  </data>
+  <data name="着手できるのは、スキル・資格「{0}」を持つ人だけ。" xml:space="preserve">
+    <value>Only people with the skill or certification "{0}" can start this work.</value>
+  </data>
+  <data name="着手の前に、一覧の「段取り」を開いて、チェックリスト「{0}」を記録する。" xml:space="preserve">
+    <value>Before starting, open "Setup" in the list and record the checklist "{0}".</value>
+  </data>
+  <data name="作業のしかたは、同じ画面の作業手順書「{0}」で確かめる。" xml:space="preserve">
+    <value>See the work procedure "{0}" on the same screen for how to do the work.</value>
+  </data>
+  <data name="工程「{0}」の作業指示の「実績入力」を開き、「着手」を押す。" xml:space="preserve">
+    <value>Open "Record Results" of the work order for the process "{0}" and press "Start".</value>
+  </data>
+  <data name="製造条件を記録する：{0}。" xml:space="preserve">
+    <value>Record the production conditions: {0}.</value>
+  </data>
+  <data name="「バックフラッシュ」にチェックを入れると、作った数に合わせて部材の在庫が減る。1{0}あたり：{1}。" xml:space="preserve">
+    <value>Check "Backflush" to reduce the material stock according to the quantity made. Per 1 {0}: {1}.</value>
+  </data>
+  <data name="{0} を {1} {2}" xml:space="preserve">
+    <value>{0}: {1} {2}</value>
+  </data>
+  <data name="代替部品（{0}）を使うときは、バックフラッシュを使わず、「部材投入」で使った部材を全部記録する。" xml:space="preserve">
+    <value>When you use a substitute ({0}), do not use backflush. Record all the materials used under "Material Consumption".</value>
+  </data>
+  <data name="作業が終わったら、工程「{0}」の良品数と不良数を入れて「実績を登録」を押す。" xml:space="preserve">
+    <value>When the work is done, enter the good and defect quantities for the process "{0}" and press "Register Result".</value>
+  </data>
+  <data name="作業が終わったら、最終工程「{0}」の良品数と不良数を入れ、入庫先の棚「{1}」を選んで「実績を登録」を押す。" xml:space="preserve">
+    <value>When the work is done, enter the good and defect quantities for the final process "{0}", select the put-away location "{1}" and press "Register Result".</value>
+  </data>
+  <data name="作業が終わったら、最終工程「{0}」の良品数と不良数を入れ、入庫先の棚を選んで「実績を登録」を押す。" xml:space="preserve">
+    <value>When the work is done, enter the good and defect quantities for the final process "{0}", select the put-away location and press "Register Result".</value>
+  </data>
+  <data name="検査種別「工程内検査」と、工程「{0}」の作業指示を選び、「検査指示を発行」を押す。" xml:space="preserve">
+    <value>Select the inspection type "In-process inspection" and the work order for the process "{0}", and press "Issue inspection order".</value>
+  </data>
+  <data name="検査指示の「詳細・実績入力」で結果を入れて「検査実績を登録」を押し、「判定する」、「検査承認」の順に押す。" xml:space="preserve">
+    <value>Open "Details / results" of the inspection order, enter the results and press "Save results". Then press "Judge" and "Approve inspection".</value>
+  </data>
+  <data name="検査項目：{0}" xml:space="preserve">
+    <value>Inspection items: {0}</value>
+  </data>
 </root>

@@ -23,6 +23,7 @@ Print or save as PDF with the print button at the top of the page or with the br
 | Shipment judgment | **Judgment doc** in Shipment Judgments | Judgment result, judged by and judgment date |
 | Count sheet | **Count sheet** in Stocktaking | The lines to be counted (for writing in the counts) |
 | Labels for shelves, equipment and tools | **Print labels** on the Location, Equipment or Tools tab of Master Data | A barcode (or QR code) of the location code, asset number or tool code. [How to use](#master-labels) |
+| Instructions by product | **View or print the instructions for a product** in the Setup Guide | The steps for each role, with the names of the processes, materials, inspection items and put-away location of the selected product. [How to use](getting-started.html#usage) |
 
 <div class="note">
 <p>To keep a PDF, choose "Save as PDF" (Microsoft Print to PDF and so on) as the printer in the print dialog.</p>

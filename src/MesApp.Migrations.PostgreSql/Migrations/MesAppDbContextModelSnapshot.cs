@@ -2162,6 +2162,20 @@ namespace MesApp.Migrations.PostgreSql.Migrations
                     b.ToTable("NumberSequences");
                 });
 
+            modelBuilder.Entity("MesApp.Core.Entities.OnboardingSelection", b =>
+                {
+                    b.Property<string>("FeatureKey")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTimeOffset>("SelectedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("FeatureKey");
+
+                    b.ToTable("OnboardingSelections");
+                });
+
             modelBuilder.Entity("MesApp.Core.Entities.PickingLine", b =>
                 {
                     b.Property<int>("Id")

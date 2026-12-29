@@ -12,6 +12,7 @@ using MesApp.Core.Contracts.Auth;
 using MesApp.Core.Contracts.Common;
 using MesApp.Core.Entities;
 using MesApp.Core.Localization;
+using MesApp.Core.Onboarding;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -38,6 +39,12 @@ public class CultureTests : BunitContext
         JSInterop.SetupVoid("mesApp.culture.set", _ => true).SetVoidResult();
         JSInterop.Setup<string?>("mesAppTheme.get").SetResult("light");
         JSInterop.Setup<string?>("mesAppTheme.getColor").SetResult("green");
+
+        // 機能を選んだうえで「すべて表示」にして、メニューの全項目と切り替えのボタンの両方を出す
+        var selection = new LayoutTests.SelectionHandler { Response = new(true, [OnboardingCatalog.Base]) };
+        Services.AddSingleton(new OnboardingState(
+            new HttpClient(selection) { BaseAddress = new Uri("http://localhost/") }, tokenStore, JSInterop.JSRuntime));
+        JSInterop.Setup<bool>("mesApp.menu.getShowAll").SetResult(true);
     }
 
     [Theory]

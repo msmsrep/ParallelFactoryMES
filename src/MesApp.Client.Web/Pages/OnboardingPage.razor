@@ -1,0 +1,70 @@
+@* 導入ナビ：使う機能の選択と、導入のチェックリスト（Spec.md 3.8・6.1。業務プロセスには当たらない共通基盤。docs-dev/OnboardingTasks.md ONB-02） *@
+@page "/onboarding"
+@attribute [Authorize]
+@inject HttpClient Http
+@inject OnboardingState Onboarding
+
+<PageTitle>@L["導入ナビ - Parallel Factory MES"]</PageTitle>
+
+<h1>@L["導入ナビ"]</h1>
+
+<Notice Message="@_message" />
+
+@if (_selection is null)
+{
+    <p>@L["読み込み中..."]</p>
+}
+else if (!_selection.IsSelected || _editing)
+{
+    <AuthorizeView Roles="@MesRoleGroups.UserAdmin">
+        <Authorized>
+            <FeatureSelector Selection="_selection" CanEdit="true" OnSaved="Saved" OnCanceled="() => _editing = false" />
+        </Authorized>
+        <NotAuthorized>
+            <FeatureSelector Selection="_selection" />
+        </NotAuthorized>
+    </AuthorizeView>
+}
+else
+{
+    <div class="card">
+        <strong>@L["使う機能"]</strong>
+        <p>@string.Join(L["、"].Value, OnboardingCatalog.Features.Where(f => _selection.Features.Contains(f.Key)).Select(f => OnboardingCatalog.Text(f.Title)))</p>
+        <div class="actions">
+            <a class="btn btn-secondary btn-sm" href="onboarding/usage">@L["品目ごとの使い方を見る・印刷する"]</a>
+            @* 渡すのは機能のキーだけ。工場のデータは公開サイトへ送らない *@
+            <a class="btn btn-secondary btn-sm" href="@GuideLinks.Of($"start-small.html?features={string.Join(',', _selection.Features)}")" target="_blank" rel="noopener">@L["この機能の手順をガイドで見る"]</a>
+            <AuthorizeView Roles="@MesRoleGroups.UserAdmin">
+                <button class="btn btn-secondary btn-sm" @onclick="Edit">@L["機能を選び直す"]</button>
+            </AuthorizeView>
+        </div>
+    </div>
+    <OnboardingChecklist />
+}
+
+@code {
+    private OnboardingSelectionResponse? _selection;
+    private bool _editing;
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _selection = await Http.GetFromJsonAsync<OnboardingSelectionResponse>("api/onboarding/selection");
+        // 別の端末で変えられていたら、メニューもここで合わせる
+        Onboarding.Set(_selection!);
+    }
+
+    private void Edit()
+    {
+        _message = null;
+        _editing = true;
+    }
+
+    private void Saved(OnboardingSelectionResponse selection)
+    {
+        _selection = selection;
+        Onboarding.Set(selection);
+        _editing = false;
+        _message = L["使う機能を保存しました。"];
+    }
+}

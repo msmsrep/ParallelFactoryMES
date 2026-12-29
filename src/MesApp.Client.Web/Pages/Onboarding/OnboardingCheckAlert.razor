@@ -1,0 +1,41 @@
+@* 手順の「確認」に、該当するものの名前を並べる（Spec.md 3.8 導入ナビ。チェックリストと使い方で同じ文にする） *@
+<div class="alert alert-warning">@CheckText()</div>
+
+@code {
+    [Parameter, EditorRequired] public OnboardingStep Step { get; set; } = default!;
+    [Parameter, EditorRequired] public OnboardingCheckResult Check { get; set; } = default!;
+
+    private string CheckText()
+    {
+        var check = Check;
+        var title = Step.Checks?.FirstOrDefault(c => c.Key == check.Key)?.Title;
+        var text = title is null ? check.Key : OnboardingCatalog.Text(title);
+        if (check.Items.Count == 0)
+        {
+            return text;
+        }
+        var names = string.Join(L["、"].Value, check.Items.Select(i => ItemText(check.Key, i)));
+        return check.Total > check.Items.Count
+            ? L["{0}：{1} ほか {2} 件", text, names, check.Total - check.Items.Count]
+            : L["{0}：{1}", text, names];
+    }
+
+    /// <summary>関係するコードは「確認」によって意味が違うので、何のコードかを添える</summary>
+    private string ItemText(string checkKey, OnboardingCheckItem item)
+    {
+        var name = $"{item.Code} {item.Name}";
+        if (item.RelatedCode is null)
+        {
+            return name;
+        }
+        if (checkKey == OnboardingCatalog.MaterialsWithUnknownSequence.Key)
+        {
+            return L["{0}（親品目 {1}）", name, item.RelatedCode];
+        }
+        if (checkKey == OnboardingCatalog.ProcessesWithoutQualifiedUser.Key)
+        {
+            return L["{0}（必要なスキル {1}）", name, item.RelatedCode];
+        }
+        return L["{0}（製造指図 {1}）", name, item.RelatedCode];
+    }
+}

@@ -1,0 +1,120 @@
+@* 使う機能の選択（Spec.md 3.8 導入ナビ）。保存はシステム管理者だけで、ほかの利用者には見せるだけ。
+   選ぶたびに、必要な準備の数と使うメニューをその場で示す（保存する前に手間の大きさが分かるように） *@
+@inject HttpClient Http
+
+@if (CanEdit)
+{
+    <p>@L["工場で使う機能を選ぶと、必要な準備と最初の1件までの手順が、進める順に並びます。後からいつでも足し引きできます。"]</p>
+}
+else
+{
+    <div class="alert alert-warning">@L["使う機能はまだ選ばれていません。選べるのはシステム管理者だけです。"]</div>
+}
+
+<Notice Error="@_error" />
+
+@if (CanEdit)
+{
+    <div class="card">
+        <h2 style="margin-top: 0;">@L["ひな形から選ぶ"]</h2>
+        <div class="actions">
+            @foreach (var preset in OnboardingCatalog.Presets)
+            {
+                <button type="button" class="btn @(_features.SetEquals(preset.Features) ? null : "btn-secondary")"
+                        aria-pressed="@(_features.SetEquals(preset.Features) ? "true" : "false")"
+                        @onclick="() => _features = [.. preset.Features]">@OnboardingCatalog.Text(preset.Title)</button>
+            }
+        </div>
+    </div>
+}
+
+<div class="card">
+    <h2 style="margin-top: 0;">@L["機能"]</h2>
+    @foreach (var feature in OnboardingCatalog.Features)
+    {
+        var required = feature.Key == OnboardingCatalog.Base;
+        <div class="mt-2" @key="feature.Key">
+            <label>
+                <input type="checkbox" style="width:auto;" checked="@_features.Contains(feature.Key)" disabled="@(!CanEdit || required)"
+                       @onchange="e => Toggle(feature.Key, e.Value is true)" />
+                <strong>@OnboardingCatalog.Text(feature.Title)</strong>
+                @if (required)
+                {
+                    <span class="badge badge-info" style="margin-left: 6px;">@L["必須"]</span>
+                }
+            </label>
+            <div class="text-muted">@L["準備 {0} 件。使うメニュー：{1}", CountSteps([feature.Key], OnboardingStepPhase.Preparation), MenuNames(feature.Menus)]</div>
+        </div>
+    }
+</div>
+
+@if (CanEdit)
+{
+    <div class="card">
+        <h2 style="margin-top: 0;">@L["この選び方で必要なこと"]</h2>
+        <p>@L["準備 {0} 件、最初の1件まで {1} 件", CountSteps(_features, OnboardingStepPhase.Preparation), CountSteps(_features, OnboardingStepPhase.FirstRun)]</p>
+        <p>@L["使うメニュー：{0}", MenuNames(OnboardingCatalog.Features.Where(f => _features.Contains(f.Key)).SelectMany(f => f.Menus).Distinct())]</p>
+        <p class="text-muted">@L["選ばなかった機能はメニューから隠れますが、権限は変わりません。メニューの一番下の「すべて表示」で、いつでも出せます。"]</p>
+        <div class="actions">
+            <button type="button" class="btn" disabled="@_busy" @onclick="SaveAsync">@L["この機能で進める"]</button>
+            @if (Selection.IsSelected)
+            {
+                <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="OnCanceled">@L["キャンセル"]</button>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public OnboardingSelectionResponse Selection { get; set; } = default!;
+    [Parameter] public bool CanEdit { get; set; }
+    [Parameter] public EventCallback<OnboardingSelectionResponse> OnSaved { get; set; }
+    [Parameter] public EventCallback OnCanceled { get; set; }
+
+    private HashSet<string> _features = [];
+    private string? _error;
+    private bool _busy;
+
+    protected override void OnInitialized() =>
+        _features = Selection.IsSelected ? [.. Selection.Features] : [OnboardingCatalog.Base];
+
+    private void Toggle(string key, bool selected)
+    {
+        if (selected)
+        {
+            _features.Add(key);
+        }
+        else
+        {
+            _features.Remove(key);
+        }
+    }
+
+    /// <summary>手順の数。「後から足したときだけ」の手順は、要るかどうかをサーバーが在庫の動きで決めるので数えない</summary>
+    private static int CountSteps(IReadOnlyCollection<string> features, OnboardingStepPhase phase) =>
+        OnboardingCatalog.StepsFor(features).Count(s => s.Phase == phase && !s.OnlyWhenAddedLater);
+
+    private string MenuNames(IEnumerable<string> paths) =>
+        string.Join(L["、"].Value, paths.Select(p => NavMenuLabels.Of(p, L)));
+
+    private async Task SaveAsync()
+    {
+        _error = null;
+        _busy = true;
+        try
+        {
+            var response = await Http.PutAsJsonAsync("api/onboarding/selection",
+                new SaveOnboardingSelectionRequest(OnboardingCatalog.Normalize(_features)));
+            if (await response.ReadErrorAsync(L["使う機能の保存に失敗しました。"]) is { } error)
+            {
+                _error = error;
+                return;
+            }
+            await OnSaved.InvokeAsync(await response.Content.ReadFromJsonAsync<OnboardingSelectionResponse>());
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

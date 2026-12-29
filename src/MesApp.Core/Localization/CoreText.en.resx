@@ -459,4 +459,295 @@
   <data name="取下げ" xml:space="preserve">
     <value>Withdrawn</value>
   </data>
+  <data name="準備" xml:space="preserve">
+    <value>Preparation</value>
+  </data>
+  <data name="最初の1件" xml:space="preserve">
+    <value>First run</value>
+  </data>
+  <data name="未完了" xml:space="preserve">
+    <value>Not done</value>
+  </data>
+  <data name="案内" xml:space="preserve">
+    <value>Guidance</value>
+  </data>
+  <data name="製造の実績をつける" xml:space="preserve">
+    <value>Record production results</value>
+  </data>
+  <data name="材料と在庫を管理する" xml:space="preserve">
+    <value>Manage materials and inventory</value>
+  </data>
+  <data name="検査と不適合を記録する" xml:space="preserve">
+    <value>Record inspections and nonconformances</value>
+  </data>
+  <data name="出荷まで管理する" xml:space="preserve">
+    <value>Manage through to shipping</value>
+  </data>
+  <data name="人と設備を割り当てる" xml:space="preserve">
+    <value>Assign people and equipment</value>
+  </data>
+  <data name="設備の点検・保全をする" xml:space="preserve">
+    <value>Inspect and maintain equipment</value>
+  </data>
+  <data name="治工具を管理する" xml:space="preserve">
+    <value>Manage tools</value>
+  </data>
+  <data name="生産計画と実績を比べる" xml:space="preserve">
+    <value>Compare production plans with actuals</value>
+  </data>
+  <data name="作業時間と生産性を見る" xml:space="preserve">
+    <value>Track work time and productivity</value>
+  </data>
+  <data name="倉庫の搬送を指示する" xml:space="preserve">
+    <value>Direct warehouse transfers</value>
+  </data>
+  <data name="ほかのシステムとつなぐ" xml:space="preserve">
+    <value>Connect to other systems</value>
+  </data>
+  <data name="まず実績だけ" xml:space="preserve">
+    <value>Results only, to start</value>
+  </data>
+  <data name="実績と在庫" xml:space="preserve">
+    <value>Results and inventory</value>
+  </data>
+  <data name="受入から出荷まで" xml:space="preserve">
+    <value>From receiving to shipping</value>
+  </data>
+  <data name="工順の無い製品・半製品" xml:space="preserve">
+    <value>Products and semi-finished goods without a routing</value>
+  </data>
+  <data name="必要なスキルを持つ利用者がいない工程" xml:space="preserve">
+    <value>Processes with no user who has the required skill</value>
+  </data>
+  <data name="システム管理者しか登録されていません。日々の作業には、担当に合ったロールの利用者を使ってください。" xml:space="preserve">
+    <value>Only system administrators are registered. For daily work, use accounts whose roles match each person's job.</value>
+  </data>
+  <data name="MBOMの無い製品・半製品" xml:space="preserve">
+    <value>Products and semi-finished goods without an MBOM</value>
+  </data>
+  <data name="消費する工程が工順に無い部材" xml:space="preserve">
+    <value>Materials whose consuming operation is not in the routing</value>
+  </data>
+  <data name="完成品検査の基準が無い製品" xml:space="preserve">
+    <value>Products without final inspection criteria</value>
+  </data>
+  <data name="承認待ちの製造指図" xml:space="preserve">
+    <value>Manufacturing orders waiting for approval</value>
+  </data>
+  <data name="工程展開を待っている製造指図" xml:space="preserve">
+    <value>Manufacturing orders waiting to be released</value>
+  </data>
+  <data name="着手していない作業指示" xml:space="preserve">
+    <value>Work orders not started</value>
+  </data>
+  <data name="着手したが、実績で完了にしていない作業指示" xml:space="preserve">
+    <value>Work orders started but not yet reported as complete</value>
+  </data>
+  <data name="完了の承認を待っている作業指示" xml:space="preserve">
+    <value>Work orders waiting for completion approval</value>
+  </data>
+  <data name="工程を登録する" xml:space="preserve">
+    <value>Register processes</value>
+  </data>
+  <data name="切断・組立・梱包など、工場で行う作業の区切りを登録します。" xml:space="preserve">
+    <value>Register the steps of work done in your factory, such as cutting, assembly and packing.</value>
+  </data>
+  <data name="品目を登録する" xml:space="preserve">
+    <value>Register products</value>
+  </data>
+  <data name="作っている製品か半製品を1つ登録します。部材は、材料と在庫を管理するときに登録します。" xml:space="preserve">
+    <value>Register one product or semi-finished good that you make. Register materials when you manage materials and inventory.</value>
+  </data>
+  <data name="工順を登録する" xml:space="preserve">
+    <value>Register routings</value>
+  </data>
+  <data name="品目の一覧で「MBOM・工順」を押し、「工程を追加」で工程を行う順に並べて「工順を保存」を押します。工順の無い品目は、製造指図を作業指示に展開できません。" xml:space="preserve">
+    <value>In the product list, press MBOM / Routing, use Add process to list the processes in the order they are done, and press Save routing. A manufacturing order for a product without a routing cannot be released into work orders.</value>
+  </data>
+  <data name="部材を登録する" xml:space="preserve">
+    <value>Register materials</value>
+  </data>
+  <data name="製品に使う部材を、品目として種別「部材」で登録します。MBOMと受入で選べるようになります。" xml:space="preserve">
+    <value>Register the materials used in your products as products with the type Material. You can then select them in MBOMs and receiving.</value>
+  </data>
+  <data name="MBOMを登録する" xml:space="preserve">
+    <value>Register MBOMs</value>
+  </data>
+  <data name="品目の一覧で作る品目の「MBOM・工順」を押し、1つ作るのに使う部材と数量を入れて「MBOMを保存」を押します。" xml:space="preserve">
+    <value>In the product list, press MBOM / Routing for the product you make, enter the materials and quantities used to make one unit, and press Save MBOM.</value>
+  </data>
+  <data name="ロケーションを登録する" xml:space="preserve">
+    <value>Register locations</value>
+  </data>
+  <data name="できあがった製品を置く場所を登録します。在庫を管理しない工場でも、最終工程の実績に入庫先が1つ要ります。" xml:space="preserve">
+    <value>Register where finished products are kept. Even if you do not manage inventory, results for the final operation need one put-away location.</value>
+  </data>
+  <data name="ロケーションを区分けする" xml:space="preserve">
+    <value>Divide locations into areas</value>
+  </data>
+  <data name="部材倉庫・工程内・製品倉庫など、搬送元と搬送先になる区分のロケーションを2種類以上登録します。" xml:space="preserve">
+    <value>Register locations in at least two area types to transfer from and to, such as material warehouse, in-process and product warehouse.</value>
+  </data>
+  <data name="利用者を登録する" xml:space="preserve">
+    <value>Register users</value>
+  </data>
+  <data name="作業する人のアカウントを作り、担当に合ったロールを付けます。" xml:space="preserve">
+    <value>Create accounts for the people who do the work, and give them roles that match their jobs.</value>
+  </data>
+  <data name="設備を登録する" xml:space="preserve">
+    <value>Register equipment</value>
+  </data>
+  <data name="作業に割り当てる設備や、点検・保全の対象にする設備を登録します。" xml:space="preserve">
+    <value>Register the equipment that you assign to work or that you inspect and maintain.</value>
+  </data>
+  <data name="必要ならスキル・資格を登録する" xml:space="preserve">
+    <value>Register skills and qualifications if needed</value>
+  </data>
+  <data name="資格のある人だけが行う工程があれば、スキル・資格を登録して、工順と利用者に付けます。無ければ省けます。" xml:space="preserve">
+    <value>If only qualified people may do a process, register the skill or qualification and add it to the routing and the users. Otherwise, skip this step.</value>
+  </data>
+  <data name="検査項目・基準を登録する" xml:space="preserve">
+    <value>Register inspection items and criteria</value>
+  </data>
+  <data name="検査で測る項目と、合格とする範囲を登録します。" xml:space="preserve">
+    <value>Register what is measured in inspections and the range that passes.</value>
+  </data>
+  <data name="不良理由を登録する" xml:space="preserve">
+    <value>Register defect reasons</value>
+  </data>
+  <data name="不良の数を理由別に記録できるように、よくある理由を登録します。" xml:space="preserve">
+    <value>Register common reasons so that defect quantities can be recorded by reason.</value>
+  </data>
+  <data name="治工具を登録する" xml:space="preserve">
+    <value>Register tools</value>
+  </data>
+  <data name="金型や切削工具など、使用回数や寿命を管理する治工具を登録します。" xml:space="preserve">
+    <value>Register the tools whose usage count or life you manage, such as dies and cutting tools.</value>
+  </data>
+  <data name="保全計画を登録する" xml:space="preserve">
+    <value>Register maintenance plans</value>
+  </data>
+  <data name="設備の点検・保全の予定を登録します。" xml:space="preserve">
+    <value>Register the schedule for equipment inspection and maintenance.</value>
+  </data>
+  <data name="工順に標準時間を入れる" xml:space="preserve">
+    <value>Enter standard times in routings</value>
+  </data>
+  <data name="実際の作業時間と比べられるように、工順の工程に標準作業時間を入れます。" xml:space="preserve">
+    <value>Enter standard work times for the operations in the routing so that they can be compared with actual work times.</value>
+  </data>
+  <data name="勤務シフトを登録する" xml:space="preserve">
+    <value>Register shifts</value>
+  </data>
+  <data name="昼勤・夜勤などの時間帯を登録します。" xml:space="preserve">
+    <value>Register the hours of each shift, such as day and night.</value>
+  </data>
+  <data name="生産計画を登録する" xml:space="preserve">
+    <value>Register production plans</value>
+  </data>
+  <data name="日ごと・品目ごとに、作る予定の数を登録します。" xml:space="preserve">
+    <value>Register the quantities you plan to make by day and by product.</value>
+  </data>
+  <data name="出荷判定をする人を決める" xml:space="preserve">
+    <value>Decide who makes shipment judgments</value>
+  </data>
+  <data name="出荷には、承認済みの出荷判定が要ります。判定する人に、品質保証かシステム管理者のロールを付けます。" xml:space="preserve">
+    <value>Shipping requires an approved shipment judgment. Give the person who judges the Quality assurance or System administrator role.</value>
+  </data>
+  <data name="棚卸で在庫を現物と合わせる" xml:space="preserve">
+    <value>Match inventory to the actual stock with a stocktake</value>
+  </data>
+  <data name="これまでの実績で、完成品の在庫が積まれています。使い始める前に棚卸をして、現物の数と合わせます。" xml:space="preserve">
+    <value>Your results so far have added finished products to inventory. Before you start, do a stocktake to match the quantities to the actual stock.</value>
+  </data>
+  <data name="今ある在庫を登録する" xml:space="preserve">
+    <value>Register the stock you have now</value>
+  </data>
+  <data name="手元にある部材を、置き場所ごとに受入で登録します。" xml:space="preserve">
+    <value>Register the materials you have on hand as receipts, for each location.</value>
+  </data>
+  <data name="連携の設定をする" xml:space="preserve">
+    <value>Set up integration</value>
+  </data>
+  <data name="つなぐ相手に合わせて、フォルダ連携・APIキー・Webhookのどれを使うかを決めて設定します。" xml:space="preserve">
+    <value>Decide whether to use folder integration, API keys or webhooks for the systems you connect to, and set them up.</value>
+  </data>
+  <data name="バックアップを決める" xml:space="preserve">
+    <value>Decide on backups</value>
+  </data>
+  <data name="本番の記録を入れ始める前に、データのバックアップの取り方と置き場所を決めます。" xml:space="preserve">
+    <value>Before you start entering real records, decide how to back up the data and where to keep the backups.</value>
+  </data>
+  <data name="部材を受け入れる" xml:space="preserve">
+    <value>Receive materials</value>
+  </data>
+  <data name="届いた部材を受入で登録します。在庫が増え、ロットが作られます。" xml:space="preserve">
+    <value>Register delivered materials as receipts. This adds to inventory and creates lots.</value>
+  </data>
+  <data name="製造指図を登録する" xml:space="preserve">
+    <value>Create a manufacturing order</value>
+  </data>
+  <data name="作る品目と数量を決めて、製造指図を1件登録します。" xml:space="preserve">
+    <value>Decide on a product and quantity, and create one manufacturing order.</value>
+  </data>
+  <data name="製造指図を承認して工程展開する" xml:space="preserve">
+    <value>Approve and release the manufacturing order</value>
+  </data>
+  <data name="製造指図の一覧で「詳細」を開き、「承認」、「工程展開」の順に押します。工程ごとの作業指示ができます。" xml:space="preserve">
+    <value>In the manufacturing order list, open Details, then press Approve and Release to Processes. A work order is created for each operation.</value>
+  </data>
+  <data name="作業指示に人と設備を割り当てる" xml:space="preserve">
+    <value>Assign people and equipment to work orders</value>
+  </data>
+  <data name="差立で、作業指示に担当者と設備を割り当てます。" xml:space="preserve">
+    <value>In Dispatching, assign a person and equipment to the work order.</value>
+  </data>
+  <data name="実績を入れて完了を承認する" xml:space="preserve">
+    <value>Enter results and approve completion</value>
+  </data>
+  <data name="作業指示の一覧で「実績入力」を開き、着手して、できた数を報告します。最終工程では入庫先も選びます。完了にしたら、同じ画面の一番下の「製造完了承認」を押します。全部の作業指示を承認すると、製造指図が完了します。" xml:space="preserve">
+    <value>In the work order list, open Record Results, start the work and report the quantity made. For the final process, also choose the put-away location. Once the work order is complete, press Approve Production Completion at the bottom of the same screen. When all the work orders are approved, the manufacturing order is complete.</value>
+  </data>
+  <data name="検査して判定する" xml:space="preserve">
+    <value>Inspect and judge</value>
+  </data>
+  <data name="検査指示を発行し、測った値を入れて、合格か不合格かを判定します。" xml:space="preserve">
+    <value>Issue an inspection order, enter the measured values and judge pass or fail.</value>
+  </data>
+  <data name="出荷判定を承認する" xml:space="preserve">
+    <value>Approve a shipment judgment</value>
+  </data>
+  <data name="出荷指示を作り、出荷してよいかを判定して承認します。承認済みの判定が無いと出荷できません。" xml:space="preserve">
+    <value>Create a shipping order, judge whether it may be shipped and approve the judgment. You cannot ship without an approved judgment.</value>
+  </data>
+  <data name="出荷する" xml:space="preserve">
+    <value>Ship</value>
+  </data>
+  <data name="出荷管理で、判定が承認された出荷指示を実行します。" xml:space="preserve">
+    <value>In Shipping, execute the shipping order whose judgment was approved.</value>
+  </data>
+  <data name="搬送を実行する" xml:space="preserve">
+    <value>Carry out a transfer</value>
+  </data>
+  <data name="搬送指示を作り、運び終えたら実行を記録します。" xml:space="preserve">
+    <value>Create a transfer order, and record it as done when the goods have been moved.</value>
+  </data>
+  <data name="作業時間を記録する" xml:space="preserve">
+    <value>Record work time</value>
+  </data>
+  <data name="作業にかかった時間を記録します。" xml:space="preserve">
+    <value>Record the time the work took.</value>
+  </data>
+  <data name="治工具の利用実績を記録する" xml:space="preserve">
+    <value>Record tool usage</value>
+  </data>
+  <data name="使った治工具と、使用回数か使用時間を記録します。" xml:space="preserve">
+    <value>Record the tool used and its usage count or hours.</value>
+  </data>
+  <data name="保全実績を登録する" xml:space="preserve">
+    <value>Record maintenance results</value>
+  </data>
+  <data name="計画から保全指示を発行し、行った点検・保全の結果を登録します。" xml:space="preserve">
+    <value>Issue a maintenance order from the plan, and record the results of the inspection or maintenance.</value>
+  </data>
 </root>

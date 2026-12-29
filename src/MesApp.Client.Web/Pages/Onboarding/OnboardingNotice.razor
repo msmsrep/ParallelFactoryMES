@@ -1,0 +1,38 @@
+@* 導入ナビへの案内（Spec.md 3.8・6.1。docs-dev/OnboardingTasks.md ONB-02）。
+   使う機能が未選択で、製造指図が1件も無いとき（取消も含めて数える）だけ出す。更新した既存の工場には出さない。
+   選べるのはシステム管理者だけなので、システム管理者のダッシュボードにだけ置く。
+   取れなくてもダッシュボードは開けたままにする（何も出さない） *@
+@inject HttpClient Http
+
+@if (_show)
+{
+    <div class="card">
+        <h2 style="margin-top: 0;">@L["導入を始めましょう"]</h2>
+        <p>@L["工場で使う機能を選ぶと、マスタの登録から最初の1件の完了までを、順に案内します。"]</p>
+        <div class="actions">
+            <a class="btn" href="onboarding">@L["導入ナビを開く"]</a>
+        </div>
+    </div>
+}
+
+@code {
+    private bool _show;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var selection = await Http.GetFromJsonAsync<OnboardingSelectionResponse>("api/onboarding/selection");
+            if (selection is not { IsSelected: false })
+            {
+                return;
+            }
+            var orders = await Http.GetFromJsonAsync<PagedResult<ManufacturingOrderResponse>>("api/manufacturing-orders?pageSize=1");
+            _show = orders is { Total: 0 };
+        }
+        catch (HttpRequestException)
+        {
+            // ダッシュボードの本体を優先する（案内が出ないだけ）
+        }
+    }
+}
