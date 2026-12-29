@@ -908,7 +908,7 @@
       "features": [
         "analysis"
       ],
-      "guide": null
+      "guide": "execution.html#productivity"
     },
     {
       "path": "transfer-orders",
@@ -930,7 +930,7 @@
       "features": [
         "warehouse"
       ],
-      "guide": null
+      "guide": "logistics.html#warehouse-operations"
     },
     {
       "path": "actual-csv",

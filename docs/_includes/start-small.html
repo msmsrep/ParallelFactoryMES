@@ -37,7 +37,7 @@
 <p>{{ t.daily_lead }}</p>
 <ul>
 {%- for m in ob.menus %}
-<li data-features="{{ m.features | join: "," }}">{% if m.guide %}<a href="{{ m.guide }}">{{ m.title[lang] }}</a>{% else %}{{ m.title[lang] }}{% endif %}</li>
+<li data-features="{{ m.features | join: "," }}"><a href="{{ m.guide }}">{{ m.title[lang] }}</a></li>
 {%- endfor %}
 </ul>
 </div>

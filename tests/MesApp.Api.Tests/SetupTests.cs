@@ -529,10 +529,10 @@ public class SetupTests
             });
 
         });
-        // どのメニューも章の対応を持つ（章が無い画面は null と書く。書き忘れと区別するため）
+        // どのメニューも章の対応を持つ
         Assert.Equal(OnboardingCatalog.Features.SelectMany(f => f.Menus).Distinct().Order(), OnboardingCatalog.MenuGuides.Keys.Order());
         // 章は日英の両方にあること
-        Assert.All(OnboardingCatalog.Steps.Select(x => x.Guide).Concat(OnboardingCatalog.MenuGuides.Values.OfType<string>()), chapter =>
+        Assert.All(OnboardingCatalog.Steps.Select(x => x.Guide).Concat(OnboardingCatalog.MenuGuides.Values), chapter =>
         {
             var guide = chapter.Split('#');
             foreach (var directory in new[] { "docs", "docs/en" })

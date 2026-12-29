@@ -261,3 +261,54 @@ Enter what was done in the "Response Record" field of the list and press a butto
 
 Completed trouble reports can no longer be edited. Choose "Open (not handled)" in the status filter
 to see only the ones not yet handled.
+
+---
+
+## Productivity monitoring  {#productivity}
+
+**Left menu: Production & Execution → Productivity Monitoring**
+
+This screen uses the registered records to show the share of good items, how far the work is from the standard times, and how many days manufacturing took. It is view only, and anyone can open it.
+
+<ol class="steps">
+<li>Enter the <strong>Start Date (production date)</strong> and <strong>End Date (production date)</strong>. If you leave one blank, there is no limit on that side (when you first open the screen, it covers all periods).</li>
+<li>Press <strong>Aggregate</strong>. All the tables on the screen change to the chosen period.</li>
+</ol>
+
+### First-pass rate and yield
+
+They are listed as a **Total**, **By Product** and **By Process**.
+
+| Measure | Meaning | Calculation |
+|---|---|---|
+| First-pass rate | The share that was good the first time, without rework | Good qty ÷ (Good qty + Defect qty) |
+| Yield | The final share of good items, including those recovered by rework | (Good qty + Recovered by rework) ÷ (Good qty + Defect qty) |
+
+"Recovered by rework" is the number of good items made by rework orders. So that the same item is not counted twice, it is not included in the good and defect quantities.
+
+### Standard time plan vs. actual
+
+For each work order, the planned time is compared with the time actually taken. Rows with a red Overrun Rate took longer than planned.
+
+- **Planned (min)** is the standard setup time + the standard work time × the planned quantity. It uses the routing values at the time of release to processes, so it does not change when you edit the routing later.
+- **Actual (min)** is the total of direct work in [work time](#work-time) and the [setup records](#setup). Only records with an end time are counted.
+
+<div class="note">
+<p>Work orders with neither work time nor setup records are listed with 0 actual minutes. For processes whose times you want to compare, record the work time through to its end time.</p>
+</div>
+
+### Standard time review candidates
+
+For each routing step, the median of the actuals is compared with the standard times in the current routing.
+Steps with at least 3 work orders and a deviation of 20% or more are marked **Review candidate**.
+
+The standard times never change automatically. To align a standard with the actuals, edit the standard times in the [routing](masters.html#bop).
+
+### Manufacturing lead time
+
+For each completed manufacturing order, the days from the first activity (the start of setup or production) to the end of the last production record are counted. An order finished within the same production date is 0 days.
+Here, the period is applied to the production date of completion. Rework orders are not included.
+
+- The average, median, 90th percentile and maximum are shown, together with the number of orders that were on time, late or without a due date. The chart shows the number of orders for each number of days.
+- **Orders with the longest lead time** lists up to 20 orders, longest first.
+- Orders that took far longer than the others are marked **Outlier** (when there are at least 4 completed orders). Open the details from the order number and look into the cause.

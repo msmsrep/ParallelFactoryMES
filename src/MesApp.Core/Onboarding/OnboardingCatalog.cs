@@ -77,10 +77,9 @@ public static class OnboardingCatalog
     ];
 
     /// <summary>
-    /// メニューのパス → 日々の使い方を説明するユーザーガイドの章（公開ガイドの「小さく始める導入」で使う）。
-    /// ガイドに章の無い画面は null にして、画面の名前だけを出す
+    /// メニューのパス → 日々の使い方を説明するユーザーガイドの章（公開ガイドの「小さく始める導入」で使う）
     /// </summary>
-    public static IReadOnlyDictionary<string, string?> MenuGuides { get; } = new Dictionary<string, string?>
+    public static IReadOnlyDictionary<string, string> MenuGuides { get; } = new Dictionary<string, string>
     {
         ["manufacturing-orders"] = "production.html",
         ["work-orders"] = "execution.html",
@@ -100,9 +99,9 @@ public static class OnboardingCatalog
         ["tool-management"] = "maintenance.html#tool-management",
         ["production-plans"] = "production.html#plan",
         ["work-time"] = "execution.html#work-time",
-        ["productivity"] = null,
+        ["productivity"] = "execution.html#productivity",
         ["transfer-orders"] = "logistics.html#transfer",
-        ["warehouse-operations"] = null,
+        ["warehouse-operations"] = "logistics.html#warehouse-operations",
         ["actual-csv"] = "masters.html#actual-csv",
         ["folder-link"] = "integration.html#folder-link",
         ["api-keys"] = "integration.html#api-keys",

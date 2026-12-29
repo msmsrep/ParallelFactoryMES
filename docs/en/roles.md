@@ -52,6 +52,7 @@ one system administrator and a few users with the roles for their work.</p>
 | Creating shipping orders and carrying out shipments | ○ | ○ | | ○ | | | |
 | Creating stocktakes, registering counts and confirming | ○ | ○ | | ○ | | | |
 | Approving and rejecting quantity adjustments and stocktakes over the threshold ([Inventory](logistics.html#adjust-approval); not the person who requested it) | ○ | ○ | | | | | |
+| Taking, issuing and scrapping samples ([Warehouse Operations](logistics.html#warehouse-operations)) | ○ | | | | ○ | | |
 | Issuing inspection orders; entering, judging, approving, correcting and canceling results | ○ | | | | ○ | | |
 | Raising nonconformances and recording their handling | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | Adding photos to nonconformances (only Quality control, System administrators and the person who added a photo can delete it) | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
