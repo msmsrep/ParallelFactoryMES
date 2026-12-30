@@ -2,6 +2,7 @@ using MesApp.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -86,13 +87,20 @@ public class ApiFactory : WebApplicationFactory<Program>
         {
             DropDatabase();
         }
+        else
+        {
+            // プールに残った接続が test.db をつかんだままだと、下のディレクトリ削除が必ず失敗して残骸がたまる。
+            // 並列に走る他のテストの接続まで閉じないよう、自分のDBのプールだけを捨てる
+            using var connection = new SqliteConnection(_database.ConnectionString);
+            SqliteConnection.ClearPool(connection);
+        }
         try
         {
             Directory.Delete(_workDir, recursive: true);
         }
         catch (IOException)
         {
-            // SQLiteのファイルハンドル解放が遅れることがあるため、削除失敗は無視（一時ディレクトリはOSが回収）
+            // 後始末の失敗でテスト自体は落とさない（基底の破棄から再入し、既に消えている場合もここに来る）
         }
     }
 
