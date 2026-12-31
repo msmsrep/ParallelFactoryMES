@@ -17,7 +17,7 @@ updates:
       prefix: "依存更新"
     ignore:
       # .NET 10 のまま運用しているので、Microsoft.* / System.* のメジャー更新（11 系）は単独で取り込まない。
-      # 1つだけ上がると他の 10.0.x と版がずれる（脆弱性対応で直接参照している Pkcs・Bcl.Cryptography も同じ）。
+      # 1つだけ上がると他の 10.0.x と版がずれる（脆弱性対応で直接参照している Bcl.Cryptography も同じ）。
       # Microsoft.OpenApi も、Microsoft.AspNetCore.OpenApi 10.x が 3.0 未満に制限しているのでここで止まる。
       # .NET 11 へ移行するときに外す
       - dependency-name: "Microsoft.*"

@@ -34,7 +34,7 @@ ARG VERSION=1.0.0
 LABEL org.opencontainers.image.title="Parallel Factory MES" \
       org.opencontainers.image.description="製造実行システム（MES）。API と Blazor WebAssembly クライアントを同梱" \
       org.opencontainers.image.source="https://github.com/msmsrep/ParallelFactoryMES" \
-      org.opencontainers.image.licenses="AGPL-3.0-only" \
+      org.opencontainers.image.licenses="AGPL-3.0-or-later" \
       org.opencontainers.image.version="$VERSION"
 
 # DB（SQLite）と JWT 署名鍵は /data に置く。コンテナを作り直しても残るようボリュームにする
@@ -48,6 +48,7 @@ VOLUME /data
 WORKDIR /app
 COPY --from=build /app ./
 COPY LICENSE ./LICENSE.txt
+COPY THIRD-PARTY-NOTICES.txt ./
 
 USER $APP_UID
 EXPOSE 8080

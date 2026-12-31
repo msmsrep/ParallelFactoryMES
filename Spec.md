@@ -134,6 +134,8 @@
 改訂133: 2026-09-23（**標準時間の見直し候補を生産性モニタリングに追加した**（`api/productivity/standard-time-review`。B-60-10-05）。標準時間の予実は作業指示ごとに並ぶだけで、工順マスタを見直すきっかけにつながっていなかった（実践的MES導入ガイド 8.3.2(4)：標準時間などの業務パラメータは定期的に再設計する）。工順の工程ごとに実績の中央値をマスタの現在値と比べ、件数としきい値で候補を挙げる。マスタは書き換えない。新規エンティティは無い。3.2節・6.1節に反映）
 改訂134: 2026-09-23（1.3節に**エネルギー管理を［将来拡張］とする**ことを明記した。仕様にエネルギーの記述が無く、対象かどうかが読めなかった（実践的MES導入ガイド 3.4.2・4.4.7・7.2.2 は、MES の役割を FEMS へ製造オーダ別の分母を渡すことと位置づける）。計測・総量監視・ユーティリティ制御は FEMS／FMCS の領域として持たず、実装する場合は設備×期間の使用量をCSVで受け取り稼働区間の時間比で作業指示へ按分する形とした。機能の追加・変更は無い）
 改訂135: 2026-09-23（**検査項目・基準に必要スキル・資格を持たせ、検査実績の登録時に検査員と照合する**ようにした（`InspectionItem.RequiredSkillId`。F-20-30-01）。改訂130で保全を実装した際、検査の見直し（改訂125〜128）と衝突するため後回しにしていたもの。必要スキルは発行時に `InspectionOrderItem` へ写し（作業指示の必要スキルと同じ）、発行後にマスタを変えても発行済みの検査の照合条件は変わらない。写す値なので、CSV取込で変えると版数が上がる。判定は差立・着手・保全と同じ `SkillQualificationPolicy`。実績の訂正では照合しない。マスタCSVの検査項目に `RequiredSkillCode` 列を追加（列が無ければ現在値のまま）。3.6節・5.1節・5.4節に反映）
+改訂211: 2026-12-31（7.2節：ストア版（MSIX）にも、本体のライセンス全文`LICENSE.txt`を同梱する。ZIPとDockerには以前から入っていたが、MSIXだけ抜けていた）
+改訂210: 2026-12-31（7.2節：**配布物（ZIP・Docker・MSIX）に、第三者ライブラリのライセンス一覧`THIRD-PARTY-NOTICES.txt`を同梱する**ようにした。これまではカメラ読み取り用の同梱ライブラリの分しか無く、NuGetパッケージの著作権表示と許諾文が配布物に入っていなかった。一覧は`build/ThirdPartyNotices.ps1`が発行結果から作り、ZIP・MSIXの作成時に載せ漏れを警告する。あわせて、再配布を認めないライセンスのmsalruntimeを配布物から除いた）
 改訂209: 2026-12-29（3.8節・6.1節：**公開ガイドに、使う機能を選ぶと手順が絞られるページ「小さく始める導入」を足した**（docs-dev/OnboardingTasks.md ONB-05。日英）。手順はアプリの導入ナビと同じ定義から書き出し、ずれはテストで見つける。導入ナビから、選んだ機能のまま開ける）
 改訂208: 2026-12-29（3.8節・6.1節：**登録したマスタの名前が入った「使い方」の画面を足した**（docs-dev/OnboardingTasks.md ONB-04）。品目を選ぶと、その品目の工順・部材・検査基準・入庫先の名前を入れた日々の手順を、担当する役割ごとに出し、A4で印刷できる。選んだ機能の手順だけを並べ、工順の無い品目では足りないものと登録画面へのリンクを出す。値は `GET api/onboarding/usage` がまとめて返す）
 改訂207: 2026-12-29（3.8節・6.1節：**メニューとマスタ管理のタブを、導入ナビで選んだ機能に絞るようにした**（docs-dev/OnboardingTasks.md ONB-03）。未選択なら今までどおり全部を出す。メニューの「すべて表示」で、その端末だけ全部に戻せる。機能の割り当ても見直し、「出荷まで管理する」に棚卸を、「ほかのシステムとつなぐ」に設備のタブを足した）
@@ -823,6 +825,7 @@ DBはバックエンド（MesApp.Api）のみが保持し、既定はSQLiteと�
 - **Windows Store（MSIX・単独PC向け）**: MesApp.Desktop。API・DB・Webクライアントを1つのパッケージに同梱し、1台のPCで完結して動作させる（7.8節）
 - **Zip配布**: MesApp.Api（Webクライアント静的ファイル同梱）を**自己完結版**（win-x64 / linux-x64。配布先に.NETランタイム不要）で発行してzip化し、社内サーバー等に手動配置できるようにする（`build/Pack-Zip.ps1`）。起動スクリプト（`start.cmd` / `start.sh`）・LICENSE・対応ソースの所在（コミット）を同梱する。zipはUnixの実行権限を保持しないため、`start.sh`が起動前に実行権限を付ける。リリースにはサンプルCSVのzip（`samples-master-csv.zip` / `samples-actual-csv.zip` / ダッシュボード確認用に約3か月分の実績を入れた `samples-actual-csv-bulk.zip`。同じ期間の生産計画は計画登録タブが1ファイルずつ取り込むのでCSVのまま `samples-production-plans.csv`）も添付する（リポジトリを持たないzip・ストア版の利用者が取込画面にそのまま渡せるよう。名前に版数を入れず`releases/latest/download/`の固定リンクで案内する）
 - **Docker配布**: MesApp.Api（Webクライアント同梱）をコンテナイメージ化し（`Dockerfile`。linux/amd64・linux/arm64）、`ghcr.io/msmsrep/parallelfactorymes`で公開する。非rootで動かし、DB（SQLite）とJWT署名鍵は`/data`ボリューム（`MESAPP_DATA_DIR=/data`）に置く。`TZ`の既定は`Asia/Tokyo`（業務日付の境界に効くため）。起動例として`compose.yaml`（SQLite）と`compose.postgres.yaml`（PostgreSQL）を置く。HTTPSはコンテナでは扱わず前段のリバースプロキシで終端する
+- **ライセンスの同梱**: 3つの配布形態（ZIP・Docker・MSIX）とも、本体のライセンス全文`LICENSE.txt`と、第三者ライブラリの一覧`THIRD-PARTY-NOTICES.txt`を同梱する。依存パッケージを足した・外したときは`build/ThirdPartyNotices.ps1`で作り直す（発行結果に実際に入るパッケージを拾う。ライセンス文を同梱していないパッケージの分は`build/licenses/`の原文で補う）。SqlClientが引く`Microsoft.Identity.Client.NativeInterop`（msalruntime。Microsoft Entra IDでのサインイン用）は再配布を認めないライセンスのため、配布物から除く。SQL Serverへの接続に、この部品を使うEntra IDの認証方式は使えない
 - **リリースの自動化**: タグ`vX.Y.Z`のpushでGitHub Actions（`.github/workflows/release.yml`）がビルド・テストの後にzipをGitHub Releaseへ添付し、イメージをGHCRへ登録する。版数はタグから取り（`-p:Version`）、既定値は`Directory.Build.props`。`-`を含むタグはプレリリース扱いにしてイメージに`latest`を付けない。MSIXは署名とストア提出が手作業のため対象外。push・PRごとのビルドとテストは`.github/workflows/ci.yml`（Windows。MesApp.Desktopを含むため）
 - MesApp.Client.Webは必ずMesApp.Apiが配信する（別配信は行わない。APIと同一オリジンに置き、CORSや配置の組み合わせを増やさないため）
 
@@ -1012,6 +1015,7 @@ DBはバックエンド（MesApp.Api）のみが保持し、既定はSQLiteと�
   /build
     Pack-Zip.ps1                  … 自己完結版zipの作成
     Pack-Msix.ps1                 … MSIXパッケージの作成
+    ThirdPartyNotices.ps1         … 第三者ライブラリのライセンス一覧の作成・載せ漏れの点検
     New-MsixAssets.ps1            … タイル画像・アイコンの生成
     msix-identity.json            … Partner CenterのパッケージID
   /docs
