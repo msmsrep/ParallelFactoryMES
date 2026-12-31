@@ -115,7 +115,7 @@ Parallel Factory MES $Version（$rid・自己完結版）
   https://msmsrep.github.io/ParallelFactoryMES/operations.html
 
 ■ ライセンスとソースコード
-  GNU Affero General Public License v3.0 only（LICENSE.txt）
+  GNU Affero General Public License v3.0 or later（LICENSE.txt）
   対応するソースコード: $sourceUrl/tree/$Commit
   第三者ライブラリのライセンス: THIRD-PARTY-NOTICES.txt
 "@
