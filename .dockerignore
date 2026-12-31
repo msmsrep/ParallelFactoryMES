@@ -1,4 +1,4 @@
-# ビルドに要るのは Directory.Build.props・src/・LICENSE だけ。それ以外を送らずビルドコンテキストを小さくする
+# ビルドに要るのは Directory.Build.props・src/・LICENSE・THIRD-PARTY-NOTICES.txt だけ。それ以外を送らずビルドコンテキストを小さくする
 **/bin/
 **/obj/
 **/*.user

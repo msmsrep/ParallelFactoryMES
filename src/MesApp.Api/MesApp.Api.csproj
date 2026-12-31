@@ -24,6 +24,9 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.OpenApi" Version="2.13.1" />
+    <!-- SqlClient が引く Entra ID サインイン用の部品（msalruntime）は再配布を認めないライセンスなので、配布物に入れない（Spec.md 7.2）。
+         この方式の認証は使っていない。除外は参照先へ伝わらないため、出力を作るプロジェクトごとに書く -->
+    <PackageReference Include="Microsoft.Identity.Client.NativeInterop" Version="0.20.6" ExcludeAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

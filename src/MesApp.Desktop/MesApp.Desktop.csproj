@@ -29,6 +29,8 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+    <!-- 再配布できない msalruntime を出力に入れない。理由は MesApp.Api.csproj -->
+    <PackageReference Include="Microsoft.Identity.Client.NativeInterop" Version="0.20.6" ExcludeAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

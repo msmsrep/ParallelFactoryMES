@@ -24,6 +24,7 @@ Copyright (C) 2026 msmsrep
 
 同梱の第三者ライブラリ（カメラでのコード読み取り。MIT / Apache-2.0）のライセンスは
 [lib/barcode-detector/LICENSE.txt](src/MesApp.Client.Web/wwwroot/lib/barcode-detector/LICENSE.txt) にあります。
+配布物に入る NuGet パッケージと .NET ランタイムのライセンスは [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) にあります。
 
 AGPL-3.0 では、**改変版をネットワーク経由で第三者に利用させる場合、その利用者に対して改変版のソースコードを
 提供する義務**があります（第13条）。本システムはWebアプリケーションのため、この条項が適用されます。

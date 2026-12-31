@@ -108,6 +108,9 @@ $packages = foreach ($arch in $Architecture) {
     Remove-Item (Join-Path $stage 'appsettings.Development.json') -Force -ErrorAction SilentlyContinue
     Get-ChildItem $stage -Recurse -Include *.pdb, *.br, *.gz -File | Remove-Item -Force
 
+    Copy-Item (Join-Path $repoRoot 'THIRD-PARTY-NOTICES.txt') $stage
+    & (Join-Path $PSScriptRoot 'ThirdPartyNotices.ps1') -Check -PublishDirectory $stage
+
     $manifest = Get-Content $manifestTemplate -Raw -Encoding UTF8
     $manifest = $manifest.
         Replace('$IdentityName$', $identity.IdentityName).

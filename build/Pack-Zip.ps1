@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     自己完結版なので配布先に .NET / ASP.NET Core Runtime は要らない。
-    ZIP には起動スクリプト（start.cmd / start.sh）・LICENSE・ソースの所在（AGPL-3.0 の対応ソース）を同梱する。
+    ZIP には起動スクリプト（start.cmd / start.sh）・LICENSE・第三者ライブラリのライセンス一覧・ソースの所在（AGPL-3.0 の対応ソース）を同梱する。
     あわせて、取込画面に渡せるサンプルCSVのZIP（samples-master-csv.zip / samples-actual-csv.zip / samples-actual-csv-bulk.zip）と、
     生産計画のサンプル（samples-production-plans.csv。計画登録タブのCSV取込は1ファイルずつなのでZIPにしない）を作る。
 
@@ -67,6 +67,8 @@ foreach ($rid in $Runtime) {
 
     # --- 2. 同梱ファイル ------------------------------------------------------------------
     Copy-Item (Join-Path $repoRoot 'LICENSE') (Join-Path $stage 'LICENSE.txt')
+    Copy-Item (Join-Path $repoRoot 'THIRD-PARTY-NOTICES.txt') $stage
+    & (Join-Path $PSScriptRoot 'ThirdPartyNotices.ps1') -Check -PublishDirectory $stage
 
     # 起動スクリプトは文字コードの影響を受けないよう ASCII だけで書く。
     # exe はフルパスで呼ぶ（NoDefaultCurrentDirectoryInExePath が設定された環境ではカレントの exe が見つからない）
@@ -115,6 +117,7 @@ Parallel Factory MES $Version（$rid・自己完結版）
 ■ ライセンスとソースコード
   GNU Affero General Public License v3.0 only（LICENSE.txt）
   対応するソースコード: $sourceUrl/tree/$Commit
+  第三者ライブラリのライセンス: THIRD-PARTY-NOTICES.txt
 "@
     [IO.File]::WriteAllText((Join-Path $stage 'README.txt'), $readme, (New-Object Text.UTF8Encoding $true))
 
