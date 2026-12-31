@@ -108,6 +108,8 @@ $packages = foreach ($arch in $Architecture) {
     Remove-Item (Join-Path $stage 'appsettings.Development.json') -Force -ErrorAction SilentlyContinue
     Get-ChildItem $stage -Recurse -Include *.pdb, *.br, *.gz -File | Remove-Item -Force
 
+    # AGPL-3.0 は全文を添えて配ることを求めているので、本体のライセンスも入れる
+    Copy-Item (Join-Path $repoRoot 'LICENSE') (Join-Path $stage 'LICENSE.txt')
     Copy-Item (Join-Path $repoRoot 'THIRD-PARTY-NOTICES.txt') $stage
     & (Join-Path $PSScriptRoot 'ThirdPartyNotices.ps1') -Check -PublishDirectory $stage
 
